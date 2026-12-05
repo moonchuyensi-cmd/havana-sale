@@ -3,8 +3,8 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v44 - FIX HIEN THI POSTER POPUP 100% + NHUNG SAN POSTER WEBP + MUA 2 TANG 1)
-# Go sach ma cu (BF + ATH) • Lay toan bo PK tren Sapo voi gia Sapo + Thanh loc PK
+# AUTO_SYNC_SAPO.PY (v45 - CHI LAY DUY NHAT PHU KIEN GIAY DEP + POPUP POSTER + MUA 2 TANG 1)
+# Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
 MIN_TOTAL_STOCK = 1
@@ -42,11 +42,14 @@ function isPkSku(code) {
   return /^PK\d{1,5}$/i.test(String(code || "").trim());
 }
 
-function classifyPkSub(name, sub) {
+function classifyPkSub(name, sub, variants) {
+  const szJoin = Array.isArray(variants) ? variants.map((v) => String((v && v.size) || "")).join(" ") : "";
   const h = (String(sub || "") + " " + String(name || "")).toLowerCase();
-  if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(h)) return ["PK_GIAY_DEP", "Giày dép"];
-  if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(h)) return ["PK_TUI_XACH", "Túi xách"];
-  return ["PK_PHU_KIEN", "Mũ & Phụ kiện"];
+  const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)/i.test(h);
+  const hasBagHatWord = /(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)/i.test(h);
+  const hasShoeSize = /(^|\D)(35|36|37|38|39|40)(\D|$)/.test(szJoin);
+  if (hasShoeWord || (!hasBagHatWord && hasShoeSize)) return ["PK_GIAY_DEP", "Giày dép"];
+  return ["OTHER_PK", "Khác"];
 }
 
 function filterVars(arr) {
@@ -127,12 +130,13 @@ export async function onRequestGet(context) {
               const op = Math.max(Number(r.origPrice || fe.op || sp), sp);
               const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
               const nm = fe.n || ("Phụ kiện Havana " + c);
-              const [catId, subLbl] = classifyPkSub(nm, r.subType || "");
               const built = fe.v.map(([sz, qa]) => {
                 const st = {};
                 whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
                 return { size: sz || "Freesize", stocks: st };
               });
+              const [catId, subLbl] = classifyPkSub(nm, r.subType || "", built);
+              if (catId !== "PK_GIAY_DEP") continue;
               const itemObj = {
                 sku: c, name: nm, subType: r.subType || subLbl, category: catId, section: "PK",
                 origPrice: op, salePrice: sp, discountPct: dp,
@@ -169,21 +173,22 @@ export async function onRequestGet(context) {
       p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
         ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
         : 0;
-      const [catId, subLbl] = classifyPkSub(p.name, p.subType);
-      p.category = catId;
-      if (!p.subType) p.subType = subLbl;
+      const [catId, subLbl] = classifyPkSub(p.name, p.subType, p.variants);
+      if (catId !== "PK_GIAY_DEP") return false;
+      p.category = "PK_GIAY_DEP";
+      p.subType = "Giày dép";
       p.variants = filterVars(p.variants);
       return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
     });
   }
-  payload.sync_source = "v42_only_pk_sapo";
+  payload.sync_source = "v45_only_pk_footwear";
   return new Response(JSON.stringify(payload), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, max-age=0" }
   });
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL POSTER + FIX EXCLUDED_SKUS + BUY 2 GET 1 + FREESHIP 299K === */
+V44_INDEX_JS_ADDON = r"""/* === v45: HAVANA PK FOOTWEAR ONLY (GIAY DEP DUY NHAT) + POPUP POSTER + BUY 2 GET 1 + FREESHIP 299K === */
     const MIN_STOCK_V44 = 1;
     const FREESHIP_THRESHOLD_V44 = 299000;
     const EXCLUDED_SKUS_V44 = new Set(["LEN374", "QJ358"]);
@@ -239,7 +244,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
         }
         #mainBrandTitle { color: #155E59 !important; font-weight: 900 !important; letter-spacing: -0.01em; }
         #subBrandText { color: #0F766E !important; font-weight: 700 !important; }
-        #mainCatalogTabs, #v37CountdownBadge, #v38CountdownBadge, #v39CountdownBadge { display: none !important; }
+        #mainCatalogTabs, #catFilters, #tierFilters, #v37CountdownBadge, #v38CountdownBadge, #v39CountdownBadge { display: none !important; }
 
         .v44-brand-logo-img {
           width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
@@ -302,7 +307,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
           font-size: 12px; font-weight: 700; color: #0F766E; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
         }
 
-        #catFilters { display: flex !important; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        #catFilters { display: none !important; }
         #catFilters .pill-btn {
           border-radius: 999px !important; font-weight: 800 !important;
           border: 1.5px solid rgba(138, 210, 209, 0.85) !important;
@@ -403,7 +408,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
             <img class="v44-poster-img" id="v44PosterImgEl" src="${imgSrc}" alt="Tuần Lễ Phụ Kiện Havana 10-13/12">
           </div>
           <div class="v44-poster-cta-bar">
-            <button type="button" class="v44-poster-cta-btn" onclick="closePkCampaignPoster()">✨ Khám phá & Chọn Phụ Kiện ngay</button>
+            <button type="button" class="v44-poster-cta-btn" onclick="closePkCampaignPoster()">✨ Khám phá & Chọn Giày Dép ngay</button>
           </div>
         </div>
       `;
@@ -479,19 +484,22 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
     try { ["havana_gh_tree_v13","havana_live_rel_v37","havana_live_rel_v38","havana_live_rel_v39","havana_live_rel_v41","havana_live_rel_v42"].forEach((k) => sessionStorage.removeItem(k)); } catch (_) {}
     if (typeof MEDIA_CACHE_VERSION !== "undefined" && MEDIA_CACHE_VERSION < 44) MEDIA_CACHE_VERSION = 44;
 
-    const v44IsPkItem = (p) => {
+    const v45IsFootwearItem = (p) => {
       if (!p) return false;
       const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
-      return /^PK\d{1,5}$/i.test(code) && !EXCLUDED_SKUS_V44.has(code.toUpperCase());
-    };
-
-    classifyProduct = function(p) {
-      if (!p) return "PK_PHU_KIEN";
+      if (!/^PK\d{1,5}$/i.test(code) || EXCLUDED_SKUS_V44.has(code.toUpperCase())) return false;
       const hint = (String(p.subType || "") + " " + String(p.name || "")).toLowerCase();
-      if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(hint)) return "PK_GIAY_DEP";
-      if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(hint)) return "PK_TUI_XACH";
-      if (p.category && ["PK_TUI_XACH", "PK_GIAY_DEP", "PK_PHU_KIEN"].includes(p.category)) return p.category;
-      return "PK_PHU_KIEN";
+      const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)/i.test(hint);
+      const hasBagHatWord = /(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)/i.test(hint);
+      const szJoin = Array.isArray(p.variants) ? p.variants.map((v) => String((v && v.size) || "")).join(" ") : "";
+      const hasShoeSize = /(^|\D)(35|36|37|38|39|40)(\D|$)/.test(szJoin);
+      if (p.category === "PK_GIAY_DEP" && !hasBagHatWord) return true;
+      return Boolean(hasShoeWord || (!hasBagHatWord && hasShoeSize));
+    };
+    const v44IsPkItem = v45IsFootwearItem;
+
+    classifyProduct = function() {
+      return "PK_GIAY_DEP";
     };
 
     const v44NormVarKey = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
@@ -572,7 +580,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
       if (st.totalQty === 0) {
         msgHtml = en
           ? `🎁 Pick any <strong>3 Accessories</strong> — the lowest-priced item is <strong>100% FREE (0đ)</strong>!`
-          : `🎁 Chọn bất kỳ <strong>3 món Phụ Kiện</strong> — hệ thống tự động <strong>TẶNG MIỄN PHÍ 0đ</strong> 1 món!`;
+          : `🎁 Chọn bất kỳ <strong>3 đôi Giày Dép</strong> — hệ thống tự động <strong>TẶNG MIỄN PHÍ 0đ</strong> 1 món!`;
         pctFill = 8;
       } else if (st.mod3 === 1) {
         const targetTier = (st.freeCount + 1) * 2 + " Tặng " + (st.freeCount + 1);
@@ -626,7 +634,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
       const openBtn = document.getElementById("openBillBtn"), noteInp = document.getElementById("custNoteInput");
       const searchEl = document.getElementById("searchInput");
 
-      if (mainT) mainT.textContent = en ? "👜 HAVANA ACCESSORIES WEEK" : "👜 TUẦN LỄ PHỤ KIỆN HAVANA";
+      if (mainT) mainT.textContent = en ? "👠 HAVANA FOOTWEAR WEEK" : "👠 TUẦN LỄ GIÀY DÉP HAVANA";
       if (subT) subT.textContent = en ? "(10–13/12 • Buy 2 Get 1 • Free Shipping 299K+)" : "(10–13/12 • Toàn hệ thống • Mua 2 Tặng 1)";
       if (badgeEl) badgeEl.textContent = en ? "HAVANA • ACCESSORIES WEEK (10–13/12)" : "HAVANA • TUẦN LỄ PHỤ KIỆN (10–13/12 • TOÀN HỆ THỐNG)";
       if (titleEl) titleEl.textContent = en ? "Provisional Order Slip" : "Phiếu Lên Đơn Tạm";
@@ -635,8 +643,8 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
       if (searchEl) {
         const compact = window.innerWidth <= 768;
         searchEl.placeholder = en
-          ? (compact ? "Search PK SKU, bag, shoes..." : "Search PK SKU (e.g. PK1032, PK999) or bag, ballet flats, sandals, hat...")
-          : (compact ? "Tìm mã PK, giày búp bê, túi, mũ..." : "Tìm nhanh mã Phụ Kiện (VD: PK1032, PK999, PK893...) hoặc giày, dép, túi xách, mũ...");
+          ? (compact ? "Search shoe SKU, ballet flats, sandals..." : "Search Footwear SKU (e.g. PK1032, PK1006...) or ballet flats, sandals, loafers...")
+          : (compact ? "Tìm mã PK, giày búp bê, dép, sục..." : "Tìm nhanh mã Giày Dép (VD: PK1032, PK1006...) hoặc giày búp bê, dép nơ, sục, sandal...");
       }
       document.title = "HAVANA — Tuần Lễ Phụ Kiện 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)";
       v44RenderPromoBanner();
@@ -663,26 +671,12 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
     };
 
     renderDynamicCategoryBar = function() {
+      currentCategory = "ALL";
       const wrap = document.getElementById("catFilters");
-      if (!wrap) return;
-      wrap.style.display = "flex";
-      const basePool = (PRODUCTS || []).filter((p) => v44IsPkItem(p) && (!onlyInStock || getProductTotal(p) >= MIN_STOCK_V44));
-      const counts = { PK_TUI_XACH: 0, PK_GIAY_DEP: 0, PK_PHU_KIEN: 0 };
-      basePool.forEach((p) => {
-        const cid = classifyProduct(p);
-        counts[cid] = (counts[cid] || 0) + 1;
-      });
-      if (currentCategory !== "ALL" && !["PK_TUI_XACH", "PK_GIAY_DEP", "PK_PHU_KIEN"].includes(currentCategory)) {
-        currentCategory = "ALL";
+      if (wrap) {
+        wrap.style.display = "none";
+        wrap.innerHTML = "";
       }
-      const allLabel = currentLang === "EN" ? "✨ All PK" : "✨ Tất cả Phụ kiện";
-      let html = `<button type="button" class="pill-btn ${currentCategory === "ALL" ? "active" : ""}" onclick="setCategory('ALL')">${allLabel}<span class="cat-count-chip">${basePool.length}</span></button>`;
-      html += PK_CATEGORY_DEFS_V44.map((d) => {
-        const lbl = currentLang === "EN" ? d.en : d.vi;
-        const cnt = counts[d.id] || 0;
-        return `<button type="button" class="pill-btn ${currentCategory === d.id ? "active" : ""}" onclick="setCategory('${d.id}')">${lbl}<span class="cat-count-chip">${cnt}</span></button>`;
-      }).join("");
-      wrap.innerHTML = html;
     };
 
     renderDynamicPriceTierBar = function() {
@@ -939,7 +933,7 @@ V44_INDEX_JS_ADDON = r"""/* === v44: HAVANA PK LAUNCH UX/UI — EMBEDDED REAL PO
       }
 
       if (!filteredProductsCache.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Phụ Kiện (PK) nào khớp bộ lọc hiện tại.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Giày Dép (PK) nào khớp từ khóa tìm kiếm.</div>`;
         if (sentinel) sentinel.textContent = "";
         return;
       }
@@ -1106,15 +1100,19 @@ def parse_pct(val):
         return v * 100.0 if 0 < v <= 1.0 else v
     except ValueError: return 0.0
 
-def classify_pk_item(code, pname, sub_type=""):
+def classify_pk_item(code, pname, sub_type="", variants=None):
     up = str(code or "").upper()
     known = PK_KNOWN_SUBTYPES.get(up, "")
     hint = f"{known} {norm_nfc(sub_type)} {norm_nfc(pname)}".lower()
-    if re.search(r"(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)", hint):
+    has_shoe_word = bool(re.search(r"(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)", hint))
+    has_bag_hat_word = bool(re.search(r"(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)", hint))
+    sz_join = " ".join(str((v or {}).get("size") or "") for v in (variants or []))
+    has_shoe_size = bool(re.search(r"(^|\D)(35|36|37|38|39|40)(\D|$)", sz_join))
+    if has_shoe_word or (not has_bag_hat_word and has_shoe_size):
         return "PK_GIAY_DEP", "Giày dép"
-    if re.search(r"(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)", hint):
-        return "PK_TUI_XACH", "Túi xách"
-    return "PK_PHU_KIEN", "Mũ & Phụ kiện"
+    if has_bag_hat_word:
+        return "OTHER_PK", "Túi / Phụ kiện khác"
+    return "OTHER_PK", "Phụ kiện khác"
 
 def filter_variants_min_stock(variants_list, min_stock=MIN_VARIANT_STOCK):
     order, stocks_map = [], {}
@@ -1332,7 +1330,7 @@ def upgrade_repo_files_v42():
         html = orig
         html = re.sub(r'(<title>)[^<]*(</title>)', r'\1HAVANA — Tuần Lễ Phụ Kiện 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, count=1)
         html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', r'\1HAVANA — Tuần Lễ Phụ Kiện 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, flags=re.I)
-        html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👜 TUẦN LỄ PHỤ KIỆN HAVANA\2', html, count=1)
+        html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👠 TUẦN LỄ GIÀY DÉP HAVANA\2', html, count=1)
         html = re.sub(r'(<span id="subBrandText">)[^<]*(</span>)', r'\1(10–13/12 • Toàn hệ thống • Mua 2 Tặng 1)\2', html, count=1)
         html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA • CHƯƠNG TRÌNH PHỤ KIỆN (10–13/12)\2', html, count=1)
         html = re.sub(r'(<h2 id="billModalTitle"[^>]*>)[^<]*(</h2>)', r'\1Phiếu Lên Đơn Tạm\2', html, count=1)
@@ -1426,7 +1424,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
     filtered = []
     for p in prods:
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
-        if not c.startswith("PK") or c in EXCLUDED_SKUS: continue
+        if not c.startswith("PK") or c in EXCLUDED_SKUS or p.get("category") != "PK_GIAY_DEP": continue
         cv = filter_variants_min_stock(p.get("variants"), MIN_VARIANT_STOCK)
         if cv and sum(sum(v["stocks"].values()) for v in cv) >= MIN_TOTAL_STOCK and int(p.get("salePrice") or 0) > 0:
             p_clean = dict(p, section="PK", variants=cv)
@@ -1448,24 +1446,19 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
     return filtered
 
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
-    cat_cnt = {"PK_TUI_XACH": 0, "PK_GIAY_DEP": 0, "PK_PHU_KIEN": 0}
-    for it in kept_list:
-        cid = it.get("category") or "PK_PHU_KIEN"
-        cat_cnt[cid] = cat_cnt.get(cid, 0) + 1
-    src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo (chưa áp file giảm giá)")
+    src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v42 — Chuyên trang Phụ Kiện PK 10–13/12 ({now_st})",
-        f"- **👜 Tổng mẫu PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã gỡ sạch toàn bộ mã cũ)*",
-        f"- **Phân loại tự động:** 👜 Túi xách: `{cat_cnt['PK_TUI_XACH']}` • 👠 Giày dép: `{cat_cnt['PK_GIAY_DEP']}` • 🧢 Mũ & Phụ kiện: `{cat_cnt['PK_PHU_KIEN']}`",
-        f"- **Nguồn giá:** {src_note}",
+        f"### ✅ Đồng bộ v45 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"- **👠 Tổng mẫu Giày Dép PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã loại bỏ toàn bộ Túi xách, Mũ & Phụ kiện khác)*",
+        f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
-        "| Mã PK | Phân loại | Tên sản phẩm trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
+        "| Mã PK | Phân loại | Tên Giày Dép trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
         "| :--- | :--- | :--- | ---: | ---: | :---: |",
     ]
     for it in kept_list:
         tot_q = sum(sum(v["stocks"].values()) for v in (it.get("variants") or []))
-        lines.append(f"| `{it.get('sku')}` | {it.get('subType')} | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v42 (ONLY PK SAPO): {len(kept_list)} ma PK (Tui={cat_cnt['PK_TUI_XACH']}, Giay={cat_cnt['PK_GIAY_DEP']}, Mu&PK={cat_cnt['PK_PHU_KIEN']})!")
+        lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
+    print(f"[+] Hoan tat v45 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -1537,8 +1530,10 @@ def main():
                 sp = op if op > 0 else sp
             op = max(op, sp)
             dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
-            cat_id, sub_lbl = classify_pk_item(c, ep.get("name") or "", ep.get("subType") or "")
-            ep.update({"section": "PK", "category": cat_id, "subType": sub_lbl, "origPrice": op, "salePrice": sp, "discountPct": dp})
+            cat_id, sub_lbl = classify_pk_item(c, ep.get("name") or "", ep.get("subType") or "", ep.get("variants"))
+            if cat_id != "PK_GIAY_DEP":
+                continue
+            ep.update({"section": "PK", "category": "PK_GIAY_DEP", "subType": "Giày dép", "origPrice": op, "salePrice": sp, "discountPct": dp})
             fallback_rules[c] = {"origPrice": op, "salePrice": sp, "discountPct": dp, "subType": sub_lbl, "section": "PK"}
             fallback_pk.append(ep)
         repo_media = scan_repo_media([x["sku"] for x in fallback_pk])
@@ -1625,7 +1620,9 @@ def main():
             continue
         op = max(op, sp)
         dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
-        cat_id, sub_lbl = classify_pk_item(base, pname, sub_hint)
+        cat_id, sub_lbl = classify_pk_item(base, pname, sub_hint, v_list)
+        if cat_id != "PK_GIAY_DEP":
+            continue
 
         if base in grouped:
             grouped[base]["variants"].extend(v_list)
@@ -1667,4 +1664,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V44 ===
+# === HET FILE V45 ===
