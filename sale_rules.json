@@ -333,17 +333,7 @@
     "salePrice": 179000,
     "discountPct": 0,
     "subType": "Giày dép",
-    "section": "PK",
-    "varPrices": {
-      "NAU 39": [
-        179000,
-        179000
-      ],
-      "TRANG": [
-        69000,
-        69000
-      ]
-    }
+    "section": "PK"
   },
   "PK1072": {
     "origPrice": 159000,
