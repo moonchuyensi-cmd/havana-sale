@@ -3,33 +3,51 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v41 - GO SACH BLACK FRIDAY, CHI GIU AO THUN MOI ATH ONLINE)
-# Chi doc ATH ONL_2.xlsx / ATH ONL.xlsx + Gia goc & Gia sau giam + Gia theo mau
+# AUTO_SYNC_SAPO.PY (v42 - CHUYEN DOI TOAN BO LINK SANG PHU KIEN PK 10-13/12)
+# Go sach ma cu (BF + ATH) • Lay toan bo PK tren Sapo voi gia Sapo + Thanh loc PK
 # ==============================================================================
 
-MIN_TOTAL_STOCK = 3
-MIN_VARIANT_STOCK = 3
+MIN_TOTAL_STOCK = 1
+MIN_VARIANT_STOCK = 1
+COMMON_PK_DISCOUNT_PCT = 0  # Doi thanh 10, 15, 20... neu muon ap % giam chung toan bo PK
 DOMAIN = os.environ.get("SAPO_DOMAIN", "havanago.mysapogo.com").strip()
+PK_CODE_RX = re.compile(r"\b(PK\d{1,5})\b", re.I)
 SKU_REGEX = re.compile(r"^([A-Z]{1,5}\d{1,5})", re.I)
 EXCLUDED_SKUS = {"LEN374", "QJ358"}
-FORCE_RESET_TO_SAPO_SKUS = {"SAT532", "CV538"}
 SUFFIX_COLOR_MAP = {
     "D": "Đen", "DEN": "Đen", "DE": "Đen", "T": "Trắng", "TR": "Trắng",
     "XDU": "Xanh Dương", "XDE": "Xanh Đen", "XLA": "Xanh Lá", "XA": "Xám",
     "XM": "Xám", "XAM": "Xám", "H": "Hồng", "V": "Vàng", "N": "Nâu",
-    "NN": "Nâu Nhạt", "K": "Kem", "G": "Ghi", "DO": "Đỏ", "TI": "Tím",
-    "R": "Rêu", "REU": "Rêu", "B": "Be", "BE": "Be", "C": "Cam",
+    "NN": "Nâu Nhạt", "NB": "Nâu Bò", "ND": "Nâu Đậm", "K": "Kem", "G": "Ghi",
+    "DO": "Đỏ", "TI": "Tím", "R": "Rêu", "REU": "Rêu", "B": "Be", "BE": "Be",
+    "C": "Cam", "BAC": "Bạc", "VANG": "Vàng",
 }
 SAPO_IMG_RX = re.compile(r"(dktcdn\.net|mysapogo\.com|sapo\.vn|sapogo\.com|sapocdn\.net|amazonaws\.com|cloudfront\.net)", re.I)
 IMG_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".jfif", ".avif", ".gif", ".bmp")
 VID_EXTS = (".mp4", ".mov", ".webm", ".m4v")
 SKIP_DIRS = {".git", ".github", "functions", "__pycache__", "node_modules"}
+PK_KNOWN_SUBTYPES = {
+    "PK822": "Mũ", "PK887": "Túi xách", "PK893": "Mũ", "PK894": "Mũ",
+    "PK897": "Phụ kiện", "PK898": "Túi xách", "PK976": "Túi xách", "PK995": "Túi xách",
+    "PK997": "Túi xách", "PK999": "Túi xách", "PK1006": "Giày", "PK1027": "Túi xách", "PK1032": "Giày",
+}
 
-CF_STOCK_JS_V41 = r"""// Cloudflare Pages Function: /api/stock (v41 ONLY ATH T-Shirts Online)
-const MIN_TOTAL_STOCK = 3;
-const MIN_VARIANT_STOCK = 3;
+CF_STOCK_JS_V42 = r"""// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
+const MIN_TOTAL_STOCK = 1;
+const MIN_VARIANT_STOCK = 1;
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
+
+function isPkSku(code) {
+  return /^PK\d{1,5}$/i.test(String(code || "").trim());
+}
+
+function classifyPkSub(name, sub) {
+  const h = (String(sub || "") + " " + String(name || "")).toLowerCase();
+  if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(h)) return ["PK_GIAY_DEP", "Giày dép"];
+  if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(h)) return ["PK_TUI_XACH", "Túi xách"];
+  return ["PK_PHU_KIEN", "Mũ & Phụ kiện"];
+}
 
 function filterVars(arr) {
   if (!Array.isArray(arr)) return [];
@@ -69,7 +87,7 @@ export async function onRequestGet(context) {
 
   try {
     const ghRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases/tags/live-stock`, {
-      headers: { "Accept": "application/vnd.github+json", "User-Agent": "havana-cf-v41" }
+      headers: { "Accept": "application/vnd.github+json", "User-Agent": "havana-cf-v42" }
     });
     if (ghRes.ok) {
       const rel = await ghRes.json();
@@ -92,29 +110,37 @@ export async function onRequestGet(context) {
               });
               if (built.length > 0 || !it.excel_override) it.variants = built;
               if (fe.n) it.name = fe.n;
-              if (Array.isArray(fe.si) && fe.si.length) it.sapoImages = fe.si;
+              if (fe.p > 0 && !(saleRules && saleRules[c] && saleRules[c].salePrice > 0)) {
+                it.salePrice = Number(fe.p);
+                it.origPrice = Math.max(Number(fe.op || fe.p), it.salePrice);
+              }
+              if (Array.isArray(fe.si) && fe.si.length && (!Array.isArray(it.sapoImages) || !it.sapoImages.length)) {
+                it.sapoImages = fe.si;
+              }
             }
           }
-          if (saleRules) {
-            for (const [c, fe] of Object.entries(feed.items)) {
-              const r = saleRules[c];
-              if (!seen.has(c) && r && (r.section === "ATH" || c.startsWith("ATH")) && !EXCLUDED_SKUS.has(c) && Array.isArray(fe.v) && fe.v.length) {
-                const sp = Number(r.salePrice || r.origPrice || 159000);
-                const op = Math.max(Number(r.origPrice || sp), sp);
-                const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
-                const built = fe.v.map(([sz, qa]) => {
-                  const st = {};
-                  whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
-                  return { size: sz || "Freesize", stocks: st };
-                });
-                const itemObj = {
-                  sku: c, name: fe.n || ("Áo thun Havana " + c), subType: "Áo thun",
-                  section: "ATH", origPrice: op, salePrice: sp, discountPct: dp,
-                  image: "", images: [], sapoImages: fe.si || [], video: "", sizeChart: "", variants: built
-                };
-                if (r.varPrices) itemObj.varPrices = r.varPrices;
-                payload.products.push(itemObj);
-              }
+          for (const [c, fe] of Object.entries(feed.items)) {
+            if (!seen.has(c) && isPkSku(c) && !EXCLUDED_SKUS.has(c) && Array.isArray(fe.v) && fe.v.length) {
+              const r = (saleRules && saleRules[c]) || {};
+              const sp = Number(r.salePrice || fe.p || r.origPrice || 0);
+              if (sp <= 0) continue;
+              const op = Math.max(Number(r.origPrice || fe.op || sp), sp);
+              const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
+              const nm = fe.n || ("Phụ kiện Havana " + c);
+              const [catId, subLbl] = classifyPkSub(nm, r.subType || "");
+              const built = fe.v.map(([sz, qa]) => {
+                const st = {};
+                whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
+                return { size: sz || "Freesize", stocks: st };
+              });
+              const itemObj = {
+                sku: c, name: nm, subType: r.subType || subLbl, category: catId, section: "PK",
+                origPrice: op, salePrice: sp, discountPct: dp,
+                image: (fe.si && fe.si[0]) || "", images: fe.si || [], sapoImages: fe.si || [],
+                video: "", sizeChart: "", variants: built
+              };
+              if (r.varPrices) itemObj.varPrices = r.varPrices;
+              payload.products.push(itemObj);
             }
           }
           payload.synced_at = feed.synced_at || payload.synced_at;
@@ -128,97 +154,118 @@ export async function onRequestGet(context) {
   if (Array.isArray(payload.products)) {
     payload.products = payload.products.filter((p) => {
       const c = String(p.sku || "").trim().toUpperCase().split("-")[0];
-      if (!c || EXCLUDED_SKUS.has(c)) return false;
-      if (saleRules && Object.keys(saleRules).length > 0) {
-        const r = saleRules[c];
-        if (!r || (r.section && r.section !== "ATH" && !c.startsWith("ATH"))) return false;
-        p.section = "ATH";
+      if (!isPkSku(c) || EXCLUDED_SKUS.has(c)) return false;
+      p.section = "PK";
+      const r = saleRules && saleRules[c];
+      if (r) {
         const sp = Number(r.salePrice || p.salePrice || 0);
         const op = Math.max(Number(r.origPrice || 0), Number(p.origPrice || 0), sp);
         if (sp > 0) p.salePrice = sp;
         if (op > 0) p.origPrice = op;
         if (r.varPrices) p.varPrices = r.varPrices;
-        p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
-          ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
-          : 0;
-      } else if (p.section !== "ATH" && !c.startsWith("ATH")) {
-        return false;
+        if (r.subType) p.subType = r.subType;
       }
+      if (!(Number(p.origPrice) > Number(p.salePrice))) p.origPrice = Number(p.salePrice || 0);
+      p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
+        ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
+        : 0;
+      const [catId, subLbl] = classifyPkSub(p.name, p.subType);
+      p.category = catId;
+      if (!p.subType) p.subType = subLbl;
       p.variants = filterVars(p.variants);
-      return p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
+      return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
     });
   }
-  payload.sync_source = "v41_only_ath";
+  payload.sync_source = "v42_only_pk_sapo";
   return new Response(JSON.stringify(payload), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, max-age=0" }
   });
 }
 """
 
-V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMPLETELY REMOVED) === */
-    const MIN_STOCK_V41 = 3;
-    const BILL_NOTE_VI_V41 = "📌 Lưu ý: Ưu đãi Áo Thun ATH chỉ áp dụng khi đặt Online. Hàng ưu đãi số lượng ít nên có thể lệch nhẹ so với tồn thực tế, mong quý khách hàng thông cảm ạ!";
-    const BILL_NOTE_EN_V41 = "📌 Note: ATH T-Shirt promotion is valid for Online orders only. Limited stock may slightly differ from actual inventory.";
-    let v41SyncBusy = false;
+V42_INDEX_JS_ADDON = r"""/* === v42: ONLY PK ACCESSORIES (10-13/12) + PK SUB-CATEGORY FILTER BAR === */
+    const MIN_STOCK_V42 = 1;
+    const PK_CATEGORY_DEFS_V42 = [
+      { id: "PK_TUI_XACH", vi: "👜 Túi xách", en: "👜 Bags" },
+      { id: "PK_GIAY_DEP", vi: "👠 Giày dép", en: "👠 Footwear" },
+      { id: "PK_PHU_KIEN", vi: "🧢 Mũ & Phụ kiện", en: "🧢 Hats & Accessories" }
+    ];
+    const BILL_NOTE_VI_V42 = "📌 Lưu ý: Chương trình Phụ Kiện (PK) diễn ra từ 10–13/12. Số lượng mỗi mẫu có hạn nên có thể lệch nhẹ so với tồn thực tế, mong quý khách hàng thông cảm ạ!";
+    const BILL_NOTE_EN_V42 = "📌 Note: Accessories (PK) campaign runs Dec 10–13. Limited stock per item may slightly differ from actual inventory.";
+    let v42SyncBusy = false;
 
-    if (location.hash.toLowerCase() === "#bf" || location.search.toLowerCase().includes("tab=bf")) {
+    if (location.hash || location.search.toLowerCase().includes("tab=")) {
       try { history.replaceState(null, "", location.pathname); } catch (_) {}
     }
 
-    if (!document.getElementById("v41AthOnlyStyle")) {
-      ["v37CleanUiStyle", "v38CleanUiStyle", "v39CleanUiStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v42PkOnlyStyle")) {
+      ["v37CleanUiStyle", "v38CleanUiStyle", "v39CleanUiStyle", "v41AthOnlyStyle"].forEach((id) => document.getElementById(id)?.remove());
       const st = document.createElement("style");
-      st.id = "v41AthOnlyStyle";
+      st.id = "v42PkOnlyStyle";
       st.textContent = `
         #mainBrandTitle{color:var(--havana-teal-dark,#165954)!important;font-weight:800!important}
-        #subBrandText{color:#be123c!important;font-weight:800!important}
-        #mainCatalogTabs,#catFilters,#tierFilters,#v37CountdownBadge,#v38CountdownBadge,#v39CountdownBadge{display:none!important}
+        #subBrandText{color:#be123c!important;font-weight:700!important}
+        #mainCatalogTabs,#v37CountdownBadge,#v38CountdownBadge,#v39CountdownBadge{display:none!important}
+        #catFilters{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:8px}
+        #tierFilters.v42-tier-hidden{display:none!important}
+        #tierFilters.v42-tier-compact{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;order:2!important;padding:0!important}
+        .v42-price-select{appearance:none;-webkit-appearance:none;height:39px;padding:0 32px 0 12px;border-radius:12px;border:1.5px solid rgba(36,124,118,.28);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23165954' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--havana-teal-dark);font-size:13px;font-weight:800;cursor:pointer;outline:none;font-variant-numeric:tabular-nums}
         @media(max-width:768px){
           .brand>div>div:last-child{flex-wrap:wrap!important;row-gap:3px!important}
           .brand-title{font-size:15px!important}
-          .toolbar{padding-bottom:8px!important}
+          #catFilters{flex-wrap:nowrap!important;overflow-x:auto!important;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+          #catFilters .pill-btn{flex:0 0 auto;white-space:nowrap}
         }
       `;
       document.head.appendChild(st);
     }
 
-    // Chan va thay the moi chu Black Friday / Xa ngay cuoi neu con trong Canvas xuat anh PNG Don tam
-    if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype._v41Patched) {
+    if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype._v42Patched) {
       const _origFillText = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
         let s = String(text ?? "");
-        if (/black\s*friday|xả\s*ngày\s*cuối/i.test(s)) {
-          s = s.replace(/xả\s*ngày\s*cuối/gi, "ÁO THUN MỚI ATH")
-               .replace(/sale\s*black\s*friday/gi, "ÁO THUN MỚI ATH")
-               .replace(/black\s*friday/gi, "ÁO THUN ATH");
+        if (/black\s*friday|xả\s*ngày\s*cuối|áo\s*thun\s*(mới\s*)?ath/i.test(s)) {
+          s = s.replace(/xả\s*ngày\s*cuối/gi, "PHỤ KIỆN HAVANA (10–13/12)")
+               .replace(/sale\s*black\s*friday/gi, "PHỤ KIỆN HAVANA (10–13/12)")
+               .replace(/black\s*friday/gi, "PHỤ KIỆN PK")
+               .replace(/áo\s*thun\s*(mới\s*)?ath/gi, "PHỤ KIỆN PK");
         }
         return maxWidth !== undefined ? _origFillText.call(this, s, x, y, maxWidth) : _origFillText.call(this, s, x, y);
       };
-      CanvasRenderingContext2D.prototype._v41Patched = true;
+      CanvasRenderingContext2D.prototype._v42Patched = true;
     }
 
-    try { ["havana_gh_tree_v13","havana_live_rel_v37","havana_live_rel_v38","havana_live_rel_v39"].forEach((k) => sessionStorage.removeItem(k)); } catch (_) {}
-    if (typeof MEDIA_CACHE_VERSION !== "undefined" && MEDIA_CACHE_VERSION < 41) MEDIA_CACHE_VERSION = 41;
+    try { ["havana_gh_tree_v13","havana_live_rel_v37","havana_live_rel_v38","havana_live_rel_v39","havana_live_rel_v41"].forEach((k) => sessionStorage.removeItem(k)); } catch (_) {}
+    if (typeof MEDIA_CACHE_VERSION !== "undefined" && MEDIA_CACHE_VERSION < 42) MEDIA_CACHE_VERSION = 42;
 
-    const v41IsAthAllowed = (p) => {
+    const v42IsPkItem = (p) => {
       if (!p) return false;
       const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
-      if (!code) return false;
-      if (SALE_RULES_MASTER && Object.keys(SALE_RULES_MASTER).length > 0) {
-        const r = SALE_RULES_MASTER[code];
-        return Boolean(r && (r.section === "ATH" || code.startsWith("ATH")));
-      }
-      return Boolean(p.section === "ATH" || code.startsWith("ATH"));
+      return /^PK\d{1,5}$/i.test(code);
     };
 
-    const v41NormVarKey = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
-    const v41GetVarPricePair = (p, rawSize) => {
+    classifyProduct = function(p) {
+      if (!p) return "PK_PHU_KIEN";
+      if (p.category && ["PK_TUI_XACH", "PK_GIAY_DEP", "PK_PHU_KIEN"].includes(p.category)) {
+        const hCheck = (String(p.subType || "") + " " + String(p.name || "")).toLowerCase();
+        if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(hCheck)) return "PK_GIAY_DEP";
+        if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(hCheck)) return "PK_TUI_XACH";
+        return p.category;
+      }
+      const hint = (String(p.subType || "") + " " + String(p.name || "")).toLowerCase();
+      if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(hint)) return "PK_GIAY_DEP";
+      if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(hint)) return "PK_TUI_XACH";
+      return "PK_PHU_KIEN";
+    };
+
+    const v42NormVarKey = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+    const v42GetVarPricePair = (p, rawSize) => {
       if (!p) return null;
       const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
       const r = SALE_RULES_MASTER && SALE_RULES_MASTER[code];
       const vp = (r && r.varPrices) || p.varPrices;
       if (!vp) return null;
-      const szKey = v41NormVarKey(rawSize !== undefined ? rawSize : selectedVariantBySku[p.sku]);
+      const szKey = v42NormVarKey(rawSize !== undefined ? rawSize : selectedVariantBySku[p.sku]);
       if (!szKey) return null;
       if (vp[szKey]) return vp[szKey];
       const padded = " " + szKey + " ";
@@ -228,47 +275,51 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
       return null;
     };
 
-    const _preV41SalePrice = getProductSalePrice;
     getProductSalePrice = function(p) {
-      const pair = v41GetVarPricePair(p);
-      return (pair && pair[1] > 0) ? Number(pair[1]) : _preV41SalePrice(p);
+      if (!p) return 0;
+      const pair = v42GetVarPricePair(p);
+      if (pair && pair[1] > 0) return Number(pair[1]);
+      const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
+      const r = SALE_RULES_MASTER && SALE_RULES_MASTER[code];
+      const sp = Number((r && r.salePrice) || p.salePrice || p.origPrice || 0);
+      return sp > 0 ? sp : 0;
     };
-    const _preV41DiscPct = getProductDiscountPct;
+
     getProductDiscountPct = function(p) {
-      const pair = v41GetVarPricePair(p);
-      return (pair && pair[0] > pair[1] && pair[1] > 0) ? Math.max(1, Math.round((1 - pair[1] / pair[0]) * 100)) : _preV41DiscPct(p);
+      if (!p) return 0;
+      const pair = v42GetVarPricePair(p);
+      if (pair && pair[0] > pair[1] && pair[1] > 0) return Math.max(1, Math.round((1 - pair[1] / pair[0]) * 100));
+      const sp = getProductSalePrice(p);
+      const op = Number(p.origPrice || 0);
+      return (op > sp && sp > 0) ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
     };
 
-    const v41ApplyBranding = () => {
+    const v42ApplyBranding = () => {
       ["mainCatalogTabs", "v37CountdownBadge", "v38CountdownBadge", "v39CountdownBadge"].forEach((id) => document.getElementById(id)?.remove());
-      const catRow = document.getElementById("catFilters"), tierRow = document.getElementById("tierFilters");
-      if (catRow) { catRow.style.display = "none"; catRow.innerHTML = ""; }
-      if (tierRow) { tierRow.style.display = "none"; tierRow.innerHTML = ""; }
-
       const en = currentLang === "EN";
       const mainT = document.getElementById("mainBrandTitle"), subT = document.getElementById("subBrandText");
       const badgeEl = document.querySelector("#billModal .bill-head-badge"), titleEl = document.getElementById("billModalTitle");
       const openBtn = document.getElementById("openBillBtn"), noteInp = document.getElementById("custNoteInput");
       const searchEl = document.getElementById("searchInput");
 
-      if (mainT) mainT.textContent = en ? "✨ NEW ATH T-SHIRTS" : "✨ ÁO THUN MỚI ATH";
-      if (subT) subT.textContent = en ? "(Online Exclusive Offer)" : "(Ưu đãi riêng cho Online)";
-      if (badgeEl) badgeEl.textContent = en ? "HAVANA ONLINE • ATH COLLECTION" : "HAVANA ONLINE • ÁO THUN MỚI ATH";
+      if (mainT) mainT.textContent = en ? "👜 HAVANA ACCESSORIES (DEC 10–13)" : "👜 SALE PHỤ KIỆN PK (10–13/12)";
+      if (subT) subT.textContent = en ? "(Bags • Footwear • Hats & Accessories)" : "(Túi xách • Giày dép • Mũ & Phụ kiện)";
+      if (badgeEl) badgeEl.textContent = en ? "HAVANA • ACCESSORIES (DEC 10–13)" : "HAVANA • CHƯƠNG TRÌNH PHỤ KIỆN (10–13/12)";
       if (titleEl) titleEl.textContent = en ? "Provisional Order Slip" : "Phiếu Lên Đơn Tạm";
       if (openBtn) openBtn.textContent = en ? "Draft Order & Send" : "Xem Đơn Tạm & Gửi Zalo";
-      if (noteInp) noteInp.placeholder = en ? "Shipping address & order note (Online only)..." : "Địa chỉ nhận ship & Ghi chú đơn hàng (Ưu đãi Online)...";
+      if (noteInp) noteInp.placeholder = en ? "Shipping address & order note..." : "Địa chỉ nhận ship & Ghi chú đơn hàng...";
       if (searchEl) {
         const compact = window.innerWidth <= 768;
         searchEl.placeholder = en
-          ? (compact ? "Search ATH SKU or name..." : "Search ATH T-Shirts (e.g. ATH977, ATH844, ATH877)...")
-          : (compact ? "Tìm mã ATH (ATH977, ATH844...)..." : "Tìm nhanh mã Áo Thun ATH (VD: ATH977, ATH844, ATH877...) hoặc tên mẫu...");
+          ? (compact ? "Search PK SKU, bag, shoes..." : "Search PK SKU (e.g. PK1032, PK999, PK893) or bag, footwear, hat...")
+          : (compact ? "Tìm mã PK, túi, giày, mũ..." : "Tìm nhanh mã Phụ Kiện (VD: PK1032, PK999, PK893...) hoặc tên túi, giày, mũ...");
       }
-      document.title = "HAVANA — Áo Thun Nữ ATH Mới (Ưu Đãi Online)";
+      document.title = "HAVANA — Sale Phụ Kiện PK (10–13/12)";
     };
 
-    const _preV41BuildCard = buildCardInnerHtml;
+    const _preV42BuildCard = buildCardInnerHtml;
     buildCardInnerHtml = function(p, idxInList) {
-      const pair = v41GetVarPricePair(p);
+      const pair = v42GetVarPricePair(p);
       const pView = (pair && pair[1] > 0)
         ? Object.assign({}, p, {
             origPrice: Math.max(pair[0], pair[1]),
@@ -276,7 +327,7 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
             discountPct: pair[0] > pair[1] ? Math.max(1, Math.round((1 - pair[1] / pair[0]) * 100)) : 0
           })
         : p;
-      let html = _preV41BuildCard(pView, idxInList);
+      let html = _preV42BuildCard(pView, idxInList);
       const finalPrice = getProductSalePrice(pView);
       if (!(Number(pView.origPrice) > finalPrice)) {
         html = html.replace(/<span class="discount-badge">[^<]*<\/span>/, "");
@@ -297,44 +348,104 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
         const mp = dSku
           ? (PRODUCTS || []).find((x) => x.sku === dSku)
           : sortedProds.find((x) => new RegExp("(^|[^A-Z0-9])" + String(x.sku || "").replace(/[^A-Z0-9]/gi, "") + "([^A-Z0-9]|$)", "i").test(card.textContent || ""));
-        if (!mp || !v41GetVarPricePair(mp)) return;
+        if (!mp || !v42GetVarPricePair(mp)) return;
         const tmp = document.createElement("div");
         tmp.innerHTML = buildCardInnerHtml(mp, 0);
-        const newOrig = tmp.querySelector(".price-orig");
-        const newBox = newOrig && newOrig.parentElement;
+        const newMain = tmp.querySelector(".price-sale") || tmp.querySelector(".price-orig");
+        const newBox = newMain && newMain.parentElement;
         if (!newBox) return;
         const boxCls = (newBox.className || "").trim();
         const sel = boxCls ? ("." + boxCls.split(/\s+/).join(".")) : "";
-        const curBox = (sel ? card.querySelector(sel) : null) || (card.querySelector(".price-orig") && card.querySelector(".price-orig").parentElement);
+        const curBox = (sel ? card.querySelector(sel) : null);
         if (curBox) curBox.innerHTML = newBox.innerHTML;
       }, 0);
     }, true);
 
     renderDynamicCategoryBar = function() {
       const wrap = document.getElementById("catFilters");
-      if (wrap) { wrap.style.display = "none"; wrap.innerHTML = ""; }
-    };
-    renderDynamicPriceTierBar = function() {
-      const wrap = document.getElementById("tierFilters");
-      if (wrap) { wrap.style.display = "none"; wrap.innerHTML = ""; }
+      if (!wrap) return;
+      wrap.style.display = "flex";
+      const basePool = (PRODUCTS || []).filter((p) => v42IsPkItem(p) && (!onlyInStock || getProductTotal(p) >= MIN_STOCK_V42));
+      const counts = { PK_TUI_XACH: 0, PK_GIAY_DEP: 0, PK_PHU_KIEN: 0 };
+      basePool.forEach((p) => {
+        const cid = classifyProduct(p);
+        counts[cid] = (counts[cid] || 0) + 1;
+      });
+      if (currentCategory !== "ALL" && !["PK_TUI_XACH", "PK_GIAY_DEP", "PK_PHU_KIEN"].includes(currentCategory)) {
+        currentCategory = "ALL";
+      }
+      const allLabel = currentLang === "EN" ? "✨ All PK" : "✨ Tất cả";
+      let html = `<button type="button" class="pill-btn ${currentCategory === "ALL" ? "active" : ""}" onclick="setCategory('ALL')">${allLabel}<span class="cat-count-chip">${basePool.length}</span></button>`;
+      html += PK_CATEGORY_DEFS_V42.map((d) => {
+        const lbl = currentLang === "EN" ? d.en : d.vi;
+        const cnt = counts[d.id] || 0;
+        return `<button type="button" class="pill-btn ${currentCategory === d.id ? "active" : ""}" onclick="setCategory('${d.id}')">${lbl}<span class="cat-count-chip">${cnt}</span></button>`;
+      }).join("");
+      wrap.innerHTML = html;
     };
 
-    const _preV41CartBar = updateCartBar;
+    renderDynamicPriceTierBar = function() {
+      const wrap = document.getElementById("tierFilters");
+      if (!wrap) return;
+      const pool = (PRODUCTS || []).filter((p) => v42IsPkItem(p) && (!onlyInStock || getProductTotal(p) >= MIN_STOCK_V42));
+      const hasDiscountCampaign = pool.some((p) => Number(p.origPrice) > getProductSalePrice(p));
+      if (!hasDiscountCampaign) {
+        currentPriceTier = "ALL";
+        wrap.className = "filter-group v42-tier-hidden";
+        wrap.innerHTML = "";
+        return;
+      }
+      const catPool = pool.filter((p) => currentCategory === "ALL" || classifyProduct(p) === currentCategory);
+      const tierCounts = {};
+      catPool.forEach((p) => {
+        const sp = getProductSalePrice(p);
+        if (sp > 0) tierCounts[sp] = (tierCounts[sp] || 0) + 1;
+      });
+      const sortedPrices = Object.keys(tierCounts).map(Number).sort((a, b) => a - b);
+      if (sortedPrices.length <= 1 || sortedPrices.length > 10) {
+        currentPriceTier = "ALL";
+        wrap.className = "filter-group v42-tier-hidden";
+        wrap.innerHTML = "";
+        return;
+      }
+      wrap.className = "filter-group v42-tier-compact";
+      const allTxt = currentLang === "EN" ? `💰 All prices (${catPool.length})` : `💰 Mọi mức giá (${catPool.length})`;
+      let opts = `<option value="ALL" ${currentPriceTier === "ALL" ? "selected" : ""}>${allTxt}</option>`;
+      sortedPrices.forEach((pv) => {
+        const kLbl = Math.round(pv / 1000) + "K";
+        const tk = "EXACT_" + pv;
+        opts += `<option value="${tk}" ${currentPriceTier === tk ? "selected" : ""}>💰 ${kLbl} (${tierCounts[pv]} mẫu)</option>`;
+      });
+      wrap.innerHTML = `<select class="v42-price-select" onchange="setPriceTier(this.value)">${opts}</select>`;
+    };
+
+    const _preV42CartBar = updateCartBar;
     updateCartBar = function() {
-      _preV41CartBar();
+      _preV42CartBar();
       const sumTitle = document.getElementById("cartSummaryTitle");
       if (sumTitle && currentLang === "VI" && sumTitle.textContent.startsWith("Phiếu Bill:")) {
         sumTitle.textContent = sumTitle.textContent.replace("Phiếu Bill:", "Đơn tạm:");
       }
-      v41ApplyBranding();
+      const sumSub = document.getElementById("cartSummarySub");
+      if (sumSub && /(^|\s)0\s*đ(\s|$)/i.test(sumSub.textContent || "")) {
+        sumSub.textContent = currentLang === "EN"
+          ? "Tap Draft Order to review & send via Zalo"
+          : "Bấm Xem Đơn Tạm để kiểm tra & gửi Zalo chốt đơn";
+      }
+      v42ApplyBranding();
     };
 
-    const _preV41RenderBill = renderBillModal;
+    const _preV42RenderBill = renderBillModal;
     renderBillModal = function() {
-      _preV41RenderBill();
-      v41ApplyBranding();
+      _preV42RenderBill();
+      v42ApplyBranding();
       const sumEl = document.getElementById("billSummaryBox");
       if (sumEl) {
+        sumEl.querySelectorAll("div,span,p").forEach((el) => {
+          if (!el.children.length && /tiết kiệm|saved/i.test(el.textContent || "") && /(^|\D)0\s*đ/i.test(el.textContent || "")) {
+            el.style.display = "none";
+          }
+        });
         let nd = sumEl.querySelector(".bill-stock-disclaimer");
         if (!nd) {
           nd = document.createElement("div");
@@ -342,32 +453,32 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
           nd.style.cssText = "margin-top:8px;padding:9px 12px;border-radius:11px;background:#fffbeb;border:1px dashed #f59e0b;color:#92400e;font-size:12.5px;line-height:1.45;font-weight:600;";
           sumEl.appendChild(nd);
         }
-        nd.textContent = currentLang === "EN" ? BILL_NOTE_EN_V41 : BILL_NOTE_VI_V41;
+        nd.textContent = currentLang === "EN" ? BILL_NOTE_EN_V42 : BILL_NOTE_VI_V42;
       }
     };
 
-    const _preV41BillTxt = buildFormattedBillText;
+    const _preV42BillTxt = buildFormattedBillText;
     buildFormattedBillText = function() {
-      let txt = _preV41BillTxt()
-        .replace(/🧾 PHIẾU [^\n]+/, "🧾 PHIẾU LÊN ĐƠN TẠM — HAVANA ONLINE (ÁO THUN ATH)")
-        .replace(/Black\s*Friday/gi, "Áo Thun ATH");
+      let txt = _preV42BillTxt()
+        .replace(/🧾 PHIẾU [^\n]+/, "🧾 PHIẾU LÊN ĐƠN TẠM — PHỤ KIỆN HAVANA (10–13/12)")
+        .replace(/Black\s*Friday/gi, "Phụ Kiện PK")
+        .replace(/\n[^\n]*(?:Tiết kiệm|Saved)[^\n]*:\s*0\s*đ[^\n]*/gi, "");
       txt = txt.replace(/\n--------------------------\n📌 [^\n]+$/, "");
-      return txt + "\n--------------------------\n" + (currentLang === "EN" ? BILL_NOTE_EN_V41 : BILL_NOTE_VI_V41);
+      return txt + "\n--------------------------\n" + (currentLang === "EN" ? BILL_NOTE_EN_V42 : BILL_NOTE_VI_V42);
     };
 
-    const v41CleanRules = (rm) => {
+    const v42CleanRules = (rm) => {
       if (!rm || typeof rm !== "object") return;
       Object.keys(rm).forEach((k) => {
-        const r = rm[k];
-        if (!r || (r.section && r.section !== "ATH" && !k.toUpperCase().startsWith("ATH"))) {
+        if (!/^PK\d{1,5}$/i.test(k) || EXCLUDED_SKUS.has(k.toUpperCase())) {
           delete rm[k];
-        } else {
-          r.section = "ATH";
+        } else if (rm[k] && typeof rm[k] === "object") {
+          rm[k].section = "PK";
         }
       });
     };
 
-    const v41Vars = (arr) => {
+    const v42Vars = (arr) => {
       if (!Array.isArray(arr)) return [];
       const ord = [], mp = {};
       arr.forEach((v) => {
@@ -376,30 +487,33 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
         if (!mp[sz]) { ord.push(sz); mp[sz] = {}; }
         Object.entries(v.stocks || {}).forEach(([w, q]) => { mp[sz][w] = (mp[sz][w] || 0) + Math.max(0, Number(q) || 0); });
       });
-      return ord.filter((sz) => Object.values(mp[sz]).reduce((a, b) => a + b, 0) >= MIN_STOCK_V41).map((sz) => ({ size: sz, stocks: mp[sz] }));
+      return ord.filter((sz) => Object.values(mp[sz]).reduce((a, b) => a + b, 0) >= MIN_STOCK_V42).map((sz) => ({ size: sz, stocks: mp[sz] }));
     };
 
-    const v41Sanitize = (list) => {
+    const v42Sanitize = (list) => {
       if (!Array.isArray(list)) return [];
       const out = [];
       list.forEach((p) => {
-        if (!p || !v41IsAthAllowed(p)) return;
+        if (!p || !v42IsPkItem(p)) return;
         const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
-        if (!code) return;
-        p.section = "ATH";
+        if (!code || (typeof EXCLUDED_SKUS !== "undefined" && EXCLUDED_SKUS.has && EXCLUDED_SKUS.has(code))) return;
+        p.section = "PK";
         delete p.singlePrice;
         const r = SALE_RULES_MASTER && SALE_RULES_MASTER[code];
         if (r) {
           if (r.varPrices) p.varPrices = r.varPrices;
           const sp = Number(r.salePrice || p.salePrice || 0);
-          const op = Math.max(Number(r.origPrice || 0), Number(p.origPrice || 0), sp);
+          const op = Math.max(Number(r.origPrice || 0), sp);
           if (sp > 0) p.salePrice = sp;
           if (op > 0) p.origPrice = op;
-          p.discountPct = getProductDiscountPct(p);
+          if (r.subType) p.subType = r.subType;
         }
-        p.variants = v41Vars(p.variants);
+        if (!(Number(p.origPrice) > Number(p.salePrice))) p.origPrice = Number(p.salePrice || 0);
+        p.discountPct = getProductDiscountPct(p);
+        p.category = classifyProduct(p);
+        p.variants = v42Vars(p.variants);
         const tot = p.variants.reduce((s, v) => s + Object.values(v.stocks || {}).reduce((a, b) => a + b, 0), 0);
-        if (p.variants.length > 0 && tot >= MIN_STOCK_V41) out.push(p);
+        if (Number(p.salePrice) > 0 && p.variants.length > 0 && tot >= MIN_STOCK_V42) out.push(p);
       });
       return out;
     };
@@ -409,26 +523,35 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
       PRODUCTS.forEach((p) => {
         if (!p.variants || !p.variants.length) { delete selectedVariantBySku[p.sku]; return; }
         const cur = p.variants.find((v) => v.size === selectedVariantBySku[p.sku]);
-        if (!cur || getVariantTotal(cur) < MIN_STOCK_V41) selectedVariantBySku[p.sku] = p.variants[0].size;
+        if (!cur || getVariantTotal(cur) < MIN_STOCK_V42) selectedVariantBySku[p.sku] = p.variants[0].size;
       });
     };
 
-    const v41Enforce = () => {
-      v41CleanRules(SALE_RULES_MASTER);
-      if (Array.isArray(BASELINE_PRODUCTS)) BASELINE_PRODUCTS = v41Sanitize(BASELINE_PRODUCTS);
-      if (Array.isArray(PRODUCTS)) PRODUCTS = v41Sanitize(PRODUCTS);
+    mergeAndApplySaleRules = function(liveList, rulesObj) {
+      v42CleanRules(SALE_RULES_MASTER);
+      if (rulesObj && typeof rulesObj === "object") {
+        v42CleanRules(rulesObj);
+        Object.assign(SALE_RULES_MASTER, rulesObj);
+      }
+      return v42Sanitize(Array.isArray(liveList) ? liveList : []);
+    };
+
+    const v42Enforce = () => {
+      v42CleanRules(SALE_RULES_MASTER);
+      if (Array.isArray(BASELINE_PRODUCTS)) BASELINE_PRODUCTS = v42Sanitize(BASELINE_PRODUCTS);
+      if (Array.isArray(PRODUCTS)) PRODUCTS = v42Sanitize(PRODUCTS);
       ensureDefaultSelectedSizes();
-      v41ApplyBranding();
+      v42ApplyBranding();
       const stTxt = document.getElementById("onlyInStockText");
-      if (stTxt) stTxt.textContent = currentLang === "VI" ? "Tồn ≥ 3" : "Stock ≥ 3";
+      if (stTxt) stTxt.textContent = currentLang === "VI" ? "Còn tồn" : "In Stock";
       if (Array.isArray(cart) && cart.length) {
         let adj = false;
         cart = cart.filter((c) => {
           const mp = (PRODUCTS || []).find((x) => x.sku === c.sku);
           if (!mp) { adj = true; return false; }
-          const vpPair = v41GetVarPricePair(mp, c.size);
-          const expOrig = vpPair ? Math.max(vpPair[0], vpPair[1]) : mp.origPrice;
-          const expSale = vpPair ? vpPair[1] : _preV41SalePrice(mp);
+          const vpPair = v42GetVarPricePair(mp, c.size);
+          const expSale = vpPair ? vpPair[1] : getProductSalePrice(mp);
+          const expOrig = vpPair ? Math.max(vpPair[0], vpPair[1]) : Math.max(Number(mp.origPrice || 0), expSale);
           const expPct = (expOrig > expSale && expSale > 0) ? Math.max(1, Math.round((1 - expSale / expOrig) * 100)) : 0;
           if (c.origPrice !== expOrig || c.finalPrice !== expSale) {
             c.origPrice = expOrig;
@@ -437,27 +560,20 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
             adj = true;
           }
           const mx = getMaxStockForSkuSize(c.sku, c.size);
-          if (mx < MIN_STOCK_V41) { adj = true; return false; }
+          if (mx < MIN_STOCK_V42) { adj = true; return false; }
           if (c.qty > mx) { c.qty = mx; adj = true; }
           return true;
         });
-        if (adj) { persistCart(); _preV41CartBar(); }
+        if (adj) { persistCart(); _preV42CartBar(); }
       }
-    };
-
-    const _preV41Merge = mergeAndApplySaleRules;
-    mergeAndApplySaleRules = function(liveList, rulesObj) {
-      v41CleanRules(SALE_RULES_MASTER);
-      v41CleanRules(rulesObj);
-      const cl = v41Sanitize(Array.isArray(liveList) ? liveList : []);
-      const br = (rulesObj && Object.keys(rulesObj).length) ? rulesObj : SALE_RULES_MASTER;
-      return v41Sanitize(_preV41Merge(cl, br || {}));
     };
 
     renderCatalog = function() {
       if (typeof purgeExcludedSkusEverywhere === "function") purgeExcludedSkusEverywhere();
-      v41Enforce();
+      v42Enforce();
       syncMobileGridClass();
+      renderDynamicCategoryBar();
+      renderDynamicPriceTierBar();
       stripSapoImagesFromProducts(PRODUCTS);
       updateAdminMediaStats();
 
@@ -466,13 +582,18 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
       const sentinel = document.getElementById("scrollSentinel");
 
       filteredProductsCache = PRODUCTS.filter((p) => {
-        if (!v41IsAthAllowed(p)) return false;
+        if (!v42IsPkItem(p)) return false;
         if (document.body.classList.contains("is-admin")) {
           if (adminMediaFilter === "MISSING" && hasCustomProductMedia(p)) return false;
           if (adminMediaFilter === "HAS_MEDIA" && !hasCustomProductMedia(p)) return false;
         }
+        if (currentCategory !== "ALL" && classifyProduct(p) !== currentCategory) return false;
+        const sPrice = getProductSalePrice(p);
+        if (currentPriceTier !== "ALL" && String(currentPriceTier).startsWith("EXACT_")) {
+          if (sPrice !== Number(String(currentPriceTier).slice(6))) return false;
+        }
         if (q && !p.sku.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return false;
-        if (onlyInStock && getProductTotal(p) < MIN_STOCK_V41) return false;
+        if (onlyInStock && getProductTotal(p) < MIN_STOCK_V42) return false;
         return true;
       });
 
@@ -482,7 +603,7 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
       }
 
       if (!filteredProductsCache.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Áo Thun ATH nào khớp từ khóa.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Phụ Kiện (PK) nào khớp bộ lọc hiện tại.</div>`;
         if (sentinel) sentinel.textContent = "";
         return;
       }
@@ -493,12 +614,12 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
       ensureScrollObserver();
     };
 
-    const _preV41Lang = setLang;
-    setLang = function(l) { _preV41Lang(l); v41Enforce(); if (document.getElementById("billModal")?.classList.contains("open")) renderBillModal(); };
+    const _preV42Lang = setLang;
+    setLang = function(l) { _preV42Lang(l); v42Enforce(); renderCatalog(); if (document.getElementById("billModal")?.classList.contains("open")) renderBillModal(); };
 
     refreshLiveSapoStock = async function(silent = true) {
-      if (v41SyncBusy) return false;
-      v41SyncBusy = true;
+      if (v42SyncBusy) return false;
+      v42SyncBusy = true;
       const timeEl = document.getElementById("liveSyncTimeText"), badgeEl = document.getElementById("liveSyncBadge");
       const dotEl = badgeEl ? badgeEl.querySelector(".live-sync-dot") : null;
       try {
@@ -508,8 +629,8 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
           if (sr.ok) {
             const rr = await sr.json();
             if (rr && typeof rr === "object") {
-              v41CleanRules(rr);
-              if (Object.keys(rr).length > 0) SALE_RULES_MASTER = rr;
+              v42CleanRules(rr);
+              SALE_RULES_MASTER = rr;
             }
           }
         } catch (_) {}
@@ -525,10 +646,10 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
         }
         if (data && Array.isArray(data.products)) {
           if (Array.isArray(data.warehouses) && data.warehouses.length) WAREHOUSE_CONFIG = data.warehouses;
-          const cleanLive = v41Sanitize(data.products);
+          const cleanLive = v42Sanitize(data.products);
           stripSapoImagesFromProducts(cleanLive);
           PRODUCTS = mergeAndApplySaleRules(cleanLive, SALE_RULES_MASTER);
-          v41Enforce();
+          v42Enforce();
           const exp = Boolean(data.sapo_cookie_expired);
           if (timeEl) {
             timeEl.textContent = exp
@@ -543,15 +664,15 @@ V41_INDEX_JS_ADDON = r"""/* === v41: ONLY ATH T-SHIRTS ONLINE (BLACK FRIDAY COMP
           updateCartBar();
           return true;
         }
-      } catch (_) {} finally { v41SyncBusy = false; }
+      } catch (_) {} finally { v42SyncBusy = false; }
       return false;
     };
 
-    window.addEventListener("resize", v41ApplyBranding, { passive: true });
-    v41Enforce();
+    window.addEventListener("resize", v42ApplyBranding, { passive: true });
+    v42Enforce();
     renderCatalog();
     updateCartBar();
-    setTimeout(v41ApplyBranding, 10);
+    setTimeout(v42ApplyBranding, 10);
     setInterval(() => { if (document.visibilityState === "visible") refreshLiveSapoStock(true); }, 45000);
     window.addEventListener("focus", () => refreshLiveSapoStock(true), { passive: true });
     refreshLiveSapoStock(true);"""
@@ -572,6 +693,19 @@ def clean_base_code(val):
     m = SKU_REGEX.match(raw)
     return m.group(1).upper() if m else ""
 
+def extract_pk_code_from_sapo(prod, vraw):
+    raw_name = norm_nfc(prod.get("name") or "")
+    norm_up = re.sub(r"(?i)\bPK[\s_\-]*(\d{1,5})\b", r"PK\1", raw_name.upper())
+    name_hits = PK_CODE_RX.findall(norm_up)
+    if name_hits:
+        return name_hits[-1].upper()
+    for v in (vraw or []):
+        raw_sku = re.sub(r"(?i)^PK[\s_\-]*(\d{1,5})", r"PK\1", str(v.get("sku") or "").strip().upper())
+        bc = clean_base_code(raw_sku.split("-")[0])
+        if bc.startswith("PK") and re.match(r"^PK\d{1,5}$", bc):
+            return bc
+    return ""
+
 def parse_money_col(val):
     if val is None or isinstance(val, bool): return 0
     if isinstance(val, (int, float)):
@@ -591,10 +725,22 @@ def parse_money_col(val):
         v = float(d) if d else 0.0
     return 0 if v <= 0 else (int(round(v * 1000)) if (is_k or v < 1000) else int(round(v)))
 
-def parse_strict_vnd_cell(val):
-    if val is None or isinstance(val, bool): return 0
-    p = int(round(float(val))) if isinstance(val, (int, float)) else parse_money_col(val)
-    return p if 35000 <= p <= 950000 else 0
+def extract_sapo_variant_price(v):
+    for k in ("variant_retail_price", "price"):
+        pv = parse_money_col(v.get(k))
+        if pv > 0: return pv
+    v_prices = v.get("variant_prices") or []
+    best_any = 0
+    for vp in v_prices:
+        if not isinstance(vp, dict): continue
+        val = parse_money_col(vp.get("value"))
+        if val <= 0: continue
+        nm = strip_accents(vp.get("name") or "")
+        if "BAN LE" in nm or "LE" in nm:
+            return val
+        if best_any <= 0:
+            best_any = val
+    return best_any
 
 def eval_simple_excel_formula(fml, row_vals):
     if not isinstance(fml, str) or not fml.startswith("="): return 0
@@ -624,6 +770,16 @@ def parse_pct(val):
         v = float(str(val).strip().replace("%", "").replace(",", ".")) if not isinstance(val, (int, float)) else float(val)
         return v * 100.0 if 0 < v <= 1.0 else v
     except ValueError: return 0.0
+
+def classify_pk_item(code, pname, sub_type=""):
+    up = str(code or "").upper()
+    known = PK_KNOWN_SUBTYPES.get(up, "")
+    hint = f"{known} {norm_nfc(sub_type)} {norm_nfc(pname)}".lower()
+    if re.search(r"(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)", hint):
+        return "PK_GIAY_DEP", "Giày dép"
+    if re.search(r"(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)", hint):
+        return "PK_TUI_XACH", "Túi xách"
+    return "PK_PHU_KIEN", "Mũ & Phụ kiện"
 
 def filter_variants_min_stock(variants_list, min_stock=MIN_VARIANT_STOCK):
     order, stocks_map = [], {}
@@ -670,7 +826,7 @@ def unpack_any_zip_archives():
     if os.path.isdir("media"):
         for root, _, files in os.walk("media"):
             folder_hint = os.path.basename(root).replace("_unzip_", "").upper()
-            sku_pfx = clean_base_code(folder_hint) if folder_hint not in ("MEDIA", "ATH", "BLACKFRIDAY", "") else ""
+            sku_pfx = clean_base_code(folder_hint) if folder_hint.startswith("PK") else ""
             for fn in sorted(files):
                 if fn.startswith(".") or fn.lower() == "keep.txt": continue
                 src, low = os.path.join(root, fn), fn.lower()
@@ -690,10 +846,10 @@ def detect_header_row_idx(rows):
     h_idx, best_score = -1, 0
     for ri in range(min(15, len(rows))):
         r_vals = rows[ri] or []
-        if any(clean_base_code(str(v or "").split("-")[0]) and not clean_base_code(str(v or "").split("-")[0]).startswith("PVN") and re.search(r"\d{2,}", clean_base_code(str(v or "").split("-")[0])) for v in r_vals[:4]):
+        if any(clean_base_code(str(v or "").split("-")[0]).startswith("PK") for v in r_vals[:4]):
             break
         norm_cells = [strip_accents(c) for c in r_vals if c is not None and str(c).strip() != ""]
-        score = sum(1 for nc in norm_cells if any(k in nc for k in ("MA", "SKU", "TEN", "GIA", "TON", "SO LUONG", "SL", "ONLINE", "ONL", "MAU", "SIZE", "PHAN LOAI")))
+        score = sum(1 for nc in norm_cells if any(k in nc for k in ("MA", "SKU", "TEN", "GIA", "DONG GIA", "GIAM", "TON", "SL", "LOAI")))
         if score > best_score: best_score, h_idx = score, ri
     return h_idx
 
@@ -704,230 +860,72 @@ def _col_let(i):
         s = chr(65 + rem) + s
     return s
 
-def load_all_rules_and_excel_products():
-    xlsx_files = []
+def load_optional_pk_excel_discounts():
+    """Tu dong doc file Excel giam gia PK (VD: PK.xlsx, Sale PK 10-13.xlsx) neu sau nay ban upload len GitHub.
+    Bo qua hoan toan Black Friday.xlsx va ATH ONL*.xlsx cu!"""
+    pk_xlsx = []
     for root, dirs, files in os.walk("."):
         dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
         for fn in sorted(files):
-            if fn.lower().endswith(".xlsx") and not fn.startswith("~$") and "ath" in fn.lower():
-                xlsx_files.append(os.path.join(root, fn))
+            if not fn.lower().endswith(".xlsx") or fn.startswith("~$"): continue
+            bn = strip_accents(os.path.splitext(fn)[0])
+            if "BLACK FRIDAY" in bn or "ATH" in bn: continue
+            if "PK" in bn or "PHU KIEN" in bn:
+                pk_xlsx.append(os.path.join(root, fn))
 
-    # Uu tien doc ban moi nhat (ATH ONL_2.xlsx truoc ATH ONL.xlsx) va ngung doc Black Friday.xlsx!
-    ath_files = sorted(
-        xlsx_files,
-        key=lambda p: ("_2" in os.path.basename(p).lower(), len(os.path.basename(p)), os.path.basename(p).lower()),
-        reverse=True,
-    )
-    ath_rules, ath_excel_products, used_files = {}, {}, []
+    pk_discount_rules, used_files = {}, []
+    if not pk_xlsx:
+        return pk_discount_rules, used_files
 
-    if ath_files:
-        try: import openpyxl
-        except ImportError:
-            subprocess.check_call([sys.executable, "-m", "pip", "install", "openpyxl", "-q"])
-            import openpyxl
+    try: import openpyxl
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "openpyxl", "-q"])
+        import openpyxl
 
-        for xf in ath_files:
-            try:
-                wb_val = openpyxl.load_workbook(xf, data_only=True)
-                wb_fml = openpyxl.load_workbook(xf, data_only=False)
-            except Exception as e:
-                print(f"[!] Loi mo {xf}: {e}"); continue
-            vis_sheets = [sn for sn in wb_val.sheetnames if wb_val[sn].sheet_state == "visible" and "RUT" not in strip_accents(sn)] or wb_val.sheetnames[:1]
-            file_sku_rows = {}
-
-            for sname in vis_sheets:
-                ws_v, ws_f = wb_val[sname], wb_fml[sname]
-                rows_v, rows_f = list(ws_v.iter_rows(values_only=True)), list(ws_f.iter_rows(values_only=True))
-                if not rows_v: continue
-                h_idx = detect_header_row_idx(rows_v)
-                header = [strip_accents(c) for c in (rows_v[h_idx] or [])] if h_idx >= 0 else []
-                hidden_cols = {idx for idx in range(len(header)) if bool(ws_v.column_dimensions[_col_let(idx)].hidden)}
-                col_order = [i for i in range(len(header)) if i not in hidden_cols] + [i for i in range(len(header)) if i in hidden_cols]
-
-                c_sku = c_name = c_opt = c_orig = c_sale = c_pct = None
-                skip_money_cols, vis_indiv, vis_tot, hid_indiv, hid_tot = set(), {}, {}, {}, {}
-                for idx in col_order:
-                    h = header[idx]
-                    if not h: continue
-                    is_hid = idx in hidden_cols
-                    if any(k in h for k in ("THANH TIEN", "TONG TIEN", "GIA TRI", "DOANH THU", "GIA VON", "GIA NHAP")):
-                        skip_money_cols.add(idx); continue
-                    if c_sku is None and (h in ("MA", "MA MOI", "SKU", "MA SKU", "MA HANG", "MA SP", "MA PHIEN BAN", "MA CON") or "MA SKU" in h): c_sku = idx
-                    elif c_name is None and "TEN" in h: c_name = idx
-                    elif c_opt is None and any(k in h for k in ("MAU", "SIZE", "PHAN LOAI", "THUOC TINH")): c_opt = idx
-                    elif c_pct is None and ("%" in h or "PHAN TRAM" in h or h in ("CK", "CHIET KHAU", "GIAM")): c_pct = idx
-                    elif c_sale is None and (any(k in h for k in ("GIA SAU GIAM", "GIA DA GIAM", "GIA GIAM", "GIA SALE", "DONG GIA", "GIA KM", "KHUYEN MAI", "GIA CHIET KHAU", "GIA MOI", "GIA XA", "GIA ATH", "GIA UU DAI", "DE XUAT", "DISCOUNT PRICE", "SALE PRICE")) or h == "SALE"): c_sale = idx
-                    elif c_orig is None and (any(k in h for k in ("GIA LE", "GIA GOC", "GIA CU", "NIEM YET", "GIA TRUOC", "GIA BAN", "DON GIA", "RETAIL", "SELLING PRICE")) or h == "GIA"): c_orig = idx
-                    elif "DAU KY" not in h and "BAN RA" not in h and "STT" not in h and "NGAY" not in h:
-                        it, tt = (hid_indiv, hid_tot) if is_hid else (vis_indiv, vis_tot)
-                        if "PCT" in h or "PHAN CHAU" in h or "PHAN CHU" in h: it[idx] = "wh_pct"
-                        elif "AU CO" in h or h in ("AC", "TON AC", "SL TON AC"): it[idx] = "wh_auco"
-                        elif "LE DUAN" in h or h in ("LD", "TON LD", "SL TON LD"): it[idx] = "wh_leduan"
-                        elif "HO PHI TICH" in h: it[idx] = "wh_havana"
-                        elif any(k in h for k in ("ONLINE", "ONL", "CO THE BAN")): it[idx] = "wh_online"
-                        elif any(k in h for k in ("TON", "SO LUONG", "SL", "CUOI KY", "SAN CO", "TONG")): tt[idx] = "wh_online"
-
-                stock_cols = vis_indiv or vis_tot or hid_indiv or hid_tot
-                last_code, last_orig, last_sale, last_title = "", 0, 0, ""
-
-                for row_offset, r in enumerate(rows_v[h_idx + 1:], start=h_idx + 1):
-                    if not r or all(x is None or str(x).strip() == "" for x in r): continue
-                    rf = rows_f[row_offset] if row_offset < len(rows_f) else r
-                    raw_sku = str(r[c_sku] if (c_sku is not None and c_sku < len(r) and r[c_sku] is not None) else "").strip()
-                    raw_name = norm_nfc(r[c_name]) if (c_name is not None and c_name < len(r) and r[c_name] is not None) else ""
-                    if not raw_name and c_name is None:
-                        raw_name = next((norm_nfc(cv) for cv in r[:5] if len(norm_nfc(cv)) >= 10 and " " in norm_nfc(cv)), "")
-
-                    norm_name_up = re.sub(r"(?i)\bATH\s+(\d+)", r"ATH\1", raw_name.upper())
-                    name_toks = [t for t in reversed(re.findall(r"\b([A-Z]{1,5}\d{1,5})\b", norm_name_up)) if not t.startswith("PVN")]
-                    base = clean_base_code(raw_sku.split("-")[0])
-                    if base.startswith("PVN"): base = ""
-                    if not base and name_toks: base = name_toks[0]
-                    if not base:
-                        for cv in r[:5]:
-                            cc = clean_base_code(str(cv or "").split("-")[0])
-                            if cc and not cc.startswith("PVN") and re.search(r"\d{2,}", cc):
-                                base = cc; raw_sku = raw_sku or str(cv or "").strip(); break
-                    if not base or base in EXCLUDED_SKUS: continue
-
-                    p_orig = parse_money_col(r[c_orig]) if (c_orig is not None and c_orig < len(r)) else 0
-                    if p_orig <= 0 and c_orig is not None and c_orig < len(rf): p_orig = eval_simple_excel_formula(rf[c_orig], r)
-                    p_sale = parse_money_col(r[c_sale]) if (c_sale is not None and c_sale < len(r)) else 0
-                    if p_sale <= 0 and c_sale is not None and c_sale < len(rf): p_sale = eval_simple_excel_formula(rf[c_sale], r)
-                    pct_v = parse_pct(r[c_pct]) if (c_pct is not None and c_pct < len(r)) else 0.0
-
-                    if p_orig <= 0 or p_sale <= 0:
-                        row_p = []
-                        for ci, cv in enumerate(r):
-                            if ci in hidden_cols or ci in stock_cols or ci in skip_money_cols or ci in (c_sku, c_name, c_opt, c_pct): continue
-                            svnd = parse_strict_vnd_cell(cv) or (eval_simple_excel_formula(rf[ci], r) if ci < len(rf) else 0)
-                            if 35000 <= svnd <= 950000: row_p.append(svnd)
-                        up = sorted(set(row_p), reverse=True)
-                        if len(up) >= 2:
-                            if p_orig <= 0: p_orig = up[0]
-                            if p_sale <= 0: p_sale = up[-1]
-                        elif len(up) == 1:
-                            if p_sale <= 0 and p_orig <= 0: p_sale = up[0]
-                            elif p_sale <= 0 and up[0] < p_orig: p_sale = up[0]
-                            elif p_orig <= 0 and up[0] > p_sale: p_orig = up[0]
-
-                    if (p_sale <= 0 or p_sale >= p_orig) and p_orig > 0 and 0 < pct_v < 100:
-                        p_sale = int(round(p_orig * (100.0 - pct_v) / 100.0))
-                    elif p_orig <= 0 and p_sale > 0 and 0 < pct_v < 100:
-                        p_orig = int(round(p_sale / (1.0 - pct_v / 100.0) / 1000.0) * 1000)
-
-                    if base == last_code:
-                        if p_orig <= 0: p_orig = last_orig
-                        if p_sale <= 0: p_sale = last_sale
-                        if not raw_name: raw_name = last_title
-
-                    if p_orig > 0 and p_sale > 0 and p_orig < p_sale: p_orig, p_sale = p_sale, p_orig
-                    if p_sale <= 0 and p_orig > 0: p_sale = p_orig
-                    if p_orig <= 0 and p_sale > 0: p_orig = p_sale
-                    last_code, last_orig, last_sale = base, p_orig, p_sale
-
-                    clean_title = raw_name
-                    sz_lbl = norm_nfc(r[c_opt]) if (c_opt is not None and c_opt < len(r) and r[c_opt]) else ""
-                    if not sz_lbl and " - " in raw_name:
-                        p_head, p_tail = raw_name.rsplit(" - ", 1)
-                        if len(p_tail) <= 28: sz_lbl, clean_title = p_tail.strip(), p_head.strip()
-                    sfx_lbl = SUFFIX_COLOR_MAP.get(raw_sku.split("-", 1)[1].strip().upper(), raw_sku.split("-", 1)[1].strip()) if "-" in raw_sku else ""
-                    if not sz_lbl: sz_lbl = sfx_lbl or "Freesize"
-                    last_title = clean_title
-
-                    var_keys = {re.sub(r"[^A-Z0-9]+", " ", strip_accents(k)).strip() for k in (sz_lbl, sfx_lbl) if k and k.lower() != "freesize"}
-                    if p_orig > 0 and p_sale > 0:
-                        file_sku_rows.setdefault(base, []).append((var_keys, p_orig, p_sale))
-
-                    st_row = {}
-                    for sc_i, wid in stock_cols.items():
-                        if sc_i < len(r) and r[sc_i] is not None:
-                            try: qv = max(0, int(round(float(str(r[sc_i]).replace(",", "").strip()))))
-                            except Exception: qv = 0
-                            st_row[wid] = st_row.get(wid, 0) + qv
-
-                    ent = ath_excel_products.setdefault(base, {
-                        "sku": base, "name": clean_title or f"Áo thun nữ Havana {base}", "subType": "Áo thun",
-                        "category": "AO_THUN", "section": "ATH", "origPrice": p_orig, "salePrice": p_sale,
-                        "discountPct": max(1, round((1.0 - p_sale / p_orig) * 100)) if (p_orig > p_sale > 0) else 0,
-                        "image": "", "images": [], "sapoImages": [], "video": "", "sizeChart": "",
-                        "excel_override": True, "variants": [],
-                    })
-                    if clean_title and ent["name"].startswith("Áo thun nữ Havana"): ent["name"] = clean_title
-                    if st_row: ent["variants"].append({"size": sz_lbl, "stocks": st_row})
-
-            for base, vrows in file_sku_rows.items():
-                freq = {}
-                for _, op_i, sp_i in vrows: freq[(op_i, sp_i)] = freq.get((op_i, sp_i), 0) + 1
-                best_op, best_sp = max(freq.keys(), key=lambda pair: (freq[pair], -pair[1]))
-                disc_pct = max(1, round((1.0 - best_sp / best_op) * 100)) if (best_op > best_sp > 0) else 0
-                rule_obj = {"origPrice": best_op, "salePrice": best_sp, "discountPct": disc_pct, "subType": "Áo thun", "section": "ATH"}
-                if len(freq) > 1:
-                    vp_map = {vk: [op_i, sp_i] for vkeys, op_i, sp_i in vrows for vk in vkeys if vk}
-                    if vp_map: rule_obj["varPrices"] = vp_map
-                ath_rules[base] = rule_obj
-                if base in ath_excel_products:
-                    ath_excel_products[base].update({"origPrice": best_op, "salePrice": best_sp, "discountPct": disc_pct})
-                    if "varPrices" in rule_obj: ath_excel_products[base]["varPrices"] = rule_obj["varPrices"]
-
-            if ath_rules:
-                used_files.append(os.path.basename(xf))
-                print(f"[+] Da nap ONLY Ao Thun ATH tu {xf}: {len(ath_rules)} ma!")
-                break
-
-    if not ath_rules and os.path.exists("sale_rules.json"):
+    for xf in sorted(pk_xlsx, reverse=True):
         try:
-            prev = json.load(open("sale_rules.json", "r", encoding="utf-8"))
-            for k, v in prev.items():
-                if k not in EXCLUDED_SKUS and isinstance(v, dict) and (v.get("section") == "ATH" or k.upper().startswith("ATH")):
-                    ath_rules[k] = dict(v, section="ATH")
-        except Exception: pass
-
-    with open("sale_rules.json", "w", encoding="utf-8") as f:
-        json.dump(ath_rules, f, ensure_ascii=False, indent=2)
-    return ath_rules, ath_excel_products, used_files
-
-
-def merge_ath_excel_into_grouped(grouped, ath_excel_prods, sale_rules):
-    for c, xp in ath_excel_prods.items():
-        if c not in sale_rules or c in EXCLUDED_SKUS: continue
-        r = sale_rules[c]
-        if c not in grouped:
-            sp = r.get("salePrice") or xp.get("salePrice") or 159000
-            op = max(r.get("origPrice") or 0, xp.get("origPrice") or 0, sp)
-            xp.update({"origPrice": op, "salePrice": sp, "discountPct": max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0, "section": "ATH"})
-            if r.get("varPrices"): xp["varPrices"] = r["varPrices"]
-            xp.pop("singlePrice", None)
-            grouped[c] = xp; continue
-
-        gp = grouped[c]
-        gp["excel_override"] = True; gp["section"] = "ATH"; gp.pop("singlePrice", None)
-        sp = r.get("salePrice") or xp.get("salePrice") or gp.get("salePrice") or 159000
-        op_ex = r.get("origPrice") or xp.get("origPrice") or 0
-        op = op_ex if op_ex > sp else max(op_ex, gp.get("origPrice") or 0, sp)
-        dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
-        gp.update({"origPrice": op, "salePrice": sp, "discountPct": dp})
-        r.update({"origPrice": op, "salePrice": sp, "discountPct": dp})
-        if r.get("varPrices"): gp["varPrices"] = r["varPrices"]
-
-        xp_vars = xp.get("variants") or []
-        if not xp_vars: continue
-        gp_valid, xp_valid = filter_variants_min_stock(gp.get("variants"), MIN_VARIANT_STOCK), filter_variants_min_stock(xp_vars, MIN_VARIANT_STOCK)
-        if not gp_valid and xp_valid:
-            gp["variants"] = xp_vars
-        elif xp_valid:
-            by_sz = {norm_nfc(v.get("size") or "Freesize").lower(): v for v in (gp.get("variants") or [])}
-            for xv in xp_vars:
-                xsz, xst = norm_nfc(xv.get("size") or "Freesize"), xv.get("stocks") or {}
-                if xsz.lower() in by_sz:
-                    gst = by_sz[xsz.lower()].setdefault("stocks", {})
-                    for wid, qv in xst.items(): gst[wid] = max(int(gst.get(wid) or 0), int(qv or 0))
-                elif xsz.lower() == "freesize" and gp.get("variants"):
-                    gst0 = gp["variants"][0].setdefault("stocks", {})
-                    for wid, qv in xst.items(): gst0[wid] = max(int(gst0.get(wid) or 0), int(qv or 0))
-                else:
-                    gp.setdefault("variants", []).append(xv)
-
+            wb_val = openpyxl.load_workbook(xf, data_only=True)
+            wb_fml = openpyxl.load_workbook(xf, data_only=False)
+        except Exception: continue
+        vis_sheets = [sn for sn in wb_val.sheetnames if wb_val[sn].sheet_state == "visible"] or wb_val.sheetnames[:1]
+        for sname in vis_sheets:
+            ws_v, ws_f = wb_val[sname], wb_fml[sname]
+            rows_v, rows_f = list(ws_v.iter_rows(values_only=True)), list(ws_f.iter_rows(values_only=True))
+            if not rows_v: continue
+            h_idx = detect_header_row_idx(rows_v)
+            header = [strip_accents(c) for c in (rows_v[h_idx] or [])] if h_idx >= 0 else []
+            hidden_cols = {idx for idx in range(len(header)) if bool(ws_v.column_dimensions[_col_let(idx)].hidden)}
+            col_order = [i for i in range(len(header)) if i not in hidden_cols] + [i for i in range(len(header)) if i in hidden_cols]
+            c_sku = c_orig = c_sale = c_pct = c_type = None
+            for idx in col_order:
+                h = header[idx]
+                if not h or any(k in h for k in ("THANH TIEN", "TONG TIEN", "GIA VON", "GIA NHAP")): continue
+                if c_sku is None and (h in ("MA", "MA MOI", "SKU", "MA SKU", "MA SP") or "MA SKU" in h): c_sku = idx
+                elif c_pct is None and ("%" in h or "PHAN TRAM" in h or h in ("CK", "CHIET KHAU", "GIAM")): c_pct = idx
+                elif c_sale is None and (any(k in h for k in ("GIA SAU GIAM", "GIA DA GIAM", "GIA GIAM", "GIA SALE", "DONG GIA", "GIA KM", "KHUYEN MAI", "SALE PRICE")) or h == "SALE"): c_sale = idx
+                elif c_orig is None and (any(k in h for k in ("GIA LE", "GIA GOC", "GIA CU", "NIEM YET", "GIA BAN", "DON GIA", "RETAIL")) or h == "GIA"): c_orig = idx
+                elif c_type is None and "LOAI" in h: c_type = idx
+            if c_sku is None: c_sku = 0
+            for ro, r in enumerate(rows_v[h_idx + 1:], start=h_idx + 1):
+                if not r: continue
+                rf = rows_f[ro] if ro < len(rows_f) else r
+                raw_s = str(r[c_sku] if c_sku < len(r) and r[c_sku] is not None else "")
+                bc = clean_base_code(re.sub(r"(?i)^PK[\s_\-]*(\d+)", r"PK\1", raw_s.strip()).split("-")[0])
+                if not bc.startswith("PK") or bc in EXCLUDED_SKUS: continue
+                op = parse_money_col(r[c_orig]) if (c_orig is not None and c_orig < len(r)) else 0
+                if op <= 0 and c_orig is not None and c_orig < len(rf): op = eval_simple_excel_formula(rf[c_orig], r)
+                sp = parse_money_col(r[c_sale]) if (c_sale is not None and c_sale < len(r)) else 0
+                if sp <= 0 and c_sale is not None and c_sale < len(rf): sp = eval_simple_excel_formula(rf[c_sale], r)
+                pct_v = parse_pct(r[c_pct]) if (c_pct is not None and c_pct < len(r)) else 0.0
+                if (sp <= 0 or sp >= op) and op > 0 and 0 < pct_v < 100:
+                    sp = int(round(op * (100.0 - pct_v) / 100.0))
+                if sp > 0 or pct_v > 0:
+                    sub_t = norm_nfc(r[c_type]) if (c_type is not None and c_type < len(r) and r[c_type]) else ""
+                    pk_discount_rules[bc] = {"origPrice": op, "salePrice": sp, "pct": pct_v, "subType": sub_t}
+        if pk_discount_rules:
+            used_files.append(os.path.basename(xf))
+            break
+    return pk_discount_rules, used_files
 
 def scan_repo_media(codes):
     unpack_any_zip_archives()
@@ -947,10 +945,10 @@ def scan_repo_media(codes):
     for rel in all_files:
         low = rel.lower()
         if not low.endswith(IMG_EXTS + VID_EXTS): continue
-        norm_rel = re.sub(r"(?i)(^|/)ATH[\s_\-/]+(\d+)", r"\1ATH\2", rel)
+        norm_rel = re.sub(r"(?i)(^|/)PK[\s_\-/]+(\d+)", r"\1PK\2", rel)
         fn, pd = os.path.basename(norm_rel), os.path.dirname(norm_rel)
         hit = next((c for c, rx in out_match if rx.search(fn)), "") or (next((c for c, rx in out_match if rx.search(pd)), "") if pd else "")
-        if not hit or hit in FORCE_RESET_TO_SAPO_SKUS: continue
+        if not hit: continue
         enc = "./" + "/".join(urllib.parse.quote(x) for x in rel.split("/"))
         ent = media_map.setdefault(hit, {"images": [], "video": "", "sizeChart": ""})
         if low.endswith(VID_EXTS):
@@ -961,48 +959,45 @@ def scan_repo_media(codes):
             ent["images"].append(enc)
     return media_map
 
-
 def apply_media_to_products(prods_list, repo_media, preserved):
     for p in prods_list:
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
         rm, pr = repo_media.get(c, {}), preserved.get(c, {})
         _, cur_sapo, cur_vid, cur_sz = split_custom_and_sapo_media(p)
-        c_imgs = [] if c in FORCE_RESET_TO_SAPO_SKUS else (rm.get("images") or pr.get("custom") or [])
+        c_imgs = rm.get("images") or pr.get("custom") or []
         s_imgs = cur_sapo if cur_sapo else (pr.get("sapo") or [])
         fin = c_imgs if c_imgs else s_imgs
         p["sapoImages"], p["hasCustomMedia"], p["images"], p["image"] = s_imgs, bool(c_imgs or rm.get("video")), fin, (fin[0] if fin else "")
-        p["video"] = "" if c in FORCE_RESET_TO_SAPO_SKUS else (rm.get("video") or pr.get("vid") or cur_vid or "")
-        p["sizeChart"] = "" if c in FORCE_RESET_TO_SAPO_SKUS else (rm.get("sizeChart") or pr.get("sz") or cur_sz or "")
+        p["video"] = rm.get("video") or pr.get("vid") or cur_vid or ""
+        p["sizeChart"] = rm.get("sizeChart") or pr.get("sz") or cur_sz or ""
 
-
-def upgrade_repo_files_v41():
+def upgrade_repo_files_v42():
     os.makedirs(os.path.join("functions", "api"), exist_ok=True)
     sjs_path = os.path.join("functions", "api", "stock.js")
     old_js = open(sjs_path, "r", encoding="utf-8").read() if os.path.exists(sjs_path) else ""
-    if old_js.strip() != CF_STOCK_JS_V41.strip():
-        with open(sjs_path, "w", encoding="utf-8") as f: f.write(CF_STOCK_JS_V41)
+    if old_js.strip() != CF_STOCK_JS_V42.strip():
+        with open(sjs_path, "w", encoding="utf-8") as f: f.write(CF_STOCK_JS_V42)
 
     if os.path.exists("index.html"):
         with open("index.html", "r", encoding="utf-8") as f: orig = f.read()
         html = orig
-        html = re.sub(r'(<title>)[^<]*(</title>)', r'\1HAVANA — Áo Thun Nữ ATH Mới (Ưu Đãi Online)\2', html, count=1)
-        html = re.sub(r'(<meta\s+[^>]*content=")[^"]*Black\s*Friday[^"]*(")', r'\1HAVANA — Áo Thun Nữ ATH Mới (Ưu Đãi Online)\2', html, flags=re.I)
-        html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1✨ ÁO THUN MỚI ATH\2', html, count=1)
-        html = re.sub(r'(<span id="subBrandText">)[^<]*(</span>)', r'\1(Ưu đãi riêng cho Online)\2', html, count=1)
-        html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA ONLINE • ÁO THUN MỚI ATH\2', html, count=1)
+        html = re.sub(r'(<title>)[^<]*(</title>)', r'\1HAVANA — Sale Phụ Kiện PK (10–13/12)\2', html, count=1)
+        html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', r'\1HAVANA — Sale Phụ Kiện PK (10–13/12)\2', html, flags=re.I)
+        html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👜 SALE PHỤ KIỆN PK (10–13/12)\2', html, count=1)
+        html = re.sub(r'(<span id="subBrandText">)[^<]*(</span>)', r'\1(Túi xách • Giày dép • Mũ &amp; Phụ kiện)\2', html, count=1)
+        html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA • CHƯƠNG TRÌNH PHỤ KIỆN (10–13/12)\2', html, count=1)
         html = re.sub(r'(<h2 id="billModalTitle"[^>]*>)[^<]*(</h2>)', r'\1Phiếu Lên Đơn Tạm\2', html, count=1)
-        html = re.sub(r'(<input type="text" class="bill-input" id="custNoteInput" placeholder=")[^"]*(")', r'\1Địa chỉ nhận ship &amp; Ghi chú đơn hàng (Ưu đãi Online)...\2', html, count=1)
+        html = re.sub(r'(<input type="text" class="bill-input" id="custNoteInput" placeholder=")[^"]*(")', r'\1Địa chỉ nhận ship &amp; Ghi chú đơn hàng...\2', html, count=1)
         html = html.replace('📋 Sao chép nội dung Bill', '📋 Sao chép Đơn tạm').replace('🖼️ Tải ảnh Bill gửi Zalo', '🖼️ Tải ảnh Đơn tạm gửi Zalo')
         end_m = html.rfind("/* [BLOCK:APP_LOGIC_END] */")
         if end_m != -1:
-            markers = tuple(f"/* === v{i}:" for i in range(22, 45))
+            markers = tuple(f"/* === v{i}:" for i in range(22, 46))
             valid = [p for p in (html.find(k, 0, end_m) for k in markers) if p != -1]
             cut_at = min(valid) if valid else end_m
-            html = html[:cut_at].rstrip() + "\n\n    " + V41_INDEX_JS_ADDON.strip() + "\n    /* [BLOCK:APP_LOGIC_END] */" + html[end_m + len("/* [BLOCK:APP_LOGIC_END] */"):]
-        html = re.sub(r'(<span id="onlyInStockText">)(?:Còn tồn|In Stock)(</span>)', r'\1Tồn ≥ 3\2', html, count=1)
+            html = html[:cut_at].rstrip() + "\n\n    " + V42_INDEX_JS_ADDON.strip() + "\n    /* [BLOCK:APP_LOGIC_END] */" + html[end_m + len("/* [BLOCK:APP_LOGIC_END] */"):]
+        html = re.sub(r'(<span id="onlyInStockText">)(?:Còn tồn|In Stock|Tồn ≥ 3|Stock ≥ 3)(</span>)', r'\1Còn tồn\2', html, count=1)
         if html != orig:
             with open("index.html", "w", encoding="utf-8") as f: f.write(html)
-
 
 def extract_smart_secret(raw_val):
     raw = str(raw_val or "").strip()
@@ -1041,74 +1036,96 @@ def publish_live_release(wh_list, prods, synced_at, epoch, expired):
     items = {}
     for p in prods:
         c = str(p.get("sku") or "").upper()
-        if not c: continue
+        if not c.startswith("PK"): continue
         vv = filter_variants_min_stock(p.get("variants"), MIN_VARIANT_STOCK)
-        ent = {"v": [[v.get("size") or "Freesize", [int((v.get("stocks") or {}).get(w) or 0) for w in wh_ids]] for v in vv]}
-        if vv and p.get("name"): ent["n"] = p["name"]
+        if not vv: continue
+        ent = {
+            "v": [[v.get("size") or "Freesize", [int((v.get("stocks") or {}).get(w) or 0) for w in wh_ids]] for v in vv],
+            "p": int(p.get("salePrice") or 0),
+        }
+        if int(p.get("origPrice") or 0) > ent["p"]: ent["op"] = int(p["origPrice"])
+        if p.get("name"): ent["n"] = p["name"]
+        if p.get("sapoImages"): ent["si"] = list(p["sapoImages"])[:2]
         items[c] = ent
-    body = json.dumps({"v": 41, "only_ath": 1, "cookie_expired": bool(expired), "synced_at": synced_at, "synced_epoch": int(epoch or 0), "warehouses": wh_list, "items": items}, ensure_ascii=False, separators=(",", ":"))
-    if len(body) > 120000:
-        tmp = json.loads(body)
-        for v in tmp["items"].values(): v.pop("n", None)
-        body = json.dumps(tmp, ensure_ascii=False, separators=(",", ":"))
-    hdrs = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "havana-v41"}
+    payload_obj = {"v": 42, "only_pk": 1, "cookie_expired": bool(expired), "synced_at": synced_at, "synced_epoch": int(epoch or 0), "warehouses": wh_list, "items": items}
+    body = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":"))
+    if len(body) > 118000:
+        for v in payload_obj["items"].values(): v.pop("si", None)
+        body = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":"))
+    if len(body) > 118000:
+        for v in payload_obj["items"].values(): v.pop("n", None)
+        body = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":"))
+    hdrs = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "havana-v42"}
     rel_id = None
     try:
         with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/tags/live-stock", headers=hdrs), timeout=15) as r:
             rel_id = json.loads(r.read().decode("utf-8")).get("id")
     except Exception: pass
-    data = json.dumps({"tag_name": "live-stock", "name": f"Live Sapo ATH ({synced_at})", "body": body, "draft": False, "prerelease": True}).encode("utf-8")
+    data = json.dumps({"tag_name": "live-stock", "name": f"Live Sapo PK ({synced_at})", "body": body, "draft": False, "prerelease": True}).encode("utf-8")
     try:
         url = f"https://api.github.com/repos/{repo}/releases/{rel_id}" if rel_id else f"https://api.github.com/repos/{repo}/releases"
         with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=hdrs, method="PATCH" if rel_id else "POST"), timeout=20) as r: r.read()
         return True
     except Exception: return False
 
+def pk_sort_key(prod):
+    c = str(prod.get("sku") or "")
+    m = re.search(r"(\d+)", c)
+    return (-int(m.group(1)) if m else 0, c)
+
 def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
     filtered = []
     for p in prods:
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
-        if not c or c not in rules: continue
+        if not c.startswith("PK") or c in EXCLUDED_SKUS: continue
         cv = filter_variants_min_stock(p.get("variants"), MIN_VARIANT_STOCK)
-        if cv and sum(sum(v["stocks"].values()) for v in cv) >= MIN_TOTAL_STOCK:
-            p_clean = dict(p, section="ATH", variants=cv)
+        if cv and sum(sum(v["stocks"].values()) for v in cv) >= MIN_TOTAL_STOCK and int(p.get("salePrice") or 0) > 0:
+            p_clean = dict(p, section="PK", variants=cv)
             p_clean.pop("singlePrice", None)
             filtered.append(p_clean)
-    filtered.sort(key=lambda x: x.get("sku") or "")
+    filtered.sort(key=pk_sort_key)
+    scoped_rules = {p["sku"]: rules[p["sku"]] for p in filtered if p["sku"] in (rules or {})}
+    with open("sale_rules.json", "w", encoding="utf-8") as f:
+        json.dump(scoped_rules, f, ensure_ascii=False, indent=2)
     with open("sapo_5_kho.json", "w", encoding="utf-8") as f:
-        json.dump({"min_stock_rule": MIN_TOTAL_STOCK, "min_variant_stock_rule": MIN_VARIANT_STOCK, "only_ath": True, "synced_at": synced_at, "synced_epoch": int(epoch or 0), "sapo_cookie_expired": bool(expired), "warehouses": wh_list, "products": filtered}, f, ensure_ascii=False, indent=2)
+        json.dump({"min_stock_rule": MIN_TOTAL_STOCK, "min_variant_stock_rule": MIN_VARIANT_STOCK, "only_pk": True, "synced_at": synced_at, "synced_epoch": int(epoch or 0), "sapo_cookie_expired": bool(expired), "warehouses": wh_list, "products": filtered}, f, ensure_ascii=False, indent=2)
     if os.path.exists("index.html"):
         with open("index.html", "r", encoding="utf-8") as f: h = f.read()
         s_i, e_i = h.find("/* [BLOCK:DATA_PAYLOAD_START] */"), h.find("/* [BLOCK:DATA_PAYLOAD_END] */")
         if s_i != -1 and e_i > s_i:
             e_i += len("/* [BLOCK:DATA_PAYLOAD_END] */")
-            blk = f"/* [BLOCK:DATA_PAYLOAD_START] */\n    let WAREHOUSE_CONFIG = {json.dumps(wh_list, ensure_ascii=False)};\n    let SALE_RULES_MASTER = {json.dumps(rules or {}, ensure_ascii=False)};\n    let BASELINE_PRODUCTS = {json.dumps(filtered, ensure_ascii=False)};\n    let PRODUCTS = BASELINE_PRODUCTS.map((p) => Object.assign({{}}, p));\n    /* [BLOCK:DATA_PAYLOAD_END] */"
+            blk = f"/* [BLOCK:DATA_PAYLOAD_START] */\n    let WAREHOUSE_CONFIG = {json.dumps(wh_list, ensure_ascii=False)};\n    let SALE_RULES_MASTER = {json.dumps(scoped_rules, ensure_ascii=False)};\n    let BASELINE_PRODUCTS = {json.dumps(filtered, ensure_ascii=False)};\n    let PRODUCTS = BASELINE_PRODUCTS.map((p) => Object.assign({{}}, p));\n    /* [BLOCK:DATA_PAYLOAD_END] */"
             with open("index.html", "w", encoding="utf-8") as f: f.write(h[:s_i] + blk + h[e_i:])
     return filtered
 
-def write_ath_audit_summary(kept_list, found_xlsx, now_st):
+def write_pk_audit_summary(kept_list, used_xlsx, now_st):
+    cat_cnt = {"PK_TUI_XACH": 0, "PK_GIAY_DEP": 0, "PK_PHU_KIEN": 0}
+    for it in kept_list:
+        cid = it.get("category") or "PK_PHU_KIEN"
+        cat_cnt[cid] = cat_cnt.get(cid, 0) + 1
+    src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo (chưa áp file giảm giá)")
     lines = [
-        f"### ✅ Đồng bộ v41 — Chỉ giữ Áo Thun Mới ATH ({now_st})",
-        f"- **✨ Tổng mẫu ÁO THUN ATH hiển thị (Tồn ≥ 3):** `{len(kept_list)}` mẫu *(Đã gỡ toàn bộ Black Friday)*",
-        f"- **File Excel đã đọc:** `{', '.join(found_xlsx) or 'sale_rules.json'}`",
+        f"### ✅ Đồng bộ v42 — Chuyên trang Phụ Kiện PK 10–13/12 ({now_st})",
+        f"- **👜 Tổng mẫu PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã gỡ sạch toàn bộ mã cũ)*",
+        f"- **Phân loại tự động:** 👜 Túi xách: `{cat_cnt['PK_TUI_XACH']}` • 👠 Giày dép: `{cat_cnt['PK_GIAY_DEP']}` • 🧢 Mũ & Phụ kiện: `{cat_cnt['PK_PHU_KIEN']}`",
+        f"- **Nguồn giá:** {src_note}",
         "",
-        "| Mã SKU | Tên sản phẩm | Giá lẻ (gốc) | Giá sau giảm | % Giảm | Tổng tồn |",
-        "| :--- | :--- | ---: | ---: | :---: | :---: |",
+        "| Mã PK | Phân loại | Tên sản phẩm trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
+        "| :--- | :--- | :--- | ---: | ---: | :---: |",
     ]
-    for it in sorted(kept_list, key=lambda a: a.get("sku") or ""):
+    for it in kept_list:
         tot_q = sum(sum(v["stocks"].values()) for v in (it.get("variants") or []))
-        lines.append(f"| `{it.get('sku')}` | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | -{int(it.get('discountPct') or 0)}% | {tot_q} |")
-    print(f"[+] Hoan tat v41 (ONLY ATH): {len(kept_list)} ma ATH, Black Friday = 0!")
+        lines.append(f"| `{it.get('sku')}` | {it.get('subType')} | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
+    print(f"[+] Hoan tat v42 (ONLY PK SAPO): {len(kept_list)} ma PK (Tui={cat_cnt['PK_TUI_XACH']}, Giay={cat_cnt['PK_GIAY_DEP']}, Mu&PK={cat_cnt['PK_PHU_KIEN']})!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
 
 def main():
-    upgrade_repo_files_v41()
-    sale_rules, ath_excel_prods, found_xlsx = load_all_rules_and_excel_products()
-    repo_media = scan_repo_media(list(sale_rules.keys()))
+    upgrade_repo_files_v42()
+    excel_pk_discounts, used_xlsx = load_optional_pk_excel_discounts()
 
-    old_wh, old_prods, old_stamp, old_epoch = [], [], "08:30 28/11", 0
+    old_wh, old_prods, old_stamp, old_epoch = [], [], "09:30 05/12", 0
     if os.path.exists("sapo_5_kho.json"):
         try:
             with open("sapo_5_kho.json", "r", encoding="utf-8") as f: od = json.load(f)
@@ -1119,7 +1136,7 @@ def main():
     preserved = {}
     for op in old_prods:
         c = clean_base_code(str(op.get("sku") or "").split("-")[0])
-        if c and c in sale_rules:
+        if c.startswith("PK") and c not in EXCLUDED_SKUS:
             ci, si, vd, sz = split_custom_and_sapo_media(op)
             preserved[c] = {"custom": ci, "sapo": si, "vid": vd, "sz": sz}
 
@@ -1143,7 +1160,7 @@ def main():
             except Exception: pass
             if len(b1) == 250:
                 tot = int((p1.get("metadata") or {}).get("total") or 0)
-                max_p = min(40, (tot + 249) // 250) if tot > 250 else 15
+                max_p = min(80, (tot + 249) // 250) if tot > 250 else 25
                 with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
                     for br in pool.map(lambda pg: fetch_json(f"/admin/products.json?page={pg}&limit=250", hdrs), range(2, max_p + 1)):
                         all_sapo.extend(br.get("products") or [])
@@ -1151,44 +1168,47 @@ def main():
         except Exception: pass
 
     if not all_sapo:
-        merged_map = {}
+        fallback_pk, fallback_rules = [], {}
         for ep in old_prods:
             c = clean_base_code(str(ep.get("sku") or "").split("-")[0])
-            if not c or c in EXCLUDED_SKUS or c not in sale_rules: continue
-            r = sale_rules[c]
-            ep["section"] = "ATH"; ep.pop("singlePrice", None)
-            sp = r.get("salePrice") or ep.get("salePrice") or 159000
-            op = r.get("origPrice") if (r.get("origPrice") or 0) > sp else max(r.get("origPrice") or 0, ep.get("origPrice") or 0, sp)
+            if not c.startswith("PK") or c in EXCLUDED_SKUS: continue
+            sp = int(ep.get("salePrice") or ep.get("origPrice") or 0)
+            if sp <= 0: continue
+            op = int(ep.get("origPrice") or sp)
+            if c in excel_pk_discounts:
+                ex = excel_pk_discounts[c]
+                if ex.get("origPrice", 0) > 0: op = ex["origPrice"]
+                if ex.get("salePrice", 0) > 0: sp = ex["salePrice"]
+                elif ex.get("pct", 0) > 0: sp = int(round(op * (100.0 - ex["pct"]) / 100.0))
+            elif COMMON_PK_DISCOUNT_PCT > 0:
+                op = max(op, sp)
+                sp = int(round(op * (100.0 - COMMON_PK_DISCOUNT_PCT) / 100.0))
+            else:
+                # Khong co file giam gia -> hien thi dung gia Sapo khong gach ngang gia cu BF
+                sp = op if op > 0 else sp
+            op = max(op, sp)
             dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
-            ep.update({"origPrice": op, "salePrice": sp, "discountPct": dp})
-            if r.get("varPrices"): ep["varPrices"] = r["varPrices"]
-            r.update({"origPrice": op, "salePrice": sp, "discountPct": dp})
-            merged_map[c] = ep
-        merge_ath_excel_into_grouped(merged_map, ath_excel_prods, sale_rules)
-        with open("sale_rules.json", "w", encoding="utf-8") as f: json.dump(sale_rules, f, ensure_ascii=False, indent=2)
-        final_list = list(merged_map.values())
-        apply_media_to_products(final_list, repo_media, preserved)
+            cat_id, sub_lbl = classify_pk_item(c, ep.get("name") or "", ep.get("subType") or "")
+            ep.update({"section": "PK", "category": cat_id, "subType": sub_lbl, "origPrice": op, "salePrice": sp, "discountPct": dp})
+            fallback_rules[c] = {"origPrice": op, "salePrice": sp, "discountPct": dp, "subType": sub_lbl, "section": "PK"}
+            fallback_pk.append(ep)
+        repo_media = scan_repo_media([x["sku"] for x in fallback_pk])
+        apply_media_to_products(fallback_pk, repo_media, preserved)
         wh_out = old_wh or [{"id": "wh_havana", "name": "HAVANA (93-95 Hồ Phi Tích)"}, {"id": "wh_online", "name": "HAVANA ONLINE"}, {"id": "wh_pct", "name": "261 - 263 Phan Châu Trinh"}, {"id": "wh_auco", "name": "101 Âu Cơ"}, {"id": "wh_leduan", "name": "240 Lê Duẩn"}]
-        publish_live_release(wh_out, final_list, old_stamp, old_epoch, expired=True)
+        publish_live_release(wh_out, fallback_pk, old_stamp, old_epoch, expired=True)
         if os.path.exists(".skip_git_commit"): os.remove(".skip_git_commit")
-        kept = write_outputs(wh_out, final_list, old_stamp, sale_rules, old_epoch, expired=True)
-        write_ath_audit_summary(kept, found_xlsx, old_stamp)
+        kept = write_outputs(wh_out, fallback_pk, old_stamp, fallback_rules, old_epoch, expired=True)
+        write_pk_audit_summary(kept, used_xlsx, old_stamp)
         return
 
-    grouped = {}
+    grouped, sale_rules, var_price_rows = {}, {}, {}
     for p in all_sapo:
+        if str(p.get("status") or "active").lower() in ("deleted", "inactive", "archived"):
+            continue
         vraw = p.get("variants") or []
         if not vraw: continue
-        ntoks = [t for t in reversed(re.findall(r"\b([A-Z]{1,5}\d{1,5})\b", norm_nfc(p.get("name") or "").upper())) if t in sale_rules]
-        base = ntoks[0] if ntoks else next((clean_base_code(str(v.get("sku") or "").split("-")[0]) for v in vraw if clean_base_code(str(v.get("sku") or "").split("-")[0]) in sale_rules), "")
+        base = extract_pk_code_from_sapo(p, vraw)
         if not base or base in EXCLUDED_SKUS: continue
-        rule = sale_rules[base]
-        sapo_retail = parse_money_col(vraw[0].get("variant_retail_price") or vraw[0].get("price") or 0)
-        sp = rule.get("salePrice") or sapo_retail or 159000
-        op_rule = rule.get("origPrice") or 0
-        op = op_rule if op_rule > sp else max(op_rule, sapo_retail, sp)
-        dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
-        rule.update({"origPrice": op, "salePrice": sp, "discountPct": dp})
 
         s_imgs = []
         im0 = p.get("image")
@@ -1196,11 +1216,26 @@ def main():
             u = str(im.get("full_path") or im.get("src") or "" if isinstance(im, dict) else im).strip()
             if u.startswith("//"): u = "https:" + u
             if u.startswith("http") and u not in s_imgs: s_imgs.append(u)
-        v_list = []
+
+        v_list, retail_candidates = [], []
         for v in vraw:
-            opts = [norm_nfc(v.get(k)) for k in ("opt1", "opt2", "opt3") if v.get(k)]
-            sz = " - ".join(opts) if opts else norm_nfc(v.get("title") or "Freesize")
-            if sz.lower() == "default title": sz = "Freesize"
+            if str(v.get("status") or "active").lower() in ("deleted", "inactive"):
+                continue
+            for vim in (v.get("images") or []):
+                vu = str(vim.get("full_path") or vim.get("src") or "" if isinstance(vim, dict) else vim).strip()
+                if vu.startswith("//"): vu = "https:" + vu
+                if vu.startswith("http") and vu not in s_imgs: s_imgs.append(vu)
+
+            opts = [norm_nfc(v.get(k)) for k in ("opt1", "opt2", "opt3") if v.get(k) and norm_nfc(v.get(k)).lower() != "default title"]
+            sz = " - ".join(opts) if opts else norm_nfc(v.get("title") or "")
+            if not sz or sz.lower() == "default title":
+                raw_vsku = str(v.get("sku") or "").strip()
+                if "-" in raw_vsku:
+                    sfx = raw_vsku.split("-", 1)[1].strip()
+                    sz = SUFFIX_COLOR_MAP.get(sfx.upper(), sfx)
+                else:
+                    sz = "Freesize"
+
             st = {}
             for inv in (v.get("inventories") or []):
                 rid = str(inv.get("location_id"))
@@ -1209,34 +1244,78 @@ def main():
                     loc_meta[rid] = {"id": wid, "sapo_name": wlbl, "name": wlbl, "order": word}
                 av = inv.get("available") if inv.get("available") is not None else inv.get("on_hand", 0)
                 st[loc_meta[rid]["id"]] = st.get(loc_meta[rid]["id"], 0) + max(0, int(av or 0))
+
+            vp_val = extract_sapo_variant_price(v)
+            if vp_val > 0:
+                retail_candidates.append(vp_val)
+                if sum(st.values()) >= MIN_VARIANT_STOCK:
+                    vk = re.sub(r"[^A-Z0-9]+", " ", strip_accents(sz)).strip()
+                    if vk and vk != "FREESIZE":
+                        var_price_rows.setdefault(base, []).append((vk, vp_val))
             v_list.append({"size": sz, "stocks": st})
+
+        sapo_retail = max(set(retail_candidates), key=retail_candidates.count) if retail_candidates else 0
+        pname = norm_nfc(p.get("name") or base)
+        sapo_cat_hint = norm_nfc(p.get("category") or p.get("product_type") or "")
+
+        ex_rule = excel_pk_discounts.get(base)
+        if ex_rule:
+            op = ex_rule["origPrice"] if ex_rule.get("origPrice", 0) > 0 else sapo_retail
+            sp = ex_rule["salePrice"] if ex_rule.get("salePrice", 0) > 0 else (int(round(op * (100.0 - ex_rule["pct"]) / 100.0)) if ex_rule.get("pct", 0) > 0 else op)
+            sub_hint = ex_rule.get("subType") or sapo_cat_hint
+        elif COMMON_PK_DISCOUNT_PCT > 0 and sapo_retail > 0:
+            op = sapo_retail
+            sp = int(round(op * (100.0 - COMMON_PK_DISCOUNT_PCT) / 100.0))
+            sub_hint = sapo_cat_hint
+        else:
+            op = sapo_retail
+            sp = sapo_retail
+            sub_hint = sapo_cat_hint
+
+        if sp <= 0:
+            continue
+        op = max(op, sp)
+        dp = max(1, round((1 - sp / op) * 100)) if op > sp > 0 else 0
+        cat_id, sub_lbl = classify_pk_item(base, pname, sub_hint)
+
         if base in grouped:
             grouped[base]["variants"].extend(v_list)
             for u in s_imgs:
                 if u not in grouped[base]["sapoImages"]: grouped[base]["sapoImages"].append(u)
         else:
-            pname = norm_nfc(p.get("name") or base)
-            item_d = {
-                "sku": base, "name": pname, "subType": "Áo thun", "category": "AO_THUN", "section": "ATH",
+            grouped[base] = {
+                "sku": base, "name": pname, "subType": sub_lbl, "category": cat_id, "section": "PK",
                 "origPrice": op, "salePrice": sp, "discountPct": dp,
                 "image": "", "images": [], "sapoImages": s_imgs, "video": "", "sizeChart": "", "variants": v_list,
             }
-            if rule.get("varPrices"): item_d["varPrices"] = rule["varPrices"]
-            grouped[base] = item_d
+            sale_rules[base] = {"origPrice": op, "salePrice": sp, "discountPct": dp, "subType": sub_lbl, "section": "PK"}
 
-    merge_ath_excel_into_grouped(grouped, ath_excel_prods, sale_rules)
-    with open("sale_rules.json", "w", encoding="utf-8") as f: json.dump(sale_rules, f, ensure_ascii=False, indent=2)
+    # Neu 1 ma PK tren Sapo co nhieu bien the khac gia ban le (va chua co gia sale co dinh), luu varPrices theo bien the
+    for base, vpairs in var_price_rows.items():
+        if base not in grouped or base in excel_pk_discounts: continue
+        distinct_p = {pr for _, pr in vpairs}
+        if len(distinct_p) > 1:
+            vp_map = {}
+            for vk, pr in vpairs:
+                sp_v = int(round(pr * (100.0 - COMMON_PK_DISCOUNT_PCT) / 100.0)) if COMMON_PK_DISCOUNT_PCT > 0 else pr
+                vp_map[vk] = [pr, sp_v]
+            grouped[base]["varPrices"] = vp_map
+            sale_rules[base]["varPrices"] = vp_map
+
     prods_all = list(grouped.values())
+    repo_media = scan_repo_media(list(grouped.keys()))
     apply_media_to_products(prods_all, repo_media, preserved)
     wh_sorted = [{k: v for k, v in it.items() if k != "order"} for it in sorted(loc_meta.values(), key=lambda x: x["order"])]
+    if not wh_sorted:
+        wh_sorted = [{"id": "wh_havana", "name": "HAVANA (93-95 Hồ Phi Tích)"}, {"id": "wh_online", "name": "HAVANA ONLINE"}, {"id": "wh_pct", "name": "261 - 263 Phan Châu Trinh"}, {"id": "wh_auco", "name": "101 Âu Cơ"}, {"id": "wh_leduan", "name": "240 Lê Duẩn"}]
     now_st, now_ep = vn_now_str(), int(datetime.datetime.now(datetime.timezone.utc).timestamp())
     publish_live_release(wh_sorted, prods_all, now_st, now_ep, expired=False)
     if os.path.exists(".skip_git_commit"): os.remove(".skip_git_commit")
     kept = write_outputs(wh_sorted, prods_all, now_st, sale_rules, now_ep, expired=False)
-    write_ath_audit_summary(kept, found_xlsx, now_st)
+    write_pk_audit_summary(kept, used_xlsx, now_st)
 
 
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V41 ===
+# === HET FILE V42 ===
