@@ -1,9 +1,9 @@
 {
-  "min_stock_rule": 1,
+  "min_stock_rule": 3,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "16:06 05/12",
-  "synced_epoch": 1796461565,
+  "synced_at": "16:15 05/12",
+  "synced_epoch": 1796462147,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -987,7 +987,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 1,
+            "wh_pct": 0,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -1023,61 +1023,6 @@
             "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 35",
-          "stocks": {
-            "wh_havana": 3,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 36",
-          "stocks": {
-            "wh_havana": 3,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 3,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 2,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 4,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3201,17 +3146,6 @@
           }
         },
         {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
           "size": "Nâu - 35",
           "stocks": {
             "wh_havana": 0,
@@ -3620,39 +3554,6 @@
         },
         {
           "size": "Xanh Đen - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
-      "sku": "PK1111",
-      "name": "Giày Mary Jane caro",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 149000,
-      "salePrice": 149000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/1794972799462_255692518879503012_5755801234914312904_65701c0003df2f95ea336b1082c57f0a-1795149770894.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1794972799462_255692518879503012_5755801234914312904_65701c0003df2f95ea336b1082c57f0a-1795149770894.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1794972799462_255692518879503012_5755801234914312904_65701c0003df2f95ea336b1082c57f0a-1795149770894.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 1,
@@ -4334,39 +4235,6 @@
           }
         },
         {
-          "size": "Đen - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Đen - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Đen - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
           "size": "Đen - 39",
           "stocks": {
             "wh_havana": 1,
@@ -4645,39 +4513,6 @@
       "hasCustomMedia": false
     },
     {
-      "sku": "PK1087",
-      "name": "Dép xỏ ngón đính đá",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 139000,
-      "salePrice": 139000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/55bb8937-2ce0-471a-b8ac-5ed320db6fc4.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/55bb8937-2ce0-471a-b8ac-5ed320db6fc4.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/55bb8937-2ce0-471a-b8ac-5ed320db6fc4.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 38",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
       "sku": "PK1086",
       "name": "Giày Mary Jane đính đá không quai",
       "subType": "Giày dép",
@@ -4758,39 +4593,6 @@
             "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
-      "sku": "PK1085",
-      "name": "Giày Mary Jane da lộn quai co giãn",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 179000,
-      "salePrice": 179000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/7f8a79ec-f9b4-4cab-b8d2-caa44f3bf28f.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/7f8a79ec-f9b4-4cab-b8d2-caa44f3bf28f.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/7f8a79ec-f9b4-4cab-b8d2-caa44f3bf28f.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -5063,39 +4865,6 @@
       "hasCustomMedia": false
     },
     {
-      "sku": "PK1063",
-      "name": "Giày búp bê ren có quai đính ngọc trai",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 189000,
-      "salePrice": 189000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/1790577344638_255692518879503012_g38241759035173551_617ba8aae64d2baa147cfe0a49faebdf-1790577862923.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1790577344638_255692518879503012_g38241759035173551_617ba8aae64d2baa147cfe0a49faebdf-1790577862923.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1790577344638_255692518879503012_g38241759035173551_617ba8aae64d2baa147cfe0a49faebdf-1790577862923.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
       "sku": "PK1062",
       "name": "Giày búp bê phối mũi ren",
       "subType": "Giày dép",
@@ -5177,17 +4946,6 @@
             "wh_auco": 2,
             "wh_leduan": 4,
             "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu đậm - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 1,
             "wh_790054": 0
           }
         },
@@ -6009,41 +5767,6 @@
       "hasCustomMedia": false
     },
     {
-      "sku": "PK1039",
-      "name": "Dép xỏ ngón hoạ tiết da beo in chìm",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 70000,
-      "salePrice": 70000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/d32824be-c064-4926-8d84-e380c1990d87.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/d32824be-c064-4926-8d84-e380c1990d87.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/62e35067-de57-4962-840a-febe2b6ec708.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/d32824be-c064-4926-8d84-e380c1990d87.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/62e35067-de57-4962-840a-febe2b6ec708.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 37",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
       "sku": "PK1036",
       "name": "Giày Mary Jane đế bệt da lộn trơn",
       "subType": "Giày dép",
@@ -6080,17 +5803,6 @@
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -6489,54 +6201,6 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 2,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "hasCustomMedia": false
-    },
-    {
-      "sku": "PK1020",
-      "name": "Dép xỏ ngón 2 dây",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 70000,
-      "salePrice": 70000,
-      "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/04760e38-f0b7-4932-b4e7-2f8746c2038f.jpg",
-      "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/04760e38-f0b7-4932-b4e7-2f8746c2038f.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/09d06c21-777e-47c9-a21a-007769c7abbe.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/21ed24f7-ad6f-48b7-80fa-b9dadde0505c.jpg"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/04760e38-f0b7-4932-b4e7-2f8746c2038f.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/09d06c21-777e-47c9-a21a-007769c7abbe.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/21ed24f7-ad6f-48b7-80fa-b9dadde0505c.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu chấm bi - 37",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Be - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 0,
             "wh_online": 0,

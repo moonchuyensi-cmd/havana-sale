@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 1;
+const MIN_TOTAL_STOCK = 3;
 const MIN_VARIANT_STOCK = 1;
+const RETAIL_3_STORES = new Set(["wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
 
@@ -18,6 +19,16 @@ function classifyPkSub(name, sub, variants) {
   return ["OTHER_PK", "Khác"];
 }
 
+function varStore3Sum(stObj) {
+  if (!stObj || typeof stObj !== "object") return 0;
+  const keys = Object.keys(stObj);
+  const hasStoreKeys = keys.some((k) => RETAIL_3_STORES.has(k));
+  if (!hasStoreKeys) return Object.values(stObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+  let s = 0;
+  for (const k of RETAIL_3_STORES) s += Math.max(0, Number(stObj[k]) || 0);
+  return s;
+}
+
 function filterVars(arr) {
   if (!Array.isArray(arr)) return [];
   const ord = [], mp = {};
@@ -29,13 +40,13 @@ function filterVars(arr) {
       mp[sz][w] = (mp[sz][w] || 0) + Math.max(0, Number(q) || 0);
     }
   }
-  return ord.filter((sz) => Object.values(mp[sz]).reduce((a, b) => a + b, 0) >= MIN_VARIANT_STOCK)
+  return ord.filter((sz) => varStore3Sum(mp[sz]) >= MIN_VARIANT_STOCK)
             .map((sz) => ({ size: sz, stocks: mp[sz] }));
 }
 
 function calcTot(p) {
   return (p && Array.isArray(p.variants))
-    ? p.variants.reduce((s, v) => s + Object.values(v.stocks || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0), 0)
+    ? p.variants.reduce((s, v) => s + varStore3Sum(v.stocks || {}), 0)
     : 0;
 }
 
