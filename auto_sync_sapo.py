@@ -3,13 +3,13 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v51 - LAT TRANG SACH LOOKBOOK + AN TON KHO + LOC TON 3 CUA HANG >= 3 + CAP NHAT LUU Y)
+# AUTO_SYNC_SAPO.PY (v52 - DONG BO NGAM 5 KHO TONG > 3 (>= 4) + HIEU UNG LAT TO GIAY 3D SIEU MUOT 60FPS)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
-MIN_TOTAL_STOCK = 3
+MIN_TOTAL_STOCK = 4  # Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
 MIN_VARIANT_STOCK = 1
-RETAIL_3_STORES = {'wh_pct', 'wh_auco', 'wh_leduan'}
+VALID_5_WAREHOUSES = {'wh_havana', 'wh_online', 'wh_pct', 'wh_auco', 'wh_leduan'}
 COMMON_PK_DISCOUNT_PCT = 0  # Doi thanh 10, 15, 20... neu muon ap % giam chung toan bo PK
 DOMAIN = os.environ.get("SAPO_DOMAIN", "havanago.mysapogo.com").strip()
 PK_CODE_RX = re.compile(r"\b(PK\d{1,5})\b", re.I)
@@ -34,9 +34,9 @@ PK_KNOWN_SUBTYPES = {
 }
 
 CF_STOCK_JS_V42 = r"""// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 3;
+const MIN_TOTAL_STOCK = 4; // Tong 5 kho > 3 (>= 4)
 const MIN_VARIANT_STOCK = 1;
-const RETAIL_3_STORES = new Set(["wh_pct", "wh_auco", "wh_leduan"]);
+const VALID_5_WAREHOUSES = new Set(["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
 
@@ -56,11 +56,8 @@ function classifyPkSub(name, sub, variants) {
 
 function varStore3Sum(stObj) {
   if (!stObj || typeof stObj !== "object") return 0;
-  const keys = Object.keys(stObj);
-  const hasStoreKeys = keys.some((k) => RETAIL_3_STORES.has(k));
-  if (!hasStoreKeys) return Object.values(stObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
   let s = 0;
-  for (const k of RETAIL_3_STORES) s += Math.max(0, Number(stObj[k]) || 0);
+  for (const k of VALID_5_WAREHOUSES) s += Math.max(0, Number(stObj[k]) || 0);
   return s;
 }
 
@@ -200,10 +197,10 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HIDE PUBLIC STOCK + 3-STORE STOCK >= 3 + UPDATED NOTE === */
-    const MIN_STOCK_V44 = 3; // Tong ton 3 cua hang ban le >= 3 thi giu lai, < 3 tu dong xoa khoi link
-    const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 3 cua hang
-    const RETAIL_3_STORES_V51 = ["wh_pct", "wh_auco", "wh_leduan"];
+V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPER-SHEET CURL TURN + SILENT 5-WH STOCK > 3 (>= 4) === */
+    const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
+    const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
+    const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
     const FREESHIP_THRESHOLD_V44 = 299000;
     const EXCLUDED_SKUS_V44 = new Set(["LEN374", "QJ358"]);
     const HAVANA_PK_LOGO_URI = "data:image/webp;base64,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";
@@ -1335,13 +1332,10 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       });
     };
 
-    // Tính chính xác tồn thực tế tại 3 cửa hàng bán lẻ (Phan Châu Trinh, Âu Cơ, Lê Duẩn)
+    // Đồng bộ ngầm 100% theo tồn thực tế tại 5 kho: 3 cửa hàng (PCT, Âu Cơ, Lê Duẩn) + Kho tổng (HAVANA) + Kho HAVANA ONLINE
     const v51GetStore3Stock = (stocksObj) => {
       if (!stocksObj || typeof stocksObj !== "object") return 0;
-      const keys = Object.keys(stocksObj);
-      const hasRetailKey = keys.some((k) => RETAIL_3_STORES_V51.includes(k));
-      if (!hasRetailKey) return Object.values(stocksObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
-      return RETAIL_3_STORES_V51.reduce((sum, wid) => sum + Math.max(0, Number(stocksObj[wid]) || 0), 0);
+      return VALID_5_WAREHOUSES_V52.reduce((sum, wid) => sum + Math.max(0, Number(stocksObj[wid]) || 0), 0);
     };
 
     getVariantTotal = function(v) {
@@ -2489,41 +2483,166 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       md.classList.add("open");
     };
 
-    // === v51: HIDE ALL STOCK BREAKDOWNS ON CARDS + SCRAPBOOK LOOKBOOK PAGE-FLIP PAGINATION ===
+    // === v52: SILENT 5-WH STOCK (> 3) + BUTTERY-SMOOTH 60FPS REALISTIC PAPER-SHEET CURL TURN ===
     const V51_ITEMS_PER_PAGE = 6;
     let v51CurrentPage = 1;
-    let v51FlipDirection = ""; // "next" | "prev" | ""
     let v51LastFilterSig = "";
+    let v52CleanupTimer = null;
 
-    if (!document.getElementById("v51BookFlipStyle")) {
+    if (!document.getElementById("v52PaperSheetStyle")) {
+      document.getElementById("v51BookFlipStyle")?.remove();
       const bs = document.createElement("style");
-      bs.id = "v51BookFlipStyle";
+      bs.id = "v52PaperSheetStyle";
       bs.textContent = `
-        /* Book Spread Container & 3D Page-Turn Animations */
-        main {
-          perspective: 1800px;
+        /* 3D Paper-Sheet Stage: Hardware-Accelerated 60FPS GPU Compositing (Zero Repaint Lag, Zero Pixel Shift) */
+        .v52-paper-stage {
+          position: relative;
+          width: 100%;
+          perspective: 2400px;
+          perspective-origin: 18% 42%;
         }
         #productGrid {
-          transform-origin: left center;
+          position: relative;
+          z-index: 1;
+          backface-visibility: hidden;
+          transform: translateZ(0);
+        }
+
+        /* Static Base Sheet used during Backward Peel so old page stays visible underneath until new sheet lands flat */
+        .v52-static-under-sheet {
+          position: absolute;
+          top: 0; left: 0; width: 100%;
+          z-index: 15;
+          pointer-events: none !important;
+          background: rgba(255, 255, 255, 0.96);
+          border-radius: 20px;
+        }
+
+        /* Cast Shadow sweeping across the underneath page as the upper paper sheet lifts or lands */
+        .v52-under-shadow {
+          position: absolute;
+          inset: -4px -6px;
+          z-index: 22;
+          pointer-events: none !important;
+          border-radius: 22px;
+          background: linear-gradient(90deg,
+            rgba(13, 48, 45, 0.22) 0%,
+            rgba(13, 48, 45, 0.09) 36%,
+            rgba(13, 48, 45, 0.0) 80%);
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+        .v52-under-shadow.anim-next {
+          animation: v52UnderShadowNext 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        .v52-under-shadow.anim-prev {
+          animation: v52UnderShadowPrev 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        @keyframes v52UnderShadowNext {
+          0%   { opacity: 0.92; transform: translateX(0%) scaleX(1); }
+          65%  { opacity: 0.42; transform: translateX(-16%) scaleX(0.62); }
+          100% { opacity: 0; transform: translateX(-32%) scaleX(0.25); }
+        }
+        @keyframes v52UnderShadowPrev {
+          0%   { opacity: 0.12; transform: translateX(-28%) scaleX(0.35); }
+          50%  { opacity: 0.82; transform: translateX(-6%) scaleX(0.88); }
+          100% { opacity: 0; transform: translateX(0%) scaleX(1); }
+        }
+
+        /* Physical Paper Sheet Overlay anchored at the Left Book Spine (0px offset match with #productGrid!) */
+        .v52-turning-leaf {
+          position: absolute;
+          top: 0; left: 0; width: 100%;
+          margin: 0; padding: 0; border: none;
+          z-index: 30;
+          pointer-events: none !important;
+          background: linear-gradient(90deg, #F5F1E8 0%, #FDFCFA 7%, #FFFFFF 93%, #F4EFE5 100%);
+          border-radius: 20px;
+          box-shadow: 16px 0 34px rgba(15, 45, 43, 0.16), -2px 0 6px rgba(15, 45, 43, 0.08);
+          transform-origin: 0% 48%;
           backface-visibility: hidden;
           will-change: transform, opacity;
+          overflow: hidden;
         }
-        #productGrid.v51-flip-next {
-          animation: v51BookTurnNext 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+        /* Rolling Specular Paper Curl Highlight & Spine Crease */
+        .v52-leaf-sheen {
+          position: absolute;
+          inset: 0;
+          z-index: 40;
+          pointer-events: none !important;
+          background: linear-gradient(100deg,
+            rgba(15, 45, 43, 0.13) 0%,
+            rgba(255, 255, 255, 0.0) 15%,
+            rgba(255, 255, 255, 0.62) 48%,
+            rgba(21, 94, 89, 0.09) 78%,
+            rgba(15, 45, 43, 0.20) 100%);
+          opacity: 0;
+          will-change: opacity, transform;
         }
-        #productGrid.v51-flip-prev {
-          transform-origin: right center;
-          animation: v51BookTurnPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+
+        /* Forward Page Peel (Trang sau): Current sheet lifts smoothly from right edge & curls over left spine */
+        .v52-turning-leaf.turn-next {
+          animation: v52PaperPeelForward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
         }
-        @keyframes v51BookTurnNext {
-          0%   { opacity: 0.28; transform: perspective(1600px) rotateY(-14deg) translateX(26px) scale(0.985); filter: drop-shadow(-14px 8px 18px rgba(21,94,89,0.14)); }
-          60%  { opacity: 1; transform: perspective(1600px) rotateY(2deg) translateX(-3px) scale(1); }
-          100% { opacity: 1; transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1); filter: none; }
+        .v52-turning-leaf.turn-next .v52-leaf-sheen {
+          animation: v52SheenSweepForward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
         }
-        @keyframes v51BookTurnPrev {
-          0%   { opacity: 0.28; transform: perspective(1600px) rotateY(14deg) translateX(-26px) scale(0.985); filter: drop-shadow(14px 8px 18px rgba(21,94,89,0.14)); }
-          60%  { opacity: 1; transform: perspective(1600px) rotateY(-2deg) translateX(3px) scale(1); }
-          100% { opacity: 1; transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1); filter: none; }
+
+        /* Backward Page Peel (Trang trước): Previous sheet swings back from left spine & settles softly onto the page */
+        .v52-turning-leaf.turn-prev {
+          animation: v52PaperPeelBackward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        .v52-turning-leaf.turn-prev .v52-leaf-sheen {
+          animation: v52SheenSweepBackward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+
+        @keyframes v52PaperPeelForward {
+          0% {
+            opacity: 1;
+            transform: rotateY(0deg) skewY(0deg);
+          }
+          26% {
+            opacity: 1;
+            transform: rotateY(-26deg) skewY(1.25deg);
+          }
+          68% {
+            opacity: 0.94;
+            transform: rotateY(-80deg) skewY(1.95deg);
+          }
+          100% {
+            opacity: 0;
+            transform: rotateY(-112deg) skewY(1.1deg);
+          }
+        }
+        @keyframes v52SheenSweepForward {
+          0%   { opacity: 0.0; transform: translateX(38%); }
+          32%  { opacity: 0.85; transform: translateX(4%); }
+          78%  { opacity: 0.92; transform: translateX(-28%); }
+          100% { opacity: 0.0; transform: translateX(-52%); }
+        }
+
+        @keyframes v52PaperPeelBackward {
+          0% {
+            opacity: 0.15;
+            transform: rotateY(-106deg) skewY(1.8deg);
+          }
+          28% {
+            opacity: 0.98;
+            transform: rotateY(-62deg) skewY(1.5deg);
+          }
+          72% {
+            opacity: 1;
+            transform: rotateY(-12deg) skewY(0.45deg);
+          }
+          100% {
+            opacity: 1;
+            transform: rotateY(0deg) skewY(0deg);
+          }
+        }
+        @keyframes v52SheenSweepBackward {
+          0%   { opacity: 0.92; transform: translateX(-38%); }
+          55%  { opacity: 0.68; transform: translateX(6%); }
+          100% { opacity: 0.0; transform: translateX(42%); }
         }
 
         /* Editorial Zine / Scrapbook Book Paginator Bar (Top & Bottom) */
@@ -2534,6 +2653,7 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
           background: linear-gradient(135deg, #FFFDF9 0%, #F4FBF9 100%);
           border: 1.5px dashed #8AD2D1; border-radius: 18px;
           box-shadow: 0 6px 18px rgba(21, 94, 89, 0.06);
+          user-select: none;
         }
         .v51-book-pager.bottom-pager {
           margin: 18px 0 6px;
@@ -2547,11 +2667,14 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
           padding: 8px 15px; font-size: 13px; font-weight: 800;
           cursor: pointer; white-space: nowrap;
           box-shadow: 0 3px 10px rgba(21, 94, 89, 0.08);
-          transition: all 0.18s ease;
+          transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
         }
         .v51-bp-btn:hover:not(:disabled) {
           background: #155E59; color: #F5F5E8; border-color: #155E59;
           transform: translateY(-1px);
+        }
+        .v51-bp-btn:active:not(:disabled) {
+          transform: scale(0.96);
         }
         .v51-bp-btn:disabled {
           opacity: 0.38; cursor: not-allowed; box-shadow: none;
@@ -2584,20 +2707,69 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
           color: #94A3B8; font-weight: 800; font-size: 12px; padding: 0 2px;
         }
         @media (max-width: 768px) {
+          .v52-paper-stage { perspective: 1600px; }
           .v51-book-pager { padding: 8px 10px; gap: 7px; border-radius: 15px; }
           .v51-bp-btn { padding: 7px 12px; font-size: 12px; }
           .v51-bp-label { font-size: 12.5px; }
           .v51-bp-num { min-width: 30px; height: 30px; font-size: 11.5px; }
         }
+        @media (prefers-reduced-motion: reduce) {
+          .v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet { display: none !important; }
+        }
       `;
       document.head.appendChild(bs);
     }
+
+    const v52EnsurePaperStage = () => {
+      const grid = document.getElementById("productGrid");
+      if (!grid || !grid.parentNode) return null;
+      let stage = document.getElementById("v52PaperTurnStage");
+      if (!stage) {
+        stage = document.createElement("div");
+        stage.id = "v52PaperTurnStage";
+        stage.className = "v52-paper-stage";
+        grid.parentNode.insertBefore(stage, grid);
+        stage.appendChild(grid);
+      }
+      return stage;
+    };
+
+    const v52CloneGridVisualOnly = (gridEl) => {
+      const cl = gridEl.cloneNode(true);
+      cl.removeAttribute("id");
+      cl.style.margin = "0";
+      cl.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      return cl;
+    };
+
+    // Preload adjacent pages' primary images in idle background so turning a page has ZERO blank image flash!
+    const v52PreloadAdjacentSpreadImages = (curPage) => {
+      if (!Array.isArray(filteredProductsCache) || !filteredProductsCache.length) return;
+      const runPreload = () => {
+        const ranges = [
+          [curPage * V51_ITEMS_PER_PAGE, (curPage + 1) * V51_ITEMS_PER_PAGE],
+          [Math.max(0, (curPage - 2) * V51_ITEMS_PER_PAGE), Math.max(0, (curPage - 1) * V51_ITEMS_PER_PAGE)]
+        ];
+        ranges.forEach(([s, e]) => {
+          filteredProductsCache.slice(s, e).forEach((p) => {
+            const u = v48GetPrimaryImg(p);
+            if (u && !u.startsWith("data:")) {
+              const im = new Image();
+              im.decoding = "async";
+              im.referrerPolicy = "no-referrer";
+              im.src = u;
+            }
+          });
+        });
+      };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(runPreload, { timeout: 600 });
+      else setTimeout(runPreload, 160);
+    };
 
     // Strip ALL stock numbers & warehouse breakdown boxes from any card HTML string
     const v51StripStockFromCardHtml = (rawHtml) => {
       const box = document.createElement("div");
       box.innerHTML = rawHtml;
-      // Remove any block whose text starts with "Tồn 5 kho" / "Tồn kho" / "Stock (" or contains warehouse names
       Array.from(box.querySelectorAll("div, section, ul")).forEach((el) => {
         if (!el.parentNode) return;
         const txt = (el.textContent || "").trim();
@@ -2607,7 +2779,6 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
           el.remove();
         }
       });
-      // Also strip any inline "(Còn: X)" or "• Tồn: X" badge inside size buttons if present, keeping ONLY Color - Size!
       Array.from(box.querySelectorAll("button, span")).forEach((el) => {
         if (!el.children.length && /\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/i.test(el.textContent || "")) {
           el.textContent = el.textContent.replace(/\s*\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/gi, "").trim();
@@ -2616,7 +2787,6 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       return box.innerHTML;
     };
 
-    // Also hide the toolbar "Còn tồn" toggle wrapper cleanly on live DOM
     const v51HideToolbarStockToggle = () => {
       const stTxt = document.getElementById("onlyInStockText");
       if (stTxt) {
@@ -2628,7 +2798,6 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       if (typeof onlyInStock !== "undefined") onlyInStock = true;
     };
 
-    // Decorate Product Cards with Global Catalog Index (01..N), Heart ♡, Try-On Socks Chip & Zero Stock Leaks!
     const _preV48BuildCard = buildCardInnerHtml;
     buildCardInnerHtml = function(p, idxInList) {
       let html = _preV48BuildCard(p, idxInList);
@@ -2649,7 +2818,6 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       return html;
     };
 
-    // Ensure clicking a Size chip on any card NEVER re-injects the stock breakdown box!
     document.addEventListener("click", () => {
       setTimeout(() => {
         document.querySelectorAll("#productGrid > *").forEach((card) => {
@@ -2664,17 +2832,7 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       }, 0);
     }, true);
 
-    window.v51GoToPage = function(targetPage, dirHint) {
-      const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
-      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
-      const nextP = Math.min(totalPages, Math.max(1, Number(targetPage) || 1));
-      if (nextP === v51CurrentPage) return;
-      v51FlipDirection = dirHint || (nextP > v51CurrentPage ? "next" : "prev");
-      v51CurrentPage = nextP;
-      v51RenderCurrentBookSpread(true);
-    };
-
-    const v51BuildPagerHtml = (curPage, totalPages, totalItems) => {
+    const v51BuildPagerHtml = (curPage, totalPages) => {
       if (totalPages <= 1) return "";
       const pages = [];
       for (let i = 1; i <= totalPages; i++) {
@@ -2691,7 +2849,7 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
 
       return `
         <button type="button" class="v51-bp-btn" ${curPage <= 1 ? "disabled" : ""} onclick="v51GoToPage(${curPage - 1}, 'prev')">
-          ← Trang trước
+          ← Lật trang trước
         </button>
         <div class="v51-bp-center">
           <span class="v51-bp-label">📖 Trang ${curPage}/${totalPages}</span>
@@ -2703,11 +2861,12 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       `;
     };
 
-    const v51RenderCurrentBookSpread = (scrollToTop = false) => {
+    const v52PopulateGridForCurrentPage = () => {
+      const stage = v52EnsurePaperStage();
       const grid = document.getElementById("productGrid");
       const sentinel = document.getElementById("scrollSentinel");
       if (sentinel) { sentinel.style.display = "none"; sentinel.textContent = ""; }
-      if (!grid) return;
+      if (!grid || !stage) return;
 
       const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
       const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
@@ -2727,13 +2886,13 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
         topPager = document.createElement("div");
         topPager.id = "v51BookPagerTop";
         topPager.className = "v51-book-pager top-pager";
-        grid.parentNode.insertBefore(topPager, grid);
+        stage.parentNode.insertBefore(topPager, stage);
       }
       if (!botPager) {
         botPager = document.createElement("div");
         botPager.id = "v51BookPagerBottom";
         botPager.className = "v51-book-pager bottom-pager";
-        grid.parentNode.insertBefore(botPager, grid.nextSibling);
+        stage.parentNode.insertBefore(botPager, stage.nextSibling);
       }
 
       if (!totalItems) {
@@ -2746,21 +2905,16 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       const fullCacheBackup = filteredProductsCache;
       const pageSlice = fullCacheBackup.slice(startIdx, startIdx + V51_ITEMS_PER_PAGE);
 
-      // Render ONLY the 6 items of the current Book Spread using the native card builder (preserving all event listeners & carousels!)
       grid.innerHTML = "";
       try {
         filteredProductsCache = pageSlice;
         renderedCount = 0;
-        if (typeof appendNextBatch === "function") {
-          appendNextBatch();
-        }
+        if (typeof appendNextBatch === "function") appendNextBatch();
       } finally {
         filteredProductsCache = fullCacheBackup;
-        // Set renderedCount = fullCacheBackup.length so any old IntersectionObserver NEVER appends extra items on scroll!
         renderedCount = fullCacheBackup.length;
       }
 
-      // Double-clean any stock breakdown nodes inside rendered cards
       Array.from(grid.children).forEach((card) => {
         Array.from(card.querySelectorAll("div, section, ul")).forEach((el) => {
           if (!el.parentNode) return;
@@ -2771,24 +2925,87 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
         });
       });
 
-      const pagerInner = v51BuildPagerHtml(v51CurrentPage, totalPages, totalItems);
+      const pagerInner = v51BuildPagerHtml(v51CurrentPage, totalPages);
       topPager.style.display = totalPages > 1 ? "flex" : "none";
       botPager.style.display = totalPages > 1 ? "flex" : "none";
       topPager.innerHTML = pagerInner;
       botPager.innerHTML = pagerInner;
 
-      if (v51FlipDirection) {
-        grid.classList.remove("v51-flip-next", "v51-flip-prev");
-        void grid.offsetWidth;
-        grid.classList.add(v51FlipDirection === "prev" ? "v51-flip-prev" : "v51-flip-next");
-        v51FlipDirection = "";
+      v52PreloadAdjacentSpreadImages(v51CurrentPage);
+    };
+
+    // Dual-Layer Real Paper-Sheet Page-Turn Transition (True Physical Forward & Backward Book Mechanics)
+    window.v51GoToPage = function(targetPage, dirHint) {
+      const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
+      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
+      const nextP = Math.min(totalPages, Math.max(1, Number(targetPage) || 1));
+      if (nextP === v51CurrentPage) return;
+
+      const dir = dirHint || (nextP > v51CurrentPage ? "next" : "prev");
+      const stage = v52EnsurePaperStage();
+      const grid = document.getElementById("productGrid");
+
+      if (!stage || !grid || !grid.children.length) {
+        v51CurrentPage = nextP;
+        v52PopulateGridForCurrentPage();
+        return;
       }
 
-      if (scrollToTop) {
-        const navAnchor = document.getElementById("v48ZineNav") || topPager || grid;
-        const y = navAnchor.getBoundingClientRect().top + window.scrollY - 74;
-        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      // Clean any mid-flight overlays if user clicks rapidly
+      if (v52CleanupTimer) { clearTimeout(v52CleanupTimer); v52CleanupTimer = null; }
+      stage.querySelectorAll(".v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet").forEach((n) => n.remove());
+
+      // If user clicked from the bottom pager, snap viewport cleanly to top of spread BEFORE peeling the paper sheet
+      const topPager = document.getElementById("v51BookPagerTop") || stage;
+      const topRect = topPager.getBoundingClientRect();
+      if (topRect.top < -90) {
+        window.scrollTo({ top: Math.max(0, topRect.top + window.scrollY - 68), behavior: "auto" });
       }
+
+      const prevHeight = stage.offsetHeight;
+      if (prevHeight > 120) stage.style.minHeight = prevHeight + "px";
+
+      // Snapshot the outgoing spread BEFORE updating #productGrid
+      const outgoingClone = v52CloneGridVisualOnly(grid);
+
+      // Render the incoming target page into live #productGrid
+      v51CurrentPage = nextP;
+      v52PopulateGridForCurrentPage();
+
+      const shadowEl = document.createElement("div");
+      shadowEl.className = `v52-under-shadow ${dir === "prev" ? "anim-prev" : "anim-next"}`;
+
+      const leafEl = document.createElement("div");
+      leafEl.className = `v52-turning-leaf ${dir === "prev" ? "turn-prev" : "turn-next"}`;
+      const sheenEl = document.createElement("div");
+      sheenEl.className = "v52-leaf-sheen";
+
+      if (dir === "next") {
+        // Forward Turn: Outgoing sheet peels up from right edge & curls over left spine, revealing live #productGrid underneath!
+        leafEl.appendChild(outgoingClone);
+        leafEl.appendChild(sheenEl);
+        stage.appendChild(shadowEl);
+        stage.appendChild(leafEl);
+      } else {
+        // Backward Turn: Outgoing sheet stays flat underneath while Incoming sheet swings back from left spine & settles seamlessly onto live #productGrid!
+        const underSheet = document.createElement("div");
+        underSheet.className = "v52-static-under-sheet";
+        underSheet.appendChild(outgoingClone);
+
+        const incomingClone = v52CloneGridVisualOnly(grid);
+        leafEl.appendChild(incomingClone);
+        leafEl.appendChild(sheenEl);
+
+        stage.appendChild(underSheet);
+        stage.appendChild(shadowEl);
+        stage.appendChild(leafEl);
+      }
+
+      v52CleanupTimer = setTimeout(() => {
+        stage.querySelectorAll(".v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet").forEach((n) => n.remove());
+        stage.style.minHeight = "";
+        v52CleanupTimer = null;
+      }, 645);
     };
 
     // Subtle horizontal swipe on Book Spread (outside image carousels) to flip pages on mobile
@@ -2807,7 +3024,7 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
         if (!validSwipe || !e.changedTouches || !e.changedTouches.length) return;
         const dx = e.changedTouches[0].clientX - touchX0;
         const dy = e.changedTouches[0].clientY - touchY0;
-        if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.75) {
           if (dx < 0) window.v51GoToPage(v51CurrentPage + 1, "next");
           else window.v51GoToPage(v51CurrentPage - 1, "prev");
         }
@@ -2815,10 +3032,9 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
       }, { passive: true });
     }
 
-    // Override ensureScrollObserver to NO-OP so scrolling never dumps all products!
     ensureScrollObserver = function() {};
 
-    // Unified renderCatalog with Book-Page Flip Pagination & 3-Store Stock >= 3 Filter!
+    // Unified renderCatalog with Silent 5-Warehouse Stock > 3 (>= 4) Filter & Smooth Paper-Sheet Pagination
     renderCatalog = function() {
       if (typeof purgeExcludedSkusEverywhere === "function") purgeExcludedSkusEverywhere();
       v44Enforce();
@@ -2871,7 +3087,7 @@ V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HID
         return;
       }
 
-      v51RenderCurrentBookSpread(false);
+      v52PopulateGridForCurrentPage();
       v48RenderVisualBasketDock();
     };
 
@@ -3011,9 +3227,7 @@ def classify_pk_item(code, pname, sub_type="", variants=None):
 def calc_3_stores_qty(stocks_dict):
     if not isinstance(stocks_dict, dict) or not stocks_dict:
         return 0
-    if any(k in RETAIL_3_STORES for k in stocks_dict.keys()):
-        return sum(max(0, int(stocks_dict.get(k) or 0)) for k in RETAIL_3_STORES)
-    return sum(max(0, int(v or 0)) for v in stocks_dict.values())
+    return sum(max(0, int(stocks_dict.get(k) or 0)) for k in VALID_5_WAREHOUSES)
 
 def filter_variants_min_stock(variants_list, min_stock=MIN_VARIANT_STOCK):
     order, stocks_map = [], {}
@@ -3366,8 +3580,8 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v51 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
-        f"- **👠 Tổng mẫu Giày Dép PK đủ tồn 3 cửa hàng (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Tự động ẩn các mẫu < 3 đôi & ẩn số tồn ngoài mặt trang)*",
+        f"### ✅ Đồng bộ v52 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
         "| Mã PK | Phân loại | Tên Giày Dép trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
@@ -3376,7 +3590,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v51 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v52 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -3510,7 +3724,7 @@ def main():
             vp_val = extract_sapo_variant_price(v)
             if vp_val > 0:
                 retail_candidates.append(vp_val)
-                if sum(st.values()) >= MIN_VARIANT_STOCK:
+                if calc_3_stores_qty(st) >= MIN_VARIANT_STOCK:
                     vk = re.sub(r"[^A-Z0-9]+", " ", strip_accents(sz)).strip()
                     if vk and vk != "FREESIZE":
                         var_price_rows.setdefault(base, []).append((vk, vp_val))
@@ -3582,4 +3796,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V51 ===
+# === HET FILE V52 ===
