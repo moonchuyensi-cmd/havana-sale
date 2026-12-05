@@ -1,8 +1,19 @@
-// Cloudflare Pages Function: /api/stock (v41 ONLY ATH T-Shirts Online)
-const MIN_TOTAL_STOCK = 3;
-const MIN_VARIANT_STOCK = 3;
+// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
+const MIN_TOTAL_STOCK = 1;
+const MIN_VARIANT_STOCK = 1;
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
+
+function isPkSku(code) {
+  return /^PK\d{1,5}$/i.test(String(code || "").trim());
+}
+
+function classifyPkSub(name, sub) {
+  const h = (String(sub || "") + " " + String(name || "")).toLowerCase();
+  if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(h)) return ["PK_GIAY_DEP", "Giày dép"];
+  if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(h)) return ["PK_TUI_XACH", "Túi xách"];
+  return ["PK_PHU_KIEN", "Mũ & Phụ kiện"];
+}
 
 function filterVars(arr) {
   if (!Array.isArray(arr)) return [];
@@ -42,7 +53,7 @@ export async function onRequestGet(context) {
 
   try {
     const ghRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases/tags/live-stock`, {
-      headers: { "Accept": "application/vnd.github+json", "User-Agent": "havana-cf-v41" }
+      headers: { "Accept": "application/vnd.github+json", "User-Agent": "havana-cf-v42" }
     });
     if (ghRes.ok) {
       const rel = await ghRes.json();
@@ -65,29 +76,37 @@ export async function onRequestGet(context) {
               });
               if (built.length > 0 || !it.excel_override) it.variants = built;
               if (fe.n) it.name = fe.n;
-              if (Array.isArray(fe.si) && fe.si.length) it.sapoImages = fe.si;
+              if (fe.p > 0 && !(saleRules && saleRules[c] && saleRules[c].salePrice > 0)) {
+                it.salePrice = Number(fe.p);
+                it.origPrice = Math.max(Number(fe.op || fe.p), it.salePrice);
+              }
+              if (Array.isArray(fe.si) && fe.si.length && (!Array.isArray(it.sapoImages) || !it.sapoImages.length)) {
+                it.sapoImages = fe.si;
+              }
             }
           }
-          if (saleRules) {
-            for (const [c, fe] of Object.entries(feed.items)) {
-              const r = saleRules[c];
-              if (!seen.has(c) && r && (r.section === "ATH" || c.startsWith("ATH")) && !EXCLUDED_SKUS.has(c) && Array.isArray(fe.v) && fe.v.length) {
-                const sp = Number(r.salePrice || r.origPrice || 159000);
-                const op = Math.max(Number(r.origPrice || sp), sp);
-                const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
-                const built = fe.v.map(([sz, qa]) => {
-                  const st = {};
-                  whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
-                  return { size: sz || "Freesize", stocks: st };
-                });
-                const itemObj = {
-                  sku: c, name: fe.n || ("Áo thun Havana " + c), subType: "Áo thun",
-                  section: "ATH", origPrice: op, salePrice: sp, discountPct: dp,
-                  image: "", images: [], sapoImages: fe.si || [], video: "", sizeChart: "", variants: built
-                };
-                if (r.varPrices) itemObj.varPrices = r.varPrices;
-                payload.products.push(itemObj);
-              }
+          for (const [c, fe] of Object.entries(feed.items)) {
+            if (!seen.has(c) && isPkSku(c) && !EXCLUDED_SKUS.has(c) && Array.isArray(fe.v) && fe.v.length) {
+              const r = (saleRules && saleRules[c]) || {};
+              const sp = Number(r.salePrice || fe.p || r.origPrice || 0);
+              if (sp <= 0) continue;
+              const op = Math.max(Number(r.origPrice || fe.op || sp), sp);
+              const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
+              const nm = fe.n || ("Phụ kiện Havana " + c);
+              const [catId, subLbl] = classifyPkSub(nm, r.subType || "");
+              const built = fe.v.map(([sz, qa]) => {
+                const st = {};
+                whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
+                return { size: sz || "Freesize", stocks: st };
+              });
+              const itemObj = {
+                sku: c, name: nm, subType: r.subType || subLbl, category: catId, section: "PK",
+                origPrice: op, salePrice: sp, discountPct: dp,
+                image: (fe.si && fe.si[0]) || "", images: fe.si || [], sapoImages: fe.si || [],
+                video: "", sizeChart: "", variants: built
+              };
+              if (r.varPrices) itemObj.varPrices = r.varPrices;
+              payload.products.push(itemObj);
             }
           }
           payload.synced_at = feed.synced_at || payload.synced_at;
@@ -101,27 +120,29 @@ export async function onRequestGet(context) {
   if (Array.isArray(payload.products)) {
     payload.products = payload.products.filter((p) => {
       const c = String(p.sku || "").trim().toUpperCase().split("-")[0];
-      if (!c || EXCLUDED_SKUS.has(c)) return false;
-      if (saleRules && Object.keys(saleRules).length > 0) {
-        const r = saleRules[c];
-        if (!r || (r.section && r.section !== "ATH" && !c.startsWith("ATH"))) return false;
-        p.section = "ATH";
+      if (!isPkSku(c) || EXCLUDED_SKUS.has(c)) return false;
+      p.section = "PK";
+      const r = saleRules && saleRules[c];
+      if (r) {
         const sp = Number(r.salePrice || p.salePrice || 0);
         const op = Math.max(Number(r.origPrice || 0), Number(p.origPrice || 0), sp);
         if (sp > 0) p.salePrice = sp;
         if (op > 0) p.origPrice = op;
         if (r.varPrices) p.varPrices = r.varPrices;
-        p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
-          ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
-          : 0;
-      } else if (p.section !== "ATH" && !c.startsWith("ATH")) {
-        return false;
+        if (r.subType) p.subType = r.subType;
       }
+      if (!(Number(p.origPrice) > Number(p.salePrice))) p.origPrice = Number(p.salePrice || 0);
+      p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
+        ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
+        : 0;
+      const [catId, subLbl] = classifyPkSub(p.name, p.subType);
+      p.category = catId;
+      if (!p.subType) p.subType = subLbl;
       p.variants = filterVars(p.variants);
-      return p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
+      return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
     });
   }
-  payload.sync_source = "v41_only_ath";
+  payload.sync_source = "v42_only_pk_sapo";
   return new Response(JSON.stringify(payload), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, max-age=0" }
   });
