@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v46 - POPUP DONG STOP-MOTION COLLAGE GIF + CHI GIU GIAY DEP PK)
+# AUTO_SYNC_SAPO.PY (v47 - FIX 100% FONT TIENG VIET BE VIETNAM PRO + POPUP DONG GIAY DEP PK)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -188,7 +188,7 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v46: HAVANA PK FOOTWEAR ONLY + CUTE STOP-MOTION COLLAGE GIF POPUP + BUY 2 GET 1 + FREESHIP 299K === */
+V44_INDEX_JS_ADDON = r"""/* === v47: HAVANA PK FOOTWEAR ONLY + 100% VIETNAMESE FONT FIX (BE VIETNAM PRO) + CUTE GIF POPUP === */
     const MIN_STOCK_V44 = 1;
     const FREESHIP_THRESHOLD_V44 = 299000;
     const EXCLUDED_SKUS_V44 = new Set(["LEN374", "QJ358"]);
@@ -223,6 +223,14 @@ V44_INDEX_JS_ADDON = r"""/* === v46: HAVANA PK FOOTWEAR ONLY + CUTE STOP-MOTION 
       try { history.replaceState(null, "", location.pathname); } catch (_) {}
     }
 
+    if (!document.getElementById("v47BeVietnamFont")) {
+      const fl = document.createElement("link");
+      fl.id = "v47BeVietnamFont";
+      fl.rel = "stylesheet";
+      fl.href = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700&display=swap";
+      document.head.appendChild(fl);
+    }
+
     if (!document.getElementById("v44PkLaunchStyle")) {
       ["v37CleanUiStyle", "v38CleanUiStyle", "v39CleanUiStyle", "v41AthOnlyStyle", "v42PkOnlyStyle", "v43PkLaunchStyle"].forEach((id) => document.getElementById(id)?.remove());
       const st = document.createElement("style");
@@ -234,6 +242,14 @@ V44_INDEX_JS_ADDON = r"""/* === v46: HAVANA PK FOOTWEAR ONLY + CUTE STOP-MOTION 
           --havana-cream: #F5F5E8 !important;
           --havana-teal: #3B9B96 !important;
           --havana-teal-dark: #155E59 !important;
+          --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+        }
+        html, body, button, input, select, textarea,
+        .v44-poster-dialog, .v44-poster-dialog *,
+        .v46-gif-stage, .v46-gif-stage * {
+          font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+          -webkit-font-smoothing: antialiased;
+          text-rendering: optimizeLegibility;
         }
         body {
           background: linear-gradient(180deg, #F4FBF9 0%, #F9FAF6 42%, #F2F9F8 100%) !important;
@@ -551,10 +567,12 @@ V44_INDEX_JS_ADDON = r"""/* === v46: HAVANA PK FOOTWEAR ONLY + CUTE STOP-MOTION 
 
         .v46-script-tag {
           position: absolute; right: 3.5%; top: 31%; z-index: 10;
-          background: rgba(255, 253, 248, 0.95); color: #155E59; border: 1.8px solid #FFFFFF;
-          padding: 3px 9px; border-radius: 999px; font-family: Georgia, "Times New Roman", serif;
-          font-style: italic; font-size: 11px; font-weight: 700;
-          box-shadow: 0 4px 10px rgba(21,94,89,0.16);
+          background: #FFFDF8; color: #114B47; border: 2px solid #8AD2D1;
+          padding: 4px 11px; border-radius: 999px;
+          font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important;
+          font-style: normal !important; font-size: 11.5px; font-weight: 800;
+          letter-spacing: 0; line-height: 1.25; white-space: nowrap;
+          box-shadow: 0 4px 10px rgba(21,94,89,0.18);
           animation: v46Wig2 1.3s steps(2, end) infinite;
         }
 
@@ -747,13 +765,13 @@ V44_INDEX_JS_ADDON = r"""/* === v46: HAVANA PK FOOTWEAR ONLY + CUTE STOP-MOTION 
     window.closePkCampaignPoster = function() {
       const bd = document.getElementById("v44PosterModal");
       if (bd) bd.classList.remove("open");
-      try { sessionStorage.setItem("havana_pk_poster_seen_v46", "1"); } catch (_) {}
+      try { sessionStorage.setItem("havana_pk_poster_seen_v47", "1"); } catch (_) {}
     };
 
     const v44InitAndShowPoster = () => {
       try {
-        ["havana_pk_poster_seen_v43", "havana_pk_poster_seen_v44", "havana_pk_poster_seen_v45"].forEach((k) => sessionStorage.removeItem(k));
-        if (!sessionStorage.getItem("havana_pk_poster_seen_v46")) {
+        ["havana_pk_poster_seen_v43", "havana_pk_poster_seen_v44", "havana_pk_poster_seen_v45", "havana_pk_poster_seen_v46"].forEach((k) => sessionStorage.removeItem(k));
+        if (!sessionStorage.getItem("havana_pk_poster_seen_v47")) {
           window.openPkCampaignPoster();
         }
       } catch (_) {
@@ -1633,7 +1651,10 @@ def upgrade_repo_files_v42():
 
     if os.path.exists("index.html"):
         with open("index.html", "r", encoding="utf-8") as f: orig = f.read()
-        html = orig
+        html = unicodedata.normalize("NFC", orig)
+        vi_font_tag = '<link id="havanaViFontHead" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700&display=swap">'
+        if "Be+Vietnam+Pro" not in html and "</head>" in html:
+            html = html.replace("</head>", f"  {vi_font_tag}\n</head>", 1)
         html = re.sub(r'(<title>)[^<]*(</title>)', r'\1HAVANA — Tuần Lễ Phụ Kiện 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, count=1)
         html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', r'\1HAVANA — Tuần Lễ Phụ Kiện 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, flags=re.I)
         html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👠 TUẦN LỄ GIÀY DÉP HAVANA\2', html, count=1)
@@ -1754,7 +1775,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v46 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v47 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã loại bỏ toàn bộ Túi xách, Mũ & Phụ kiện khác)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -1764,7 +1785,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(sum(v["stocks"].values()) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v46 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v47 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -1970,4 +1991,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V46 ===
+# === HET FILE V47 ===
