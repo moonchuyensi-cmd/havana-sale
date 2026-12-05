@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 3;
+const MIN_TOTAL_STOCK = 4; // Tong 5 kho > 3 (>= 4)
 const MIN_VARIANT_STOCK = 1;
-const RETAIL_3_STORES = new Set(["wh_pct", "wh_auco", "wh_leduan"]);
+const VALID_5_WAREHOUSES = new Set(["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
 
@@ -21,11 +21,8 @@ function classifyPkSub(name, sub, variants) {
 
 function varStore3Sum(stObj) {
   if (!stObj || typeof stObj !== "object") return 0;
-  const keys = Object.keys(stObj);
-  const hasStoreKeys = keys.some((k) => RETAIL_3_STORES.has(k));
-  if (!hasStoreKeys) return Object.values(stObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
   let s = 0;
-  for (const k of RETAIL_3_STORES) s += Math.max(0, Number(stObj[k]) || 0);
+  for (const k of VALID_5_WAREHOUSES) s += Math.max(0, Number(stObj[k]) || 0);
   return s;
 }
 
