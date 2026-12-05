@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v49 - QUY TAC TANG SP THAP NHAT + NHAN QUA TANG 0D TRONG DON + CHI GIU RO MINT KHONG CHE UI)
+# AUTO_SYNC_SAPO.PY (v50 - CHI GIU TEN+SDT + CAP NHAT LUU Y + TU DONG PHAN SALE THEO NGAY 10 CHAU / 11 THAO / 12-13 NGUYET)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -188,7 +188,7 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BADGE IN BILL + ONLY MINT BASKET (NO OVERLAP) === */
+V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UPDATED NOTE + AUTO DAILY SALE ROTATION (10 CHAU, 11 THAO, 12-13 NGUYET) === */
     const MIN_STOCK_V44 = 1;
     const FREESHIP_THRESHOLD_V44 = 299000;
     const EXCLUDED_SKUS_V44 = new Set(["LEN374", "QJ358"]);
@@ -214,8 +214,8 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
       { id: "PK_GIAY_DEP", vi: "👠 Giày dép", en: "👠 Footwear" },
       { id: "PK_PHU_KIEN", vi: "🧢 Mũ & Phụ kiện", en: "🧢 Hats & Accessories" }
     ];
-    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Tuần Lễ Giày Dép (Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 — sản phẩm tặng miễn phí 0đ là sản phẩm có giá thấp nhất trong mỗi cụm 3 đôi & Freeship đơn thanh toán từ 299K) áp dụng Toàn Hệ Thống từ 10–13/12. Số lượng mỗi mẫu có hạn nên có thể lệch nhẹ so với tồn thực tế, mong quý khách thông cảm ạ!";
-    const BILL_NOTE_EN_V44 = "📌 Note: Footwear Week (Buy 2 Get 1 • 4 Get 2 • 6 Get 3 — the free 0đ gift item is the lowest-priced item per 3 pairs & Free Shipping from 299K) applies system-wide Dec 10–13. Limited stock may slightly vary.";
+    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Tuần Lễ Giày Dép (Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 — sản phẩm tặng miễn phí 0đ là sản phẩm có giá thấp nhất trong mỗi cụm 3 đôi & Freeship đơn thanh toán từ 299K) áp dụng Toàn Hệ Thống từ 10–13/12. Số lượng mỗi mẫu có hạn nên có thể lệch nhẹ so với tồn thực tế, nhắn tin lại cho sale bên dưới để được hỗ trợ đặt hàng sớm nhất";
+    const BILL_NOTE_EN_V44 = "📌 Note: Footwear Week (Buy 2 Get 1 • 4 Get 2 • 6 Get 3 — the free 0đ gift item is the lowest-priced item per 3 pairs & Free Shipping from 299K) applies system-wide Dec 10–13. Limited quantities per style may slightly vary from live stock — please message our sales rep below for the fastest order support.";
     let v44SyncBusy = false;
     let v44ResolvedPosterUrl = HAVANA_PK_DEFAULT_POSTER_URI;
 
@@ -337,6 +337,7 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
           box-shadow: 0 6px 16px rgba(21, 94, 89, 0.24) !important;
         }
         #tierFilters.v44-tier-hidden { display: none !important; }
+        #custNoteInput { display: none !important; }
 
         .v44-card-pk-tag {
           display: inline-flex; align-items: center; gap: 4px;
@@ -983,6 +984,7 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
           : (compact ? "Tìm mã PK, giày búp bê, dép, sục..." : "Tìm nhanh mã Giày Dép (VD: PK1032, PK1006...) hoặc giày búp bê, dép nơ, sục, sandal...");
       }
       document.title = "HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)";
+      if (typeof v50ApplyBillFormAndSingleSale === "function") v50ApplyBillFormAndSingleSale();
       v44RenderPromoBanner();
     };
 
@@ -1119,10 +1121,86 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
       });
     };
 
+    // === v50: LỊCH TRỰC SALE TỰ ĐỘNG THEO NGÀY GIỜ VIỆT NAM (UTC+7) ===
+    // Trước & Ngày 10/12: Châu (0563229549) | Ngày 11/12: Thảo (0867451967) | Ngày 12–13/12: Nguyệt (0792437961)
+    const V50_SALES_REPS = {
+      CHAU:   { key: "CHAU",   name: "Châu",   phoneDigits: "0563229549", phoneFmt: "0563 229 549" },
+      THAO:   { key: "THAO",   name: "Thảo",   phoneDigits: "0867451967", phoneFmt: "0867 451 967" },
+      NGUYET: { key: "NGUYET", name: "Nguyệt", phoneDigits: "0792437961", phoneFmt: "0792 437 961" }
+    };
+
+    const v50GetDutySaleRep = () => {
+      try {
+        const qSale = new URLSearchParams(location.search).get("sale");
+        if (qSale && V50_SALES_REPS[qSale.toUpperCase()]) return V50_SALES_REPS[qSale.toUpperCase()];
+      } catch (_) {}
+      // Tính chuẩn ngày dương lịch theo múi giờ Việt Nam (Asia/Ho_Chi_Minh, UTC+7)
+      const vnDate = new Date(Date.now() + 7 * 3600 * 1000);
+      const m = vnDate.getUTCMonth() + 1;
+      const d = vnDate.getUTCDate();
+      if (m === 12 && d === 11) return V50_SALES_REPS.THAO;
+      if (m === 12 && (d === 12 || d === 13)) return V50_SALES_REPS.NGUYET;
+      // Mặc định từ hôm nay đến hết ngày 10/12 (và dự phòng các ngày khác): giữ Châu
+      return V50_SALES_REPS.CHAU;
+    };
+
+    const v50ApplyBillFormAndSingleSale = () => {
+      const billMd = document.getElementById("billModal");
+      if (!billMd) return;
+
+      // 1. Bỏ hoàn toàn ô Địa chỉ nhận ship (#custNoteInput), chỉ giữ lại Tên + SĐT
+      const noteEl = document.getElementById("custNoteInput");
+      if (noteEl) {
+        noteEl.value = "";
+        noteEl.style.setProperty("display", "none", "important");
+        if (noteEl.parentElement && noteEl.parentElement.children.length === 1 && noteEl.parentElement !== billMd) {
+          noteEl.parentElement.style.setProperty("display", "none", "important");
+        }
+      }
+
+      // 2. Chỉ hiển thị DUY NHẤT 1 bạn Sale trực đúng ngày (10/12: Châu | 11/12: Thảo | 12-13/12: Nguyệt)
+      const activeRep = v50GetDutySaleRep();
+      const saleBtns = Array.from(billMd.querySelectorAll("button, a")).filter((el) => {
+        const raw = (el.textContent || "").replace(/\s+/g, "");
+        return raw.includes("0563229549") || raw.includes("0792437961") || raw.includes("0867451967")
+          || /GửiZalo(Châu|Nguyệt|Thảo)|SendZalo(Châu|Chau|Nguyệt|Nguyet|Thảo|Thao)/i.test(raw);
+      });
+
+      if (saleBtns.length > 0) {
+        let btnContainer = null;
+        saleBtns.forEach((btn) => {
+          const raw = (btn.textContent || "").replace(/\s+/g, "");
+          const isMatch = raw.includes(activeRep.phoneDigits)
+            || new RegExp("Zalo\s*" + activeRep.name, "i").test(btn.textContent || "");
+          if (isMatch) {
+            btn.style.removeProperty("display");
+            btn.style.gridColumn = "1 / -1";
+            btn.style.width = "100%";
+            btnContainer = btn.parentElement;
+          } else {
+            btn.style.setProperty("display", "none", "important");
+          }
+        });
+
+        if (btnContainer) {
+          btnContainer.style.display = "grid";
+          btnContainer.style.gridTemplateColumns = "1fr";
+          // Cập nhật dòng hướng dẫn phía trên nút Sale cho khớp 1 bạn Sale trực ngày hôm đó
+          const prevEl = btnContainer.previousElementSibling;
+          if (prevEl && /Sale|Zalo/i.test(prevEl.textContent || "")) {
+            prevEl.textContent = currentLang === "EN"
+              ? `Tap below to auto-copy your order & message Zalo ${activeRep.name} (${activeRep.phoneFmt}):`
+              : `Bấm nút bên dưới để tự động sao chép Đơn tạm & mở thẳng Zalo Sale ${activeRep.name} hỗ trợ đặt hàng:`;
+          }
+        }
+      }
+    };
+
     const _preV44RenderBill = renderBillModal;
     renderBillModal = function() {
       _preV44RenderBill();
       v44ApplyBranding();
+      v50ApplyBillFormAndSingleSale();
       const st = v44CalcCombo(cart);
       v49DecorateBillItemRows(st);
       const sumEl = document.getElementById("billSummaryBox");
@@ -1170,12 +1248,23 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
 
     buildFormattedBillText = function() {
       const st = v44CalcCombo(cart);
-      const noteVal = (document.getElementById("custNoteInput")?.value || "").trim();
+      const billMd = document.getElementById("billModal");
+      let custName = (document.getElementById("custNameInput")?.value || "").trim();
+      let custPhone = (document.getElementById("custPhoneInput")?.value || "").trim();
+      if (billMd && (!custName || !custPhone)) {
+        const visInputs = Array.from(billMd.querySelectorAll("input")).filter((inp) => inp.id !== "custNoteInput" && inp.type !== "hidden");
+        if (!custName && visInputs[0]) custName = (visInputs[0].value || "").trim();
+        if (!custPhone && visInputs[1]) custPhone = (visInputs[1].value || "").trim();
+      }
       const lines = [
         "🧾 PHIẾU LÊN ĐƠN TẠM — TUẦN LỄ GIÀY DÉP HAVANA (10–13/12)",
         "🎁 Ưu đãi: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (Tặng 0đ sản phẩm giá thấp nhất) | Freeship từ 299K",
         "--------------------------"
       ];
+      if (custName || custPhone) {
+        lines.push(`👤 Khách hàng: ${[custName, custPhone].filter(Boolean).join(" — ")}`);
+        lines.push("--------------------------");
+      }
       (cart || []).forEach((c, idx) => {
         const qty = Math.max(1, Number(c.qty || 1));
         const unitP = Number(c.finalPrice || 0);
@@ -1194,7 +1283,6 @@ V44_INDEX_JS_ADDON = r"""/* === v49: HAVANA SCRAPBOOK ZINE + LOWEST-ITEM GIFT BA
       }
       lines.push(`• 🚚 Phí ship: ${st.isFreeship ? "FREESHIP (Đơn ≥ 299K)" : "Theo biểu phí (Chưa đạt 299K)"}`);
       lines.push(`👉 TỔNG THANH TOÁN: ${v44FmtVnd(st.payable)}`);
-      if (noteVal) lines.push(`📍 Thông tin nhận hàng: ${noteVal}`);
       lines.push("--------------------------");
       lines.push(currentLang === "EN" ? BILL_NOTE_EN_V44 : BILL_NOTE_VI_V44);
       return lines.join("\n");
@@ -2904,7 +2992,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v49 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v50 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã loại bỏ toàn bộ Túi xách, Mũ & Phụ kiện khác)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -2914,7 +3002,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(sum(v["stocks"].values()) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v49 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v50 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -3120,4 +3208,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V49 ===
+# === HET FILE V50 ===
