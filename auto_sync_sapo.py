@@ -3,12 +3,13 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v50 - CHI GIU TEN+SDT + CAP NHAT LUU Y + TU DONG PHAN SALE THEO NGAY 10 CHAU / 11 THAO / 12-13 NGUYET)
+# AUTO_SYNC_SAPO.PY (v51 - LAT TRANG SACH LOOKBOOK + AN TON KHO + LOC TON 3 CUA HANG >= 3 + CAP NHAT LUU Y)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
-MIN_TOTAL_STOCK = 1
+MIN_TOTAL_STOCK = 3
 MIN_VARIANT_STOCK = 1
+RETAIL_3_STORES = {'wh_pct', 'wh_auco', 'wh_leduan'}
 COMMON_PK_DISCOUNT_PCT = 0  # Doi thanh 10, 15, 20... neu muon ap % giam chung toan bo PK
 DOMAIN = os.environ.get("SAPO_DOMAIN", "havanago.mysapogo.com").strip()
 PK_CODE_RX = re.compile(r"\b(PK\d{1,5})\b", re.I)
@@ -33,8 +34,9 @@ PK_KNOWN_SUBTYPES = {
 }
 
 CF_STOCK_JS_V42 = r"""// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 1;
+const MIN_TOTAL_STOCK = 3;
 const MIN_VARIANT_STOCK = 1;
+const RETAIL_3_STORES = new Set(["wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
 const GITHUB_REPO_SLUG = "moonchuyensi-cmd/havana-sale";
 
@@ -52,6 +54,16 @@ function classifyPkSub(name, sub, variants) {
   return ["OTHER_PK", "Khác"];
 }
 
+function varStore3Sum(stObj) {
+  if (!stObj || typeof stObj !== "object") return 0;
+  const keys = Object.keys(stObj);
+  const hasStoreKeys = keys.some((k) => RETAIL_3_STORES.has(k));
+  if (!hasStoreKeys) return Object.values(stObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+  let s = 0;
+  for (const k of RETAIL_3_STORES) s += Math.max(0, Number(stObj[k]) || 0);
+  return s;
+}
+
 function filterVars(arr) {
   if (!Array.isArray(arr)) return [];
   const ord = [], mp = {};
@@ -63,13 +75,13 @@ function filterVars(arr) {
       mp[sz][w] = (mp[sz][w] || 0) + Math.max(0, Number(q) || 0);
     }
   }
-  return ord.filter((sz) => Object.values(mp[sz]).reduce((a, b) => a + b, 0) >= MIN_VARIANT_STOCK)
+  return ord.filter((sz) => varStore3Sum(mp[sz]) >= MIN_VARIANT_STOCK)
             .map((sz) => ({ size: sz, stocks: mp[sz] }));
 }
 
 function calcTot(p) {
   return (p && Array.isArray(p.variants))
-    ? p.variants.reduce((s, v) => s + Object.values(v.stocks || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0), 0)
+    ? p.variants.reduce((s, v) => s + varStore3Sum(v.stocks || {}), 0)
     : 0;
 }
 
@@ -188,8 +200,10 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UPDATED NOTE + AUTO DAILY SALE ROTATION (10 CHAU, 11 THAO, 12-13 NGUYET) === */
-    const MIN_STOCK_V44 = 1;
+V44_INDEX_JS_ADDON = r"""/* === v51: HAVANA FOOTWEAR ZINE + BOOK PAGE FLIP + HIDE PUBLIC STOCK + 3-STORE STOCK >= 3 + UPDATED NOTE === */
+    const MIN_STOCK_V44 = 3; // Tong ton 3 cua hang ban le >= 3 thi giu lai, < 3 tu dong xoa khoi link
+    const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 3 cua hang
+    const RETAIL_3_STORES_V51 = ["wh_pct", "wh_auco", "wh_leduan"];
     const FREESHIP_THRESHOLD_V44 = 299000;
     const EXCLUDED_SKUS_V44 = new Set(["LEN374", "QJ358"]);
     const HAVANA_PK_LOGO_URI = "data:image/webp;base64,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";
@@ -214,8 +228,8 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       { id: "PK_GIAY_DEP", vi: "👠 Giày dép", en: "👠 Footwear" },
       { id: "PK_PHU_KIEN", vi: "🧢 Mũ & Phụ kiện", en: "🧢 Hats & Accessories" }
     ];
-    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Tuần Lễ Giày Dép (Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 — sản phẩm tặng miễn phí 0đ là sản phẩm có giá thấp nhất trong mỗi cụm 3 đôi & Freeship đơn thanh toán từ 299K) áp dụng Toàn Hệ Thống từ 10–13/12. Số lượng mỗi mẫu có hạn nên có thể lệch nhẹ so với tồn thực tế, nhắn tin lại cho sale bên dưới để được hỗ trợ đặt hàng sớm nhất";
-    const BILL_NOTE_EN_V44 = "📌 Note: Footwear Week (Buy 2 Get 1 • 4 Get 2 • 6 Get 3 — the free 0đ gift item is the lowest-priced item per 3 pairs & Free Shipping from 299K) applies system-wide Dec 10–13. Limited quantities per style may slightly vary from live stock — please message our sales rep below for the fastest order support.";
+    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Tuần Lễ Giày Dép được tặng miễn phí sản phẩm 0đ là sản phẩm có giá thấp nhất trong đơn. Số lượng mỗi mẫu có hạn nên có thể lệch so với tồn thực tế, nhắn tin lại cho sale bên dưới để được hỗ trợ đặt hàng sớm nhất!";
+    const BILL_NOTE_EN_V44 = "📌 Note: During Footwear Week, the free 0đ gift item is the lowest-priced item in your order. Quantities per style are limited and may vary from actual stock — please message our sales rep below for the fastest order support!";
     let v44SyncBusy = false;
     let v44ResolvedPosterUrl = HAVANA_PK_DEFAULT_POSTER_URI;
 
@@ -338,6 +352,12 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
         }
         #tierFilters.v44-tier-hidden { display: none !important; }
         #custNoteInput { display: none !important; }
+        #scrollSentinel { display: none !important; }
+        /* Ẩn nút gạt "Còn tồn" thừa trên thanh tìm kiếm & ẩn hoàn toàn khung Tồn 5 kho trên thẻ sản phẩm */
+        label:has(#onlyInStockText), button:has(#onlyInStockText), #onlyInStockToggle,
+        .stock-panel, .stock-box, .stock-list, .warehouse-stock, .wh-list, .stock-breakdown {
+          display: none !important;
+        }
 
         .v44-card-pk-tag {
           display: inline-flex; align-items: center; gap: 4px;
@@ -1315,6 +1335,31 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       });
     };
 
+    // Tính chính xác tồn thực tế tại 3 cửa hàng bán lẻ (Phan Châu Trinh, Âu Cơ, Lê Duẩn)
+    const v51GetStore3Stock = (stocksObj) => {
+      if (!stocksObj || typeof stocksObj !== "object") return 0;
+      const keys = Object.keys(stocksObj);
+      const hasRetailKey = keys.some((k) => RETAIL_3_STORES_V51.includes(k));
+      if (!hasRetailKey) return Object.values(stocksObj).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+      return RETAIL_3_STORES_V51.reduce((sum, wid) => sum + Math.max(0, Number(stocksObj[wid]) || 0), 0);
+    };
+
+    getVariantTotal = function(v) {
+      return v && v.stocks ? v51GetStore3Stock(v.stocks) : 0;
+    };
+
+    getProductTotal = function(p) {
+      if (!p || !Array.isArray(p.variants)) return 0;
+      return p.variants.reduce((s, v) => s + getVariantTotal(v), 0);
+    };
+
+    getMaxStockForSkuSize = function(sku, size) {
+      const mp = (PRODUCTS || []).find((x) => x.sku === sku);
+      if (!mp || !Array.isArray(mp.variants)) return 0;
+      const mv = mp.variants.find((v) => v.size === size);
+      return mv ? getVariantTotal(mv) : 0;
+    };
+
     const v44Vars = (arr) => {
       if (!Array.isArray(arr)) return [];
       const ord = [], mp = {};
@@ -1324,7 +1369,8 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
         if (!mp[sz]) { ord.push(sz); mp[sz] = {}; }
         Object.entries(v.stocks || {}).forEach(([w, q]) => { mp[sz][w] = (mp[sz][w] || 0) + Math.max(0, Number(q) || 0); });
       });
-      return ord.filter((sz) => Object.values(mp[sz]).reduce((a, b) => a + b, 0) >= MIN_STOCK_V44).map((sz) => ({ size: sz, stocks: mp[sz] }));
+      // Chỉ giữ những Màu/Size còn tồn thực tế >= 1 tại 3 cửa hàng Sapo
+      return ord.filter((sz) => v51GetStore3Stock(mp[sz]) >= MIN_VAR_STOCK_V51).map((sz) => ({ size: sz, stocks: mp[sz] }));
     };
 
     const v44Sanitize = (list) => {
@@ -1349,8 +1395,9 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
         p.discountPct = getProductDiscountPct(p);
         p.category = classifyProduct(p);
         p.variants = v44Vars(p.variants);
-        const tot = p.variants.reduce((s, v) => s + Object.values(v.stocks || {}).reduce((a, b) => a + b, 0), 0);
-        if (Number(p.salePrice) > 0 && p.variants.length > 0 && tot >= MIN_STOCK_V44) out.push(p);
+        const tot3Stores = p.variants.reduce((s, v) => s + v51GetStore3Stock(v.stocks || {}), 0);
+        // Quy tắc bắt buộc: Tổng tồn 3 cửa hàng >= 3 thì giữ lại, < 3 tự động xóa khỏi link!
+        if (Number(p.salePrice) > 0 && p.variants.length > 0 && tot3Stores >= MIN_STOCK_V44) out.push(p);
       });
       return out;
     };
@@ -1360,7 +1407,7 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       PRODUCTS.forEach((p) => {
         if (!p.variants || !p.variants.length) { delete selectedVariantBySku[p.sku]; return; }
         const cur = p.variants.find((v) => v.size === selectedVariantBySku[p.sku]);
-        if (!cur || getVariantTotal(cur) < MIN_STOCK_V44) selectedVariantBySku[p.sku] = p.variants[0].size;
+        if (!cur || getVariantTotal(cur) < MIN_VAR_STOCK_V51) selectedVariantBySku[p.sku] = p.variants[0].size;
       });
     };
 
@@ -1397,7 +1444,7 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
             adj = true;
           }
           const mx = getMaxStockForSkuSize(c.sku, c.size);
-          if (mx < MIN_STOCK_V44) { adj = true; return false; }
+          if (mx < MIN_VAR_STOCK_V51) { adj = true; return false; }
           if (c.qty > mx) { c.qty = mx; adj = true; }
           return true;
         });
@@ -2394,7 +2441,7 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       const sizeBtnsHtml = (curP && Array.isArray(curP.variants))
         ? curP.variants.map((v) => `
             <button type="button" class="v48-sz-pill ${v.size === curSz ? "active" : ""}" onclick="v48SelectTryOnSize('${curP.sku}', '${String(v.size).replace(/'/g, "\\'")}')">
-              ${v.size} (Còn ${getVariantTotal(v)})
+              ${v.size}
             </button>
           `).join("")
         : "";
@@ -2442,13 +2489,155 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       md.classList.add("open");
     };
 
-    // Decorate Product Cards with Scrapbook Index (01), Heart Favourite ♡, and Try-On Socks Chip
+    // === v51: HIDE ALL STOCK BREAKDOWNS ON CARDS + SCRAPBOOK LOOKBOOK PAGE-FLIP PAGINATION ===
+    const V51_ITEMS_PER_PAGE = 6;
+    let v51CurrentPage = 1;
+    let v51FlipDirection = ""; // "next" | "prev" | ""
+    let v51LastFilterSig = "";
+
+    if (!document.getElementById("v51BookFlipStyle")) {
+      const bs = document.createElement("style");
+      bs.id = "v51BookFlipStyle";
+      bs.textContent = `
+        /* Book Spread Container & 3D Page-Turn Animations */
+        main {
+          perspective: 1800px;
+        }
+        #productGrid {
+          transform-origin: left center;
+          backface-visibility: hidden;
+          will-change: transform, opacity;
+        }
+        #productGrid.v51-flip-next {
+          animation: v51BookTurnNext 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #productGrid.v51-flip-prev {
+          transform-origin: right center;
+          animation: v51BookTurnPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes v51BookTurnNext {
+          0%   { opacity: 0.28; transform: perspective(1600px) rotateY(-14deg) translateX(26px) scale(0.985); filter: drop-shadow(-14px 8px 18px rgba(21,94,89,0.14)); }
+          60%  { opacity: 1; transform: perspective(1600px) rotateY(2deg) translateX(-3px) scale(1); }
+          100% { opacity: 1; transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1); filter: none; }
+        }
+        @keyframes v51BookTurnPrev {
+          0%   { opacity: 0.28; transform: perspective(1600px) rotateY(14deg) translateX(-26px) scale(0.985); filter: drop-shadow(14px 8px 18px rgba(21,94,89,0.14)); }
+          60%  { opacity: 1; transform: perspective(1600px) rotateY(-2deg) translateX(3px) scale(1); }
+          100% { opacity: 1; transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1); filter: none; }
+        }
+
+        /* Editorial Zine / Scrapbook Book Paginator Bar (Top & Bottom) */
+        .v51-book-pager {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          flex-wrap: wrap;
+          margin: 10px 0 14px; padding: 10px 14px;
+          background: linear-gradient(135deg, #FFFDF9 0%, #F4FBF9 100%);
+          border: 1.5px dashed #8AD2D1; border-radius: 18px;
+          box-shadow: 0 6px 18px rgba(21, 94, 89, 0.06);
+        }
+        .v51-book-pager.bottom-pager {
+          margin: 18px 0 6px;
+          border-style: solid;
+          background: #FFFFFF;
+        }
+        .v51-bp-btn {
+          display: inline-flex; align-items: center; gap: 6px;
+          background: #FFFFFF; color: #134E4A;
+          border: 1.5px solid #8AD2D1; border-radius: 999px;
+          padding: 8px 15px; font-size: 13px; font-weight: 800;
+          cursor: pointer; white-space: nowrap;
+          box-shadow: 0 3px 10px rgba(21, 94, 89, 0.08);
+          transition: all 0.18s ease;
+        }
+        .v51-bp-btn:hover:not(:disabled) {
+          background: #155E59; color: #F5F5E8; border-color: #155E59;
+          transform: translateY(-1px);
+        }
+        .v51-bp-btn:disabled {
+          opacity: 0.38; cursor: not-allowed; box-shadow: none;
+        }
+        .v51-bp-center {
+          display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+        }
+        .v51-bp-label {
+          font-family: 'Playfair Display', 'Be Vietnam Pro', serif !important;
+          font-style: italic; font-size: 14px; font-weight: 700; color: #134E4A;
+          padding: 0 6px; white-space: nowrap;
+        }
+        .v51-bp-num {
+          min-width: 34px; height: 34px; padding: 0 8px;
+          border-radius: 50%; border: 1.5px solid #CBD5E1;
+          background: #FFFFFF; color: #334155;
+          font-size: 12.5px; font-weight: 800; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center;
+          font-variant-numeric: tabular-nums;
+          transition: all 0.18s ease;
+        }
+        .v51-bp-num:hover { border-color: #3B9B96; color: #155E59; background: #EEF9F8; }
+        .v51-bp-num.active {
+          background: linear-gradient(135deg, #3B9B96 0%, #155E59 100%);
+          color: #F5F5E8; border-color: #155E59;
+          box-shadow: 0 4px 10px rgba(21, 94, 89, 0.24);
+          transform: scale(1.06);
+        }
+        .v51-bp-dots {
+          color: #94A3B8; font-weight: 800; font-size: 12px; padding: 0 2px;
+        }
+        @media (max-width: 768px) {
+          .v51-book-pager { padding: 8px 10px; gap: 7px; border-radius: 15px; }
+          .v51-bp-btn { padding: 7px 12px; font-size: 12px; }
+          .v51-bp-label { font-size: 12.5px; }
+          .v51-bp-num { min-width: 30px; height: 30px; font-size: 11.5px; }
+        }
+      `;
+      document.head.appendChild(bs);
+    }
+
+    // Strip ALL stock numbers & warehouse breakdown boxes from any card HTML string
+    const v51StripStockFromCardHtml = (rawHtml) => {
+      const box = document.createElement("div");
+      box.innerHTML = rawHtml;
+      // Remove any block whose text starts with "Tồn 5 kho" / "Tồn kho" / "Stock (" or contains warehouse names
+      Array.from(box.querySelectorAll("div, section, ul")).forEach((el) => {
+        if (!el.parentNode) return;
+        const txt = (el.textContent || "").trim();
+        const isStockHeader = /^(Tồn\s*\d*\s*kho|Stock\s*\(|Chi\s*tiết\s*tồn)/i.test(txt);
+        const hasWhList = /Phan\s*Châu\s*Trinh|Hồ\s*Phi\s*Tích|HAVANA\s*ONLINE|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt);
+        if ((isStockHeader || hasWhList) && !el.querySelector("img") && !el.querySelector("button")) {
+          el.remove();
+        }
+      });
+      // Also strip any inline "(Còn: X)" or "• Tồn: X" badge inside size buttons if present, keeping ONLY Color - Size!
+      Array.from(box.querySelectorAll("button, span")).forEach((el) => {
+        if (!el.children.length && /\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/i.test(el.textContent || "")) {
+          el.textContent = el.textContent.replace(/\s*\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/gi, "").trim();
+        }
+      });
+      return box.innerHTML;
+    };
+
+    // Also hide the toolbar "Còn tồn" toggle wrapper cleanly on live DOM
+    const v51HideToolbarStockToggle = () => {
+      const stTxt = document.getElementById("onlyInStockText");
+      if (stTxt) {
+        const toggleWrap = stTxt.closest("label, button, .stock-toggle, .filter-toggle") || stTxt.parentElement;
+        if (toggleWrap && toggleWrap.id !== "toolbar" && !toggleWrap.classList.contains("toolbar")) {
+          toggleWrap.style.setProperty("display", "none", "important");
+        }
+      }
+      if (typeof onlyInStock !== "undefined") onlyInStock = true;
+    };
+
+    // Decorate Product Cards with Global Catalog Index (01..N), Heart ♡, Try-On Socks Chip & Zero Stock Leaks!
     const _preV48BuildCard = buildCardInnerHtml;
     buildCardInnerHtml = function(p, idxInList) {
       let html = _preV48BuildCard(p, idxInList);
+      html = v51StripStockFromCardHtml(html);
       const code = String(p.sku || "").trim().toUpperCase();
       const isFav = v48FavSkus.has(code);
-      const idxStr = String((Number(idxInList) || 0) + 1).padStart(2, "0");
+      const globalIdx = (Array.isArray(filteredProductsCache) ? filteredProductsCache.indexOf(p) : -1);
+      const dispNum = globalIdx >= 0 ? (globalIdx + 1) : ((Number(idxInList) || 0) + 1);
+      const idxStr = String(dispNum).padStart(2, "0");
       const topBadges = `
         <span class="v48-card-idx-tag">( ${idxStr} )</span>
         <button type="button" class="v48-card-fav-btn ${isFav ? "is-fav" : ""}" data-sku="${code}" onclick="v48ToggleFav('${code}', event)" aria-label="Yêu thích">${isFav ? "♥" : "♡"}</button>
@@ -2460,52 +2649,229 @@ V44_INDEX_JS_ADDON = r"""/* === v50: HAVANA FOOTWEAR WEEK + NAME/PHONE ONLY + UP
       return html;
     };
 
-    // Hook renderCatalog to support ♡ Yêu thích tab & refresh Zine Nav + Basket Dock
-    const _preV48RenderCatalog = renderCatalog;
-    renderCatalog = function() {
-      v48RenderZineHeaderAndNav();
-      if (v48ActiveZineTab !== "FAV") {
-        _preV48RenderCatalog();
-        v48RenderVisualBasketDock();
+    // Ensure clicking a Size chip on any card NEVER re-injects the stock breakdown box!
+    document.addEventListener("click", () => {
+      setTimeout(() => {
+        document.querySelectorAll("#productGrid > *").forEach((card) => {
+          Array.from(card.querySelectorAll("div, section, ul")).forEach((el) => {
+            if (!el.parentNode) return;
+            const txt = (el.textContent || "").trim();
+            if ((/^(Tồn\s*\d*\s*kho|Stock\s*\()/i.test(txt) || (/Phan\s*Châu\s*Trinh|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt))) && !el.querySelector("img") && !el.querySelector("button")) {
+              el.remove();
+            }
+          });
+        });
+      }, 0);
+    }, true);
+
+    window.v51GoToPage = function(targetPage, dirHint) {
+      const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
+      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
+      const nextP = Math.min(totalPages, Math.max(1, Number(targetPage) || 1));
+      if (nextP === v51CurrentPage) return;
+      v51FlipDirection = dirHint || (nextP > v51CurrentPage ? "next" : "prev");
+      v51CurrentPage = nextP;
+      v51RenderCurrentBookSpread(true);
+    };
+
+    const v51BuildPagerHtml = (curPage, totalPages, totalItems) => {
+      if (totalPages <= 1) return "";
+      const pages = [];
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= curPage - 1 && i <= curPage + 1)) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== "...") {
+          pages.push("...");
+        }
+      }
+      const numsHtml = pages.map((x) => x === "..."
+        ? `<span class="v51-bp-dots">•••</span>`
+        : `<button type="button" class="v51-bp-num ${x === curPage ? "active" : ""}" onclick="v51GoToPage(${x})">${x}</button>`
+      ).join("");
+
+      return `
+        <button type="button" class="v51-bp-btn" ${curPage <= 1 ? "disabled" : ""} onclick="v51GoToPage(${curPage - 1}, 'prev')">
+          ← Trang trước
+        </button>
+        <div class="v51-bp-center">
+          <span class="v51-bp-label">📖 Trang ${curPage}/${totalPages}</span>
+          ${numsHtml}
+        </div>
+        <button type="button" class="v51-bp-btn" ${curPage >= totalPages ? "disabled" : ""} onclick="v51GoToPage(${curPage + 1}, 'next')">
+          Lật trang sau →
+        </button>
+      `;
+    };
+
+    const v51RenderCurrentBookSpread = (scrollToTop = false) => {
+      const grid = document.getElementById("productGrid");
+      const sentinel = document.getElementById("scrollSentinel");
+      if (sentinel) { sentinel.style.display = "none"; sentinel.textContent = ""; }
+      if (!grid) return;
+
+      const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
+      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
+      if (v51CurrentPage > totalPages) v51CurrentPage = totalPages;
+      if (v51CurrentPage < 1) v51CurrentPage = 1;
+
+      const badgeCnt = document.getElementById("countResultBadge");
+      if (badgeCnt) {
+        badgeCnt.textContent = totalPages > 1
+          ? `${totalItems} mẫu • Trang ${v51CurrentPage}/${totalPages}`
+          : `${totalItems} mẫu`;
+      }
+
+      let topPager = document.getElementById("v51BookPagerTop");
+      let botPager = document.getElementById("v51BookPagerBottom");
+      if (!topPager) {
+        topPager = document.createElement("div");
+        topPager.id = "v51BookPagerTop";
+        topPager.className = "v51-book-pager top-pager";
+        grid.parentNode.insertBefore(topPager, grid);
+      }
+      if (!botPager) {
+        botPager = document.createElement("div");
+        botPager.id = "v51BookPagerBottom";
+        botPager.className = "v51-book-pager bottom-pager";
+        grid.parentNode.insertBefore(botPager, grid.nextSibling);
+      }
+
+      if (!totalItems) {
+        topPager.style.display = "none";
+        botPager.style.display = "none";
         return;
       }
+
+      const startIdx = (v51CurrentPage - 1) * V51_ITEMS_PER_PAGE;
+      const fullCacheBackup = filteredProductsCache;
+      const pageSlice = fullCacheBackup.slice(startIdx, startIdx + V51_ITEMS_PER_PAGE);
+
+      // Render ONLY the 6 items of the current Book Spread using the native card builder (preserving all event listeners & carousels!)
+      grid.innerHTML = "";
+      try {
+        filteredProductsCache = pageSlice;
+        renderedCount = 0;
+        if (typeof appendNextBatch === "function") {
+          appendNextBatch();
+        }
+      } finally {
+        filteredProductsCache = fullCacheBackup;
+        // Set renderedCount = fullCacheBackup.length so any old IntersectionObserver NEVER appends extra items on scroll!
+        renderedCount = fullCacheBackup.length;
+      }
+
+      // Double-clean any stock breakdown nodes inside rendered cards
+      Array.from(grid.children).forEach((card) => {
+        Array.from(card.querySelectorAll("div, section, ul")).forEach((el) => {
+          if (!el.parentNode) return;
+          const txt = (el.textContent || "").trim();
+          if ((/^(Tồn\s*\d*\s*kho|Stock\s*\()/i.test(txt) || (/Phan\s*Châu\s*Trinh|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt))) && !el.querySelector("img") && !el.querySelector("button")) {
+            el.remove();
+          }
+        });
+      });
+
+      const pagerInner = v51BuildPagerHtml(v51CurrentPage, totalPages, totalItems);
+      topPager.style.display = totalPages > 1 ? "flex" : "none";
+      botPager.style.display = totalPages > 1 ? "flex" : "none";
+      topPager.innerHTML = pagerInner;
+      botPager.innerHTML = pagerInner;
+
+      if (v51FlipDirection) {
+        grid.classList.remove("v51-flip-next", "v51-flip-prev");
+        void grid.offsetWidth;
+        grid.classList.add(v51FlipDirection === "prev" ? "v51-flip-prev" : "v51-flip-next");
+        v51FlipDirection = "";
+      }
+
+      if (scrollToTop) {
+        const navAnchor = document.getElementById("v48ZineNav") || topPager || grid;
+        const y = navAnchor.getBoundingClientRect().top + window.scrollY - 74;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+    };
+
+    // Subtle horizontal swipe on Book Spread (outside image carousels) to flip pages on mobile
+    if (!window._v51BookSwipeBound) {
+      window._v51BookSwipeBound = true;
+      let touchX0 = 0, touchY0 = 0, validSwipe = false;
+      document.addEventListener("touchstart", (e) => {
+        const g = document.getElementById("productGrid");
+        if (!g || !e.touches || e.touches.length !== 1) { validSwipe = false; return; }
+        if (!g.contains(e.target) || e.target.closest("img, video, .carousel, .slider, button")) { validSwipe = false; return; }
+        touchX0 = e.touches[0].clientX;
+        touchY0 = e.touches[0].clientY;
+        validSwipe = true;
+      }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        if (!validSwipe || !e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchX0;
+        const dy = e.changedTouches[0].clientY - touchY0;
+        if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+          if (dx < 0) window.v51GoToPage(v51CurrentPage + 1, "next");
+          else window.v51GoToPage(v51CurrentPage - 1, "prev");
+        }
+        validSwipe = false;
+      }, { passive: true });
+    }
+
+    // Override ensureScrollObserver to NO-OP so scrolling never dumps all products!
+    ensureScrollObserver = function() {};
+
+    // Unified renderCatalog with Book-Page Flip Pagination & 3-Store Stock >= 3 Filter!
+    renderCatalog = function() {
       if (typeof purgeExcludedSkusEverywhere === "function") purgeExcludedSkusEverywhere();
       v44Enforce();
+      v51HideToolbarStockToggle();
       syncMobileGridClass();
       renderDynamicCategoryBar();
       renderDynamicPriceTierBar();
       stripSapoImagesFromProducts(PRODUCTS);
       updateAdminMediaStats();
+      v48RenderZineHeaderAndNav();
 
       const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
       const grid = document.getElementById("productGrid");
       const sentinel = document.getElementById("scrollSentinel");
+      if (sentinel) { sentinel.style.display = "none"; sentinel.textContent = ""; }
+
+      const sig = `${v48ActiveZineTab}|${q}|${document.body.classList.contains("is-admin") ? adminMediaFilter : ""}`;
+      if (sig !== v51LastFilterSig) {
+        v51CurrentPage = 1;
+        v51LastFilterSig = sig;
+      }
 
       filteredProductsCache = PRODUCTS.filter((p) => {
         if (!v44IsPkItem(p)) return false;
-        if (!v48FavSkus.has(String(p.sku || "").toUpperCase())) return false;
+        if (getProductTotal(p) < MIN_STOCK_V44) return false;
+        if (v48ActiveZineTab === "FAV" && !v48FavSkus.has(String(p.sku || "").toUpperCase())) return false;
+        if (document.body.classList.contains("is-admin")) {
+          if (adminMediaFilter === "MISSING" && hasCustomProductMedia(p)) return false;
+          if (adminMediaFilter === "HAS_MEDIA" && !hasCustomProductMedia(p)) return false;
+        }
         if (q && !p.sku.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return false;
-        if (onlyInStock && getProductTotal(p) < MIN_STOCK_V44) return false;
         return true;
       });
 
-      const badgeCnt = document.getElementById("countResultBadge");
-      if (badgeCnt) badgeCnt.textContent = `${filteredProductsCache.length} mẫu yêu thích`;
-
       if (!filteredProductsCache.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:42px 16px;color:#475569;">
-          <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Chưa có đôi giày nào trong mục ♥ Yêu thích</div>
-          <div style="font-size:13px;margin-bottom:14px;">Hãy bấm biểu tượng <strong>♡</strong> ở góc trên bên phải mỗi mẫu giày để lưu lại đôi bạn ưng ý nha!</div>
-          <button type="button" class="v48-znav-btn active" onclick="v48SetZineTab('ALL')">✨ Xem tất cả Giày Dép ngay</button>
-        </div>`;
-        if (sentinel) sentinel.textContent = "";
+        document.getElementById("v51BookPagerTop")?.style.setProperty("display", "none");
+        document.getElementById("v51BookPagerBottom")?.style.setProperty("display", "none");
+        const badgeCnt = document.getElementById("countResultBadge");
+        if (badgeCnt) badgeCnt.textContent = "0 mẫu";
+        if (v48ActiveZineTab === "FAV") {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:42px 16px;color:#475569;">
+            <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Chưa có đôi giày nào trong mục ♥ Yêu thích</div>
+            <div style="font-size:13px;margin-bottom:14px;">Hãy bấm biểu tượng <strong>♡</strong> ở góc trên bên phải mỗi mẫu giày để lưu lại đôi bạn ưng ý nha!</div>
+            <button type="button" class="v48-znav-btn active" onclick="v48SetZineTab('ALL')">✨ Xem tất cả Giày Dép ngay</button>
+          </div>`;
+        } else {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Giày Dép (PK) nào khớp từ khóa tìm kiếm.</div>`;
+        }
         v48RenderVisualBasketDock();
         return;
       }
-      grid.innerHTML = "";
-      renderedCount = 0;
-      appendNextBatch();
-      ensureScrollObserver();
+
+      v51RenderCurrentBookSpread(false);
       v48RenderVisualBasketDock();
     };
 
@@ -2642,6 +3008,13 @@ def classify_pk_item(code, pname, sub_type="", variants=None):
         return "OTHER_PK", "Túi / Phụ kiện khác"
     return "OTHER_PK", "Phụ kiện khác"
 
+def calc_3_stores_qty(stocks_dict):
+    if not isinstance(stocks_dict, dict) or not stocks_dict:
+        return 0
+    if any(k in RETAIL_3_STORES for k in stocks_dict.keys()):
+        return sum(max(0, int(stocks_dict.get(k) or 0)) for k in RETAIL_3_STORES)
+    return sum(max(0, int(v or 0)) for v in stocks_dict.values())
+
 def filter_variants_min_stock(variants_list, min_stock=MIN_VARIANT_STOCK):
     order, stocks_map = [], {}
     for v in (variants_list or []):
@@ -2651,7 +3024,7 @@ def filter_variants_min_stock(variants_list, min_stock=MIN_VARIANT_STOCK):
         for wid, qty in (v.get("stocks") or {}).items():
             try: stocks_map[sz][wid] = stocks_map[sz].get(wid, 0) + max(0, int(qty or 0))
             except Exception: pass
-    return [{"size": sz, "stocks": stocks_map[sz]} for sz in order if sum(stocks_map[sz].values()) >= min_stock]
+    return [{"size": sz, "stocks": stocks_map[sz]} for sz in order if calc_3_stores_qty(stocks_map[sz]) >= min_stock]
 
 def is_sapo_cdn_url(url):
     u = str(url or "").strip()
@@ -2970,7 +3343,8 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
         if not c.startswith("PK") or c in EXCLUDED_SKUS or p.get("category") != "PK_GIAY_DEP": continue
         cv = filter_variants_min_stock(p.get("variants"), MIN_VARIANT_STOCK)
-        if cv and sum(sum(v["stocks"].values()) for v in cv) >= MIN_TOTAL_STOCK and int(p.get("salePrice") or 0) > 0:
+        tot_3ch = sum(calc_3_stores_qty(v["stocks"]) for v in cv)
+        if cv and tot_3ch >= MIN_TOTAL_STOCK and int(p.get("salePrice") or 0) > 0:
             p_clean = dict(p, section="PK", variants=cv)
             p_clean.pop("singlePrice", None)
             filtered.append(p_clean)
@@ -2992,17 +3366,17 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v50 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
-        f"- **👠 Tổng mẫu Giày Dép PK đang còn tồn (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đã loại bỏ toàn bộ Túi xách, Mũ & Phụ kiện khác)*",
+        f"### ✅ Đồng bộ v51 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"- **👠 Tổng mẫu Giày Dép PK đủ tồn 3 cửa hàng (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Tự động ẩn các mẫu < 3 đôi & ẩn số tồn ngoài mặt trang)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
         "| Mã PK | Phân loại | Tên Giày Dép trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
         "| :--- | :--- | :--- | ---: | ---: | :---: |",
     ]
     for it in kept_list:
-        tot_q = sum(sum(v["stocks"].values()) for v in (it.get("variants") or []))
+        tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v50 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v51 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -3208,4 +3582,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V50 ===
+# === HET FILE V51 ===
