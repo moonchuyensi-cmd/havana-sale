@@ -8,11 +8,14 @@ function isPkSku(code) {
   return /^PK\d{1,5}$/i.test(String(code || "").trim());
 }
 
-function classifyPkSub(name, sub) {
+function classifyPkSub(name, sub, variants) {
+  const szJoin = Array.isArray(variants) ? variants.map((v) => String((v && v.size) || "")).join(" ") : "";
   const h = (String(sub || "") + " " + String(name || "")).toLowerCase();
-  if (/(giày|dép|guốc|sandal|sục|boot|bốt|cao gót|búp bê|sneaker|loafer|mary jane|oxford)/i.test(h)) return ["PK_GIAY_DEP", "Giày dép"];
-  if (/(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder)/i.test(h)) return ["PK_TUI_XACH", "Túi xách"];
-  return ["PK_PHU_KIEN", "Mũ & Phụ kiện"];
+  const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)/i.test(h);
+  const hasBagHatWord = /(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)/i.test(h);
+  const hasShoeSize = /(^|\D)(35|36|37|38|39|40)(\D|$)/.test(szJoin);
+  if (hasShoeWord || (!hasBagHatWord && hasShoeSize)) return ["PK_GIAY_DEP", "Giày dép"];
+  return ["OTHER_PK", "Khác"];
 }
 
 function filterVars(arr) {
@@ -93,12 +96,13 @@ export async function onRequestGet(context) {
               const op = Math.max(Number(r.origPrice || fe.op || sp), sp);
               const dp = op > sp ? Math.max(1, Math.round((1 - sp / op) * 100)) : 0;
               const nm = fe.n || ("Phụ kiện Havana " + c);
-              const [catId, subLbl] = classifyPkSub(nm, r.subType || "");
               const built = fe.v.map(([sz, qa]) => {
                 const st = {};
                 whIds.forEach((w, i) => { st[w] = Number((qa && qa[i]) || 0); });
                 return { size: sz || "Freesize", stocks: st };
               });
+              const [catId, subLbl] = classifyPkSub(nm, r.subType || "", built);
+              if (catId !== "PK_GIAY_DEP") continue;
               const itemObj = {
                 sku: c, name: nm, subType: r.subType || subLbl, category: catId, section: "PK",
                 origPrice: op, salePrice: sp, discountPct: dp,
@@ -135,14 +139,15 @@ export async function onRequestGet(context) {
       p.discountPct = (p.origPrice > p.salePrice && p.salePrice > 0)
         ? Math.max(1, Math.round((1 - p.salePrice / p.origPrice) * 100))
         : 0;
-      const [catId, subLbl] = classifyPkSub(p.name, p.subType);
-      p.category = catId;
-      if (!p.subType) p.subType = subLbl;
+      const [catId, subLbl] = classifyPkSub(p.name, p.subType, p.variants);
+      if (catId !== "PK_GIAY_DEP") return false;
+      p.category = "PK_GIAY_DEP";
+      p.subType = "Giày dép";
       p.variants = filterVars(p.variants);
       return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
     });
   }
-  payload.sync_source = "v42_only_pk_sapo";
+  payload.sync_source = "v45_only_pk_footwear";
   return new Response(JSON.stringify(payload), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, max-age=0" }
   });
