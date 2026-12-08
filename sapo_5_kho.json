@@ -2,8 +2,8 @@
   "min_stock_rule": 4,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "11:49 08/12",
-  "synced_epoch": 1796705347,
+  "synced_at": "12:51 08/12",
+  "synced_epoch": 1796709098,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -1763,7 +1763,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 2,
-            "wh_auco": 1,
+            "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
