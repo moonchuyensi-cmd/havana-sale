@@ -151,6 +151,14 @@ export async function onRequestGet(context) {
       if (catId !== "PK_GIAY_DEP") return false;
       p.category = "PK_GIAY_DEP";
       p.subType = "Giày dép";
+      if (Array.isArray(p.customImages) && p.customImages.length > 0) {
+        p.images = p.customImages;
+        p.image = p.customImages[0];
+        p.hasCustomMedia = true;
+      } else if ((!p.image || String(p.image).startsWith("data:image/svg")) && Array.isArray(p.sapoImages) && p.sapoImages.length > 0) {
+        p.images = p.sapoImages;
+        p.image = p.sapoImages[0];
+      }
       p.variants = filterVars(p.variants);
       return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
     });

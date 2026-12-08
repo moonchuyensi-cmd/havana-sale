@@ -5098,7 +5098,7 @@
     updateCartBar();
     refreshLiveSapoStock(true);
 
-    /* === v61: HAVANA LUXURY BOUTIQUE + CLEAN PRODUCT PHOTO STAGE (CUSTOM UPLOAD FIRST -> SAPO FALLBACK) === */
+    /* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HIGH-IMPACT CAMPAIGN HERO + SINGLE-PRODUCT FOCUS MODAL + FULL WEB/APP POLISH === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -6342,7 +6342,12 @@
       syncMobileGridClass();
       renderDynamicCategoryBar();
       renderDynamicPriceTierBar();
-      stripSapoImagesFromProducts(PRODUCTS);
+      if (Array.isArray(PRODUCTS)) {
+        const sBk = {};
+        PRODUCTS.forEach((it) => { if (it && it.sku && Array.isArray(it.sapoImages) && it.sapoImages.length) sBk[it.sku] = it.sapoImages; });
+        if (typeof stripSapoImagesFromProducts === "function") stripSapoImagesFromProducts(PRODUCTS);
+        PRODUCTS.forEach((it) => { if (it && it.sku && sBk[it.sku] && (!Array.isArray(it.sapoImages) || !it.sapoImages.length)) it.sapoImages = sBk[it.sku]; });
+      }
       updateAdminMediaStats();
 
       const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
@@ -6411,7 +6416,22 @@
         if (data && Array.isArray(data.products)) {
           if (Array.isArray(data.warehouses) && data.warehouses.length) WAREHOUSE_CONFIG = data.warehouses;
           const cleanLive = v44Sanitize(data.products);
-          stripSapoImagesFromProducts(cleanLive);
+          const sapoBackupBySku = {};
+          cleanLive.forEach((it) => {
+            if (it && it.sku) {
+              const bk = [];
+              if (Array.isArray(it.sapoImages)) it.sapoImages.forEach((u) => { if (u && !bk.includes(u)) bk.push(u); });
+              if (Array.isArray(it.images)) it.images.forEach((u) => { if (u && /^https?:\/\//i.test(String(u)) && !String(u).includes("raw.githubusercontent.com") && !bk.includes(u)) bk.push(u); });
+              if (it.image && /^https?:\/\//i.test(String(it.image)) && !String(it.image).includes("raw.githubusercontent.com") && !bk.includes(it.image)) bk.push(it.image);
+              if (bk.length) sapoBackupBySku[it.sku] = bk;
+            }
+          });
+          if (typeof stripSapoImagesFromProducts === "function") stripSapoImagesFromProducts(cleanLive);
+          cleanLive.forEach((it) => {
+            if (it && it.sku && sapoBackupBySku[it.sku] && (!Array.isArray(it.sapoImages) || !it.sapoImages.length)) {
+              it.sapoImages = sapoBackupBySku[it.sku];
+            }
+          });
           PRODUCTS = mergeAndApplySaleRules(cleanLive, SALE_RULES_MASTER);
           v44Enforce();
           const exp = Boolean(data.sapo_cookie_expired);
@@ -6433,10 +6453,6 @@
     };
 
     window.addEventListener("resize", v44ApplyBranding, { passive: true });
-    v44Enforce();
-    renderCatalog();
-    updateCartBar();
-    setTimeout(v44ApplyBranding, 10);
 
     /* --- V49 ZINE & MINT BASKET MODULE --- */
     const V48_SOCK_BASES = {};
@@ -7205,7 +7221,7 @@
 
     document.getElementById('v48TryOnModal')?.remove();
 
-    // === v61: HAVANA LUXURY EDITORIAL BOUTIQUE + CLEAN PRODUCT PHOTO ROTATION STAGE (UPLOADED IMAGE FIRST -> SAPO IMAGE FALLBACK) ===
+    // === v62: HAVANA LUXURY EDITORIAL BOUTIQUE FINAL — CAMPAIGN HERO SPOTLIGHT + SINGLE-PRODUCT FOCUS MODAL + WEB/APP UX POLISH ===
     const V53_ITEMS_PER_PAGE = 12;
     let v51CurrentPage = 1;
     let v51LastFilterSig = "";
@@ -7234,7 +7250,6 @@
       "XANH": "#38596E", "RÊU": "#4F624E"
     };
 
-    // Extract distinct colors & sizes from Sapo variants (e.g. "Nâu - 35", "Kem - 36" -> colors ["Nâu", "Kem"])
     const v57ParseProductColors = (p) => {
       const vars = (p && Array.isArray(p.variants)) ? p.variants : [];
       const colorMap = new Map();
@@ -7267,20 +7282,24 @@
       const fl = document.createElement("link");
       fl.id = "v55LuxuryHavanaFonts";
       fl.rel = "stylesheet";
-      fl.href = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
+      fl.href = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v61LuxuryRotationStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v62LuxuryFinalStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle", "v61LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v61LuxuryRotationStyle";
+      ps.id = "v62LuxuryFinalStyle";
       ps.textContent = `
-        /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS ====== */
+        /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS & TOUCH UX ====== */
+        html { -webkit-tap-highlight-color: transparent; }
+        button, a, .v54-pkfu-card { touch-action: manipulation; }
+        body.modal-open { overflow: hidden !important; }
+
         body:not(.is-admin) {
           background-color: #CAD6D5 !important;
           background-image:
-            radial-gradient(1100px 580px at 50% -80px, rgba(244, 248, 247, 0.72) 0%, rgba(202, 214, 213, 0) 72%),
+            radial-gradient(1100px 580px at 50% -80px, rgba(244, 248, 247, 0.76) 0%, rgba(202, 214, 213, 0) 72%),
             linear-gradient(180deg, #D3DFDE 0%, #C7D4D3 48%, #CEDAD9 100%) !important;
           background-attachment: fixed !important;
           color: #162625 !important;
@@ -7310,8 +7329,8 @@
         body:not(.is-admin) main::before { display: none !important; }
 
         body:not(.is-admin) main .toolbar {
-          max-width: 480px !important;
-          margin: 0 auto 28px !important;
+          max-width: 500px !important;
+          margin: 0 auto 24px !important;
           padding: 0 !important;
           background: transparent !important;
           border: none !important;
@@ -7324,17 +7343,20 @@
         }
         body:not(.is-admin) #searchInput {
           width: 100% !important;
-          height: 44px !important;
+          height: 46px !important;
           border-radius: 999px !important;
-          background: rgba(250, 250, 248, 0.92) !important;
+          background: rgba(250, 250, 248, 0.95) !important;
           backdrop-filter: blur(16px) !important;
-          border: 1px solid rgba(255, 255, 255, 0.9) !important;
-          padding: 0 20px !important;
+          border: 1.5px solid rgba(20, 46, 44, 0.14) !important;
+          padding: 0 22px !important;
           font-size: 16px !important;
           font-weight: 500 !important;
           color: #162625 !important;
-          box-shadow: 0 12px 30px rgba(18, 36, 34, 0.08) !important;
+          box-shadow: 0 12px 30px rgba(18, 36, 34, 0.09) !important;
           outline: none !important;
+        }
+        body:not(.is-admin) #searchInput:focus {
+          border-color: #142E2C !important;
         }
         body:not(.is-admin) #countResultBadge,
         body:not(.is-admin) #liveSyncBadge {
@@ -7345,7 +7367,7 @@
         .v54-pill-header-wrap {
           max-width: 1180px;
           margin: 0 auto;
-          padding: 18px 28px 0;
+          padding: 16px 28px 0;
           position: sticky;
           top: 0;
           z-index: 85;
@@ -7359,13 +7381,13 @@
           grid-template-columns: 1fr auto 1fr;
           align-items: center;
           gap: 16px;
-          background: rgba(247, 248, 246, 0.84);
+          background: rgba(247, 248, 246, 0.88);
           backdrop-filter: blur(20px) saturate(140%);
           -webkit-backdrop-filter: blur(20px) saturate(140%);
-          border: 1px solid rgba(255, 255, 255, 0.85);
+          border: 1px solid rgba(255, 255, 255, 0.88);
           border-radius: 999px;
           padding: 11px 28px;
-          box-shadow: 0 10px 30px rgba(18, 36, 34, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+          box-shadow: 0 10px 30px rgba(18, 36, 34, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
         }
         .v54-nav-group {
           display: flex;
@@ -7380,7 +7402,7 @@
         .v54-nav-link {
           background: transparent;
           border: none;
-          padding: 4px 0;
+          padding: 5px 0;
           font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif !important;
           font-size: 10.5px;
           font-weight: 600;
@@ -7400,11 +7422,11 @@
         .v54-nav-link.active::after {
           content: "";
           position: absolute;
-          left: 0; right: 0; bottom: -2px;
+          left: 0; right: 0; bottom: -1px;
           height: 1.5px; border-radius: 2px; background: #142E2C;
         }
         .v55-nav-count {
-          font-size: 10px; color: #647D7B; font-weight: 600; font-variant-numeric: tabular-nums;
+          font-size: 10px; color: #647D7B; font-weight: 700; font-variant-numeric: tabular-nums;
         }
         .v54-brand-center {
           display: inline-flex; align-items: center; justify-content: center;
@@ -7416,42 +7438,153 @@
           color: #112624; line-height: 1;
         }
 
-        /* ====== 3. HIGH-FASHION EDITORIAL HEADING ====== */
+        /* ====== 3. HIGH-IMPACT LUXURY CAMPAIGN HERO SPOTLIGHT (LÀM NỔI BẬT THÔNG ĐIỆP CHƯƠNG TRÌNH!) ====== */
         .v54-editorial-intro {
-          max-width: 560px; margin: 38px auto 34px; padding: 0 18px; text-align: center;
+          max-width: 820px;
+          margin: 26px auto 30px;
+          padding: 0 18px;
+          text-align: center;
         }
-        .v55-ed-eyebrow {
-          font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
-          color: #4A6663; margin-bottom: 8px;
+        .v62-hero-card {
+          position: relative;
+          background: linear-gradient(145deg, rgba(252, 251, 248, 0.94) 0%, rgba(244, 247, 246, 0.88) 100%);
+          backdrop-filter: blur(18px) saturate(140%);
+          -webkit-backdrop-filter: blur(18px) saturate(140%);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: 28px;
+          padding: 24px 28px 22px;
+          box-shadow:
+            0 22px 48px -14px rgba(15, 36, 34, 0.14),
+            0 4px 14px rgba(15, 36, 34, 0.05),
+            inset 0 1px 0 #FFFFFF;
+          overflow: hidden;
         }
-        .v54-ed-title {
+        .v62-hero-card::before {
+          content: "";
+          position: absolute;
+          top: -60px; right: -60px;
+          width: 180px; height: 180px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(159, 18, 57, 0.08) 0%, rgba(159, 18, 57, 0) 70%);
+          pointer-events: none;
+        }
+        .v62-hero-card::after {
+          content: "";
+          position: absolute;
+          bottom: -60px; left: -60px;
+          width: 180px; height: 180px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(20, 46, 44, 0.08) 0%, rgba(20, 46, 44, 0) 70%);
+          pointer-events: none;
+        }
+
+        .v62-hero-kicker-row {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          background: #142E2C;
+          color: #FAF9F6;
+          padding: 5px 15px;
+          border-radius: 999px;
+          font-size: 10.5px;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          box-shadow: 0 6px 16px rgba(20, 46, 44, 0.18);
+          cursor: pointer;
+          transition: transform 0.18s ease;
+        }
+        .v62-hero-kicker-row:hover { transform: translateY(-1px); }
+        .v62-kicker-dot {
+          width: 6px; height: 6px; border-radius: 50%;
+          background: #FDE047;
+          box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
+        }
+
+        .v62-hero-main-headline {
           font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
-          font-size: clamp(30px, 3.8vw, 40px); font-weight: 600; color: #102422;
-          margin: 0 0 10px; letter-spacing: 0.01em; line-height: 1.1;
+          font-size: clamp(32px, 4.5vw, 48px);
+          font-weight: 700;
+          color: #102422;
+          margin: 12px 0 6px;
+          line-height: 1.08;
+          letter-spacing: -0.01em;
         }
-        .v54-ed-desc {
-          font-size: 12px; line-height: 1.72; color: #3D5452; font-weight: 500;
-          margin: 0 auto; max-width: 470px; letter-spacing: 0.01em;
+        .v62-hero-main-headline .v62-hl-accent {
+          color: #9F1239;
+          font-style: italic;
+          position: relative;
+          display: inline-block;
         }
+        .v62-hero-tier-line {
+          font-size: 13px;
+          font-weight: 800;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #15423E;
+          margin: 0 0 14px;
+        }
+        .v62-hero-tier-line span {
+          color: #9F1239;
+        }
+
+        /* Prominent Deal Highlight Chips Row */
+        .v62-hero-perks {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin: 0 auto;
+        }
+        .v62-perk-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7.5px 15px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 700;
+          line-height: 1.25;
+          letter-spacing: 0.01em;
+        }
+        .v62-perk-pill.gift {
+          background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
+          color: #9F1239;
+          border: 1px solid #FECDD3;
+          box-shadow: 0 4px 12px rgba(159, 18, 57, 0.08);
+        }
+        .v62-perk-pill.ship {
+          background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+          color: #065F46;
+          border: 1px solid #A7F3D0;
+          box-shadow: 0 4px 12px rgba(6, 95, 70, 0.07);
+        }
+
+        /* Live Dynamic Cart Progress Strip attached neatly inside Hero */
         .v54-ed-live-pill {
           display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-          flex-wrap: wrap; margin-top: 15px; padding: 6px 16px; border-radius: 999px;
-          background: rgba(250, 250, 248, 0.76); backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.85);
-          font-size: 11.2px; font-weight: 600; color: #163330;
+          flex-wrap: wrap; margin-top: 14px; padding: 8px 18px; border-radius: 999px;
+          background: #142E2C;
+          color: #FAF9F6;
+          font-size: 11.8px; font-weight: 600;
+          box-shadow: 0 8px 20px rgba(20, 46, 44, 0.18);
+          cursor: pointer;
         }
-        .v55-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #1B4D48; display: inline-block; }
+        .v55-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; display: inline-block; }
 
         /* ====== 4. 4-COLUMN BORDERLESS CAPSULE PRODUCT CARDS ====== */
         body:not(.is-admin) #productGrid {
           display: grid !important;
           grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-          gap: 34px 26px !important;
+          gap: 32px 24px !important;
           align-items: stretch !important;
         }
         @media (max-width: 1023px) {
           body:not(.is-admin) #productGrid {
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 24px 18px !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 22px 16px !important;
           }
         }
         @media (max-width: 640px) {
@@ -7459,13 +7592,19 @@
           .v54-pill-header { grid-template-columns: 1fr; gap: 8px; border-radius: 22px; padding: 10px 14px; }
           .v54-brand-center { order: -1; }
           .v54-brand-wordmark { font-size: 16px; letter-spacing: 0.22em; }
-          .v54-nav-group, .v54-nav-group.right { justify-content: center; gap: 14px; }
+          .v54-nav-group, .v54-nav-group.right { justify-content: center; gap: 13px; }
           .v54-nav-link { font-size: 9.8px; letter-spacing: 0.1em; }
-          .v54-editorial-intro { margin: 22px auto 20px; }
-          .v54-ed-desc { font-size: 11.3px; }
+          .v54-editorial-intro { margin: 16px auto 18px; padding: 0 12px; }
+          .v62-hero-card { padding: 18px 14px 16px; border-radius: 22px; }
+          .v62-hero-kicker-row { font-size: 9.5px; padding: 4.5px 12px; letter-spacing: 0.1em; }
+          .v62-hero-main-headline { font-size: 28px; margin: 9px 0 4px; }
+          .v62-hero-tier-line { font-size: 11px; letter-spacing: 0.08em; margin-bottom: 11px; }
+          .v62-hero-perks { gap: 7px; }
+          .v62-perk-pill { font-size: 11px; padding: 6px 11px; }
+          .v54-ed-live-pill { font-size: 11px; padding: 7px 13px; border-radius: 16px; }
           body:not(.is-admin) main { padding: 2px 12px 18px !important; }
           body:not(.is-admin) #productGrid {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px 12px !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px 11px !important;
           }
         }
 
@@ -7478,11 +7617,11 @@
           box-shadow: 0 20px 38px -12px rgba(15, 34, 32, 0.18), 0 6px 16px -4px rgba(15, 34, 32, 0.08) !important;
           display: flex !important; flex-direction: column !important;
           overflow: hidden !important; cursor: pointer !important;
-          transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1) !important;
+          transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
         }
         body:not(.is-admin) #productGrid > .v54-pkfu-card::before { display: none !important; content: none !important; }
         body:not(.is-admin) #productGrid > .v54-pkfu-card:hover {
-          transform: translateY(-6px) !important;
+          transform: translateY(-5px) !important;
           box-shadow: 0 28px 50px -12px rgba(15, 34, 32, 0.24), 0 10px 22px -6px rgba(15, 34, 32, 0.11) !important;
         }
         .v54-pkfu-media {
@@ -7496,29 +7635,29 @@
         .v54-pkfu-media img {
           width: 100%; height: 100%; object-fit: cover; display: block;
           filter: contrast(1.02) saturate(0.98);
-          transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .v54-pkfu-card:hover .v54-pkfu-media img { transform: scale(1.04); }
+        .v54-pkfu-card:hover .v54-pkfu-media img { transform: scale(1.035); }
         .v54-in-cart-pill {
-          position: absolute; top: 12px; left: 12px; z-index: 4;
-          background: rgba(17, 38, 36, 0.82); color: #F6F6F2;
-          font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+          position: absolute; top: 11px; left: 11px; z-index: 4;
+          background: rgba(17, 38, 36, 0.86); color: #F6F6F2;
+          font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
           padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(8px); font-variant-numeric: tabular-nums;
         }
         .v54-hover-cta {
           position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) translateY(8px);
-          opacity: 0; z-index: 4; background: rgba(250, 249, 246, 0.94); backdrop-filter: blur(10px);
+          opacity: 0; z-index: 4; background: rgba(250, 249, 246, 0.95); backdrop-filter: blur(10px);
           color: #112624; padding: 6px 14px; border-radius: 999px;
           font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
           white-space: nowrap; box-shadow: 0 8px 20px rgba(15, 34, 32, 0.16);
-          transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none;
+          transition: opacity 0.22s ease, transform 0.22s ease; pointer-events: none;
         }
         .v54-pkfu-card:hover .v54-hover-cta { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         .v54-pkfu-foot {
-          position: relative; background: #FAF9F6; padding: 14px 38px 16px 38px;
+          position: relative; background: #FAF9F6; padding: 13px 38px 15px 38px;
           display: flex; flex-direction: column; align-items: center; justify-content: center;
-          text-align: center; min-height: 66px; border-top: 1px solid rgba(16, 36, 34, 0.04); flex: 1;
+          text-align: center; min-height: 64px; border-top: 1px solid rgba(16, 36, 34, 0.04); flex: 1;
         }
         .v54-pkfu-title {
           font-size: 12.8px; font-weight: 600; color: #152625; line-height: 1.35;
@@ -7528,11 +7667,11 @@
           margin-top: 3px; display: inline-flex; align-items: baseline; justify-content: center;
           gap: 6px; font-variant-numeric: tabular-nums;
         }
-        .v54-pkfu-price { font-size: 11.5px; font-weight: 500; color: #617573; letter-spacing: 0.03em; }
+        .v54-pkfu-price { font-size: 12px; font-weight: 700; color: #1F3A38; letter-spacing: 0.02em; }
         .v54-pkfu-orig { font-size: 10.5px; color: #9AA8A7; text-decoration: line-through; }
         .v54-pkfu-heart {
-          position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
-          width: 30px; height: 30px; border: none; background: transparent; color: #4A5E5C;
+          position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+          width: 34px; height: 34px; border: none; background: transparent; color: #4A5E5C;
           cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
           border-radius: 50%; transition: all 0.18s ease;
         }
@@ -7542,10 +7681,10 @@
 
         @media (max-width: 640px) {
           body:not(.is-admin) #productGrid > .v54-pkfu-card { border-radius: 18px !important; }
-          .v54-pkfu-foot { padding: 11px 30px 13px 12px; min-height: 56px; align-items: flex-start; text-align: left; }
+          .v54-pkfu-foot { padding: 11px 34px 12px 12px; min-height: 56px; align-items: flex-start; text-align: left; }
           .v54-pkfu-title { font-size: 12px; }
-          .v54-pkfu-price { font-size: 11px; }
-          .v54-pkfu-heart { right: 6px; width: 28px; height: 28px; }
+          .v54-pkfu-price { font-size: 11.5px; }
+          .v54-pkfu-heart { right: 4px; width: 32px; height: 32px; }
           .v54-hover-cta { display: none; }
         }
 
@@ -7556,18 +7695,18 @@
         }
         .v53-pg-btn {
           display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-          background: rgba(250, 249, 246, 0.85); color: #162625; backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 999px;
-          height: 36px; padding: 0 16px; font-size: 11.5px; font-weight: 600;
+          background: rgba(250, 249, 246, 0.88); color: #162625; backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 999px;
+          height: 38px; padding: 0 17px; font-size: 11.5px; font-weight: 700;
           letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
           box-shadow: 0 6px 18px rgba(15, 34, 32, 0.07); transition: all 0.2s ease;
         }
         .v53-pg-btn:hover:not(:disabled) { background: #142E2C; color: #F7F7F4; border-color: #142E2C; }
         .v53-pg-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
         .v53-pg-num {
-          min-width: 36px; height: 36px; padding: 0 8px; border-radius: 50%;
-          border: 1px solid rgba(255, 255, 255, 0.85); background: rgba(250, 249, 246, 0.85);
-          color: #364A48; backdrop-filter: blur(12px); font-size: 12px; font-weight: 600;
+          min-width: 38px; height: 38px; padding: 0 8px; border-radius: 50%;
+          border: 1px solid rgba(255, 255, 255, 0.88); background: rgba(250, 249, 246, 0.88);
+          color: #364A48; backdrop-filter: blur(12px); font-size: 12px; font-weight: 700;
           cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
           font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(15, 34, 32, 0.06); transition: all 0.2s ease;
         }
@@ -7586,18 +7725,18 @@
           transform: translateX(-50%) translateY(20px) !important;
         }
         .v55-glass-bag-bar {
-          pointer-events: auto; width: 100%; background: rgba(20, 43, 41, 0.88);
+          pointer-events: auto; width: 100%; background: rgba(20, 43, 41, 0.9);
           backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
-          border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px;
-          padding: 8px 10px 8px 14px; box-shadow: 0 20px 44px rgba(10, 26, 24, 0.32);
+          border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px;
+          padding: 8px 10px 8px 14px; box-shadow: 0 20px 44px rgba(10, 26, 24, 0.34);
           display: flex; align-items: center; justify-content: space-between; gap: 12px;
           cursor: pointer; color: #F7F7F4; transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
-        .v55-glass-bag-bar:hover { transform: translateY(-2px); box-shadow: 0 24px 50px rgba(10, 26, 24, 0.38); }
+        .v55-glass-bag-bar:hover { transform: translateY(-2px); box-shadow: 0 24px 50px rgba(10, 26, 24, 0.4); }
         .v55-gb-thumbs { display: flex; align-items: center; flex-shrink: 0; }
         .v55-gb-thumb {
           width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
-          border: 1.5px solid rgba(255, 255, 255, 0.88); background: #EAEAE5; margin-left: -10px;
+          border: 1.5px solid rgba(255, 255, 255, 0.9); background: #EAEAE5; margin-left: -10px;
           box-shadow: 0 3px 8px rgba(0,0,0,0.22); position: relative;
         }
         .v55-gb-thumb:first-child { margin-left: 0; }
@@ -7614,24 +7753,24 @@
           text-transform: uppercase; cursor: pointer; white-space: nowrap;
         }
 
-        /* ====== 7. STYLISH FOOTWEAR ROTATION MODAL (CLEAN PRODUCT PHOTO STAGE, SINGLE OPEN POP) ====== */
+        /* ====== 7. SINGLE-PRODUCT FOCUS QUICK-SHOP MODAL (NO OTHER PRODUCTS SHOWN!) ====== */
         .v54-qs-backdrop {
           position: fixed; inset: 0; z-index: 2147483200;
-          background: rgba(12, 26, 25, 0.62);
+          background: rgba(12, 26, 25, 0.64);
           backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
           display: none; align-items: center; justify-content: center; padding: 14px;
         }
         .v54-qs-backdrop.open { display: flex !important; }
 
         .v57-rot-dialog {
-          position: relative; width: 100%; max-width: 970px; max-height: 92dvh;
+          position: relative; width: 100%; max-width: 920px; max-height: 92dvh;
           background: #EFEFED;
-          border: 1px solid rgba(255, 255, 255, 0.92);
+          border: 1px solid rgba(255, 255, 255, 0.94);
           border-radius: 28px;
-          box-shadow: 0 34px 80px rgba(8, 20, 19, 0.42);
+          box-shadow: 0 34px 80px rgba(8, 20, 19, 0.44);
           overflow: hidden;
           display: grid;
-          grid-template-columns: 1.24fr 0.86fr;
+          grid-template-columns: 1.15fr 0.92fr;
           animation: none;
         }
         .v57-rot-dialog.v59-open-once {
@@ -7643,7 +7782,7 @@
         }
         .v54-qs-close {
           position: absolute; top: 14px; right: 14px; z-index: 30;
-          width: 34px; height: 34px; border-radius: 50%; border: none;
+          width: 36px; height: 36px; border-radius: 50%; border: none;
           background: rgba(20, 46, 44, 0.08); color: #142E2C;
           font-size: 15px; font-weight: 700; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
@@ -7651,15 +7790,15 @@
         }
         .v54-qs-close:hover { background: rgba(20, 46, 44, 0.18); }
 
-        /* Left Column: Editorial Stage (#EFEFED Canvas, Top-Left Title, Center Product Photo, Lower-Right Color Circles, Bottom Folder Cards) */
+        /* Left Column: Pure Single-Product Stage (#EFEFED Canvas, Clean Top Title, Large Centered Photo, Own-Media Thumbs Only if >1 photo) */
         .v57-rot-stage-col {
           position: relative;
           background: #EFEFED;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: 22px 22px 16px;
-          min-height: 540px;
+          padding: 22px 24px 20px;
+          min-height: 510px;
           overflow: hidden;
           user-select: none;
         }
@@ -7667,23 +7806,23 @@
           display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; z-index: 10;
         }
         .v57-rot-kicker {
-          font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-          color: #111616; line-height: 1.28;
+          font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+          color: #4A6663; line-height: 1.3;
         }
         .v57-rot-big-title {
           font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif !important;
-          font-size: 26px; font-weight: 400; color: #111616; line-height: 1.15;
-          margin-top: 8px; max-width: 195px; letter-spacing: -0.025em;
+          font-size: 24px; font-weight: 600; color: #111616; line-height: 1.18;
+          margin-top: 6px; max-width: 240px; letter-spacing: -0.02em;
         }
         .v61-media-nav-pills {
           display: inline-flex; align-items: center; gap: 4px;
-          background: rgba(255,255,255,0.78); padding: 3px 6px;
+          background: rgba(255,255,255,0.84); padding: 3px 6px;
           border-radius: 999px; border: 1px solid rgba(20,46,44,0.08);
           backdrop-filter: blur(8px);
         }
         .v61-media-nav-btn {
           border: none; background: transparent; color: #142E2C;
-          font-size: 12px; font-weight: 700; width: 24px; height: 24px;
+          font-size: 13px; font-weight: 700; width: 26px; height: 26px;
           border-radius: 50%; cursor: pointer; display: inline-flex;
           align-items: center; justify-content: center; padding: 0;
         }
@@ -7693,24 +7832,24 @@
           padding: 0 4px; font-variant-numeric: tabular-nums;
         }
 
-        /* Center Canvas holding the Product Image (Custom Uploaded Image -> Sapo Fallback) */
+        /* Center Canvas holding ONLY the Selected Product's Photo */
         .v57-center-canvas {
           position: relative;
           flex: 1;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin: 6px 0 12px;
-          min-height: 320px;
+          margin: 10px 0 6px;
+          min-height: 340px;
         }
         .v57-photo-frame {
           position: relative;
-          width: min(100%, 318px);
-          aspect-ratio: 3 / 4;
-          border-radius: 20px;
+          width: min(100%, 346px);
+          aspect-ratio: 3 / 3.85;
+          border-radius: 22px;
           overflow: hidden;
           background: #E4E2DC;
-          box-shadow: 0 20px 44px rgba(15, 34, 32, 0.16);
+          box-shadow: 0 22px 48px rgba(15, 34, 32, 0.16);
         }
         .v57-photo-frame img,
         .v57-photo-frame video {
@@ -7720,16 +7859,16 @@
         }
         .v57-regen-btn {
           position: absolute; bottom: 10px; right: 10px; z-index: 7;
-          background: rgba(250, 249, 246, 0.92); color: #142E2C;
+          background: rgba(250, 249, 246, 0.94); color: #142E2C;
           border: 1px solid rgba(20,46,44,0.15); border-radius: 999px;
-          padding: 5px 11px; font-size: 10px; font-weight: 700; cursor: pointer;
+          padding: 6px 12px; font-size: 10.5px; font-weight: 700; cursor: pointer;
           box-shadow: 0 4px 12px rgba(0,0,0,0.14);
         }
         .v57-regen-btn:hover { background: #142E2C; color: #FAF9F6; }
 
-        /* Lower-Right Vertical Stack of Circular Color Swatches */
+        /* Lower-Right Vertical Stack of Circular Color Swatches (for THIS product's colors only!) */
         .v57-color-dots-rail {
-          position: absolute; right: 14px; bottom: 10px;
+          position: absolute; right: 8px; bottom: 12px;
           z-index: 11; display: flex; flex-direction: column; gap: 10px;
           align-items: center;
         }
@@ -7745,82 +7884,59 @@
           box-shadow: 0 0 0 2.5px #EFEFED, 0 0 0 4.5px #111616;
         }
 
-        /* Bottom Folder-Outline Product Switcher Row */
-        .v57-folder-dock {
-          position: relative; z-index: 10;
-          display: flex; align-items: flex-end; gap: 12px;
-          overflow-x: auto; padding: 14px 4px 2px;
-          scrollbar-width: none; -webkit-overflow-scrolling: touch;
+        /* Own-Product Angle Thumbnails (ONLY shown when THIS product has 2+ photos/videos; NEVER shows other products!) */
+        .v62-own-thumbs-row {
+          display: flex; align-items: center; justify-content: center; gap: 8px;
+          padding-top: 8px; overflow-x: auto; scrollbar-width: none;
         }
-        .v57-folder-dock::-webkit-scrollbar { display: none; }
-        .v57-folder-card {
-          position: relative; flex: 0 0 96px; height: 68px;
-          background: transparent;
-          border: 1.25px solid #9FA5A4;
-          border-radius: 0 11px 11px 11px;
-          padding: 4px; cursor: pointer;
-          display: flex; align-items: center; justify-content: center;
-          transition: none;
+        .v62-own-thumbs-row::-webkit-scrollbar { display: none; }
+        .v62-own-Types-empty { display: none !important; }
+        .v62-own-thumb {
+          width: 48px; height: 54px; border-radius: 10px; overflow: hidden;
+          border: 1.5px solid rgba(20, 46, 44, 0.16); background: #FFFFFF;
+          padding: 0; cursor: pointer; flex-shrink: 0; opacity: 0.72;
         }
-        .v57-folder-card::before {
-          content: ""; position: absolute; top: -8px; left: -1.25px;
-          width: 36px; height: 8px;
-          background: #EFEFED;
-          border-top: 1.25px solid #9FA5A4;
-          border-left: 1.25px solid #9FA5A4;
-          border-right: 1.25px solid #9FA5A4;
-          border-radius: 6px 6px 0 0;
+        .v62-own-thumb.active {
+          border-color: #142E2C; border-width: 2px; opacity: 1;
+          box-shadow: 0 4px 12px rgba(15, 34, 32, 0.15);
         }
-        .v57-folder-card:hover {
-          background: rgba(255, 255, 255, 0.55);
-          transform: translateY(-2px);
-        }
-        .v57-folder-card.active {
-          background: #FFFFFF;
-          border-color: #142E2C;
-          border-width: 1.7px;
-          box-shadow: 0 10px 22px rgba(15, 34, 32, 0.12);
-          transform: translateY(-3px);
-        }
-        .v57-folder-card.active::before {
-          background: #FFFFFF;
-          border-color: #142E2C;
-          border-width: 1.7px 1.7px 0 1.7px;
-          left: -1.7px;
-        }
-        .v57-folder-card img {
-          width: 100%; height: 108%; margin-top: -6%;
-          object-fit: cover; border-radius: 7px; display: block;
-          box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-        }
-        .v57-folder-sku {
-          position: absolute; bottom: 3px; right: 5px;
-          background: rgba(20, 46, 44, 0.82); color: #FAF9F6;
-          font-size: 8.5px; font-weight: 700; padding: 1px 4.5px; border-radius: 4px;
-        }
+        .v62-own-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
         /* Right Column: Purchase Info, Color & Size Selection, Add to Bag */
         .v54-qs-info-col {
-          padding: 26px 24px 22px; background: #FAF9F6; overflow-y: auto;
-          display: flex; flex-direction: column; gap: 14px;
+          padding: 26px 26px 24px; background: #FAF9F6; overflow-y: auto;
+          display: flex; flex-direction: column; gap: 15px;
           border-left: 1px solid rgba(20, 46, 44, 0.07);
         }
-        .v54-qs-sku-row { display: flex; align-items: center; gap: 8px; padding-right: 34px; flex-wrap: wrap; }
+        .v54-qs-sku-row { display: flex; align-items: center; gap: 7px; padding-right: 36px; flex-wrap: wrap; }
         .v54-qs-sku-tag {
           background: #EAEFED; color: #142E2C; font-size: 10.5px; font-weight: 700;
           letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
         }
         .v54-qs-promo-tag {
-          background: #F3ECEE; color: #881337; font-size: 10.5px; font-weight: 700;
-          padding: 4px 10px; border-radius: 999px;
+          background: #FFE4E6; color: #9F1239; font-size: 10.5px; font-weight: 800;
+          padding: 4px 10px; border-radius: 999px; border: 1px solid #FECDD3;
         }
         .v54-qs-name {
           font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
-          font-size: 24px; font-weight: 600; color: #102422; line-height: 1.2; margin: 0;
+          font-size: 25px; font-weight: 700; color: #102422; line-height: 1.18; margin: 0;
         }
         .v54-qs-price-box { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
-        .v54-qs-price-sale { font-size: 19px; font-weight: 700; color: #142E2C; }
+        .v54-qs-price-sale { font-size: 20px; font-weight: 800; color: #142E2C; }
         .v54-qs-price-orig { font-size: 13px; color: #94A3B8; text-decoration: line-through; }
+
+        .v62-qs-deal-callout {
+          background: linear-gradient(135deg, #F2F7F6 0%, #FAF6F0 100%);
+          border: 1px solid rgba(20, 46, 44, 0.11);
+          border-radius: 13px;
+          padding: 9px 12px;
+          font-size: 11.3px;
+          line-height: 1.45;
+          color: #1F3A38;
+          font-weight: 600;
+        }
+        .v62-qs-deal-callout strong { color: #9F1239; font-weight: 800; }
+
         .v54-qs-sec-lbl {
           font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
           color: #4F6664; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
@@ -7828,38 +7944,38 @@
         .v54-qs-sizes { display: flex; flex-wrap: wrap; gap: 7px; }
         .v54-qs-sz-btn {
           border: 1px solid #D0DBD9; background: #FFFFFF; color: #263A38;
-          border-radius: 10px; padding: 8px 13px; font-size: 12px; font-weight: 600;
-          cursor: pointer; transition: none;
+          border-radius: 10px; padding: 8.5px 13px; font-size: 12px; font-weight: 600;
+          cursor: pointer; transition: none; min-height: 36px;
         }
         .v54-qs-sz-btn:hover { border-color: #142E2C; }
-        .v54-qs-sz-btn.active { background: #142E2C; color: #FAF9F6; border-color: #142E2C; }
+        .v54-qs-sz-btn.active { background: #142E2C; color: #FAF9F6; border-color: #142E2C; font-weight: 700; }
         .v54-qs-qty-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
         .v54-qs-stepper {
           display: inline-flex; align-items: center; border: 1px solid #D0DBD9;
           border-radius: 999px; background: #FFFFFF; overflow: hidden;
         }
         .v54-qs-stepper button {
-          width: 34px; height: 34px; border: none; background: transparent;
-          color: #142E2C; font-size: 15px; font-weight: 600; cursor: pointer;
+          width: 36px; height: 36px; border: none; background: transparent;
+          color: #142E2C; font-size: 16px; font-weight: 600; cursor: pointer;
         }
         .v54-qs-stepper span {
-          min-width: 30px; text-align: center; font-size: 13px; font-weight: 700;
+          min-width: 32px; text-align: center; font-size: 13px; font-weight: 700;
           color: #142E2C; font-variant-numeric: tabular-nums;
         }
-        .v54-qs-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 8px; }
+        .v54-qs-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 6px; }
         .v54-qs-add-btn {
-          width: 100%; padding: 13px 18px; border: none; border-radius: 999px;
-          background: #142E2C; color: #FAF9F6; font-size: 12px; font-weight: 700;
+          width: 100%; padding: 14px 18px; border: none; border-radius: 999px;
+          background: #142E2C; color: #FAF9F6; font-size: 12px; font-weight: 800;
           letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-          box-shadow: 0 10px 24px rgba(16, 36, 34, 0.22); transition: all 0.18s ease;
+          box-shadow: 0 10px 24px rgba(16, 36, 34, 0.22); transition: background 0.18s ease, transform 0.18s ease;
         }
         .v54-qs-add-btn:hover { background: #1E423F; transform: translateY(-1px); }
         .v54-qs-sub-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .v54-qs-sub-btns.single { grid-template-columns: 1fr; }
         .v54-qs-sec-btn {
-          padding: 9px 12px; border-radius: 999px; border: 1px solid #D0DBD9;
+          padding: 9.5px 12px; border-radius: 999px; border: 1px solid #D0DBD9;
           background: #FFFFFF; color: #142E2C; font-size: 11px; font-weight: 600;
-          cursor: pointer; text-align: center; transition: all 0.16s ease;
+          cursor: pointer; text-align: center; transition: background 0.16s ease;
         }
         .v54-qs-sec-btn:hover { border-color: #142E2C; background: #F2F5F4; }
 
@@ -7868,6 +7984,7 @@
           .v57-rot-dialog {
             grid-template-columns: 1fr; max-height: 92dvh;
             border-radius: 24px 24px 0 0; border-bottom: none; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
           }
           .v57-rot-dialog.v59-open-once {
             animation: v59SheetOpenOnce 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -7876,17 +7993,39 @@
             0% { opacity: 0; transform: translateY(24px); }
             100% { opacity: 1; transform: translateY(0); }
           }
-          .v57-rot-stage-col { min-height: 420px; padding: 14px 14px 12px; }
-          .v57-rot-big-title { font-size: 19px; max-width: 165px; }
-          .v57-photo-frame { width: min(74vw, 250px); }
-          .v57-color-dots-rail { right: 8px; bottom: 8px; gap: 8px; }
-          .v57-color-dot { width: 25px; height: 25px; }
-          .v57-folder-card { flex: 0 0 78px; height: 56px; }
-          .v54-qs-info-col { padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)); overflow-y: visible; }
-          .v54-qs-name { font-size: 21px; }
+          .v57-rot-stage-col { min-height: 360px; padding: 16px 16px 12px; }
+          .v57-rot-big-title { font-size: 19px; max-width: 195px; }
+          .v57-center-canvas { min-height: 270px; margin: 6px 0 4px; }
+          .v57-photo-frame { width: min(74vw, 265px); }
+          .v57-color-dots-rail { right: 6px; bottom: 8px; gap: 8px; }
+          .v57-color-dot { width: 26px; height: 26px; }
+          .v54-qs-info-col { padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)); overflow-y: visible; gap: 13px; }
+          .v54-qs-name { font-size: 22px; }
         }
       `;
       document.head.appendChild(ps);
+    }
+
+    // Keyboard UX: Close QuickShop or Campaign Poster cleanly on Escape key, and navigate own photos with Left/Right arrows!
+    if (!window._v62KeyHandlerBound) {
+      window._v62KeyHandlerBound = true;
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          if (v54QuickShopState.open) {
+            window.v54CloseQuickShop();
+          } else if (document.getElementById("v44PosterModal")?.classList.contains("open")) {
+            window.closePkCampaignPoster();
+          }
+        } else if (v54QuickShopState.open && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+          const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+          if (p) {
+            const m = v54GetAllMediaForProduct(p);
+            if (m.length > 1) {
+              window.v54SetQsMedia((v54QuickShopState.origMediaIdx || 0) + (ev.key === "ArrowRight" ? 1 : -1));
+            }
+          }
+        }
+      });
     }
 
     // Sleek Apple-Glass Floating Bag Pill
@@ -7919,11 +8058,11 @@
         : `Giỏ đồ: ${st.totalQty} đôi • ${v44FmtVnd(st.payable)}`;
       let subTxt = "";
       if (st.mod3 === 2) {
-        subTxt = en ? "Add 1 more pair for 1 Free 0đ gift pair" : "Chọn thêm 1 đôi nữa để được tặng 0đ 1 đôi";
+        subTxt = en ? "🔥 Add 1 more pair for 1 Free 0đ gift pair!" : "🔥 Chọn thêm 1 đôi nữa để được tặng 0đ 1 đôi!";
       } else if (st.freeCount > 0) {
         subTxt = en
-          ? `Gifted ${st.freeCount} pair(s) (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Freeship" : ""}`
-          : `Đã tặng ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Đã Freeship" : ""}`;
+          ? `🎁 Gifted ${st.freeCount} pair(s) (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Freeship" : ""}`
+          : `🎁 Đã tặng ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Đã Freeship" : ""}`;
       } else {
         subTxt = en ? `Add ${3 - st.mod3} more pair(s) for Buy 2 Get 1` : `Thêm ${3 - st.mod3} đôi để nhận Mua 2 Tặng 1`;
       }
@@ -7981,10 +8120,10 @@
       return `${raw} · ${code}`;
     };
 
-    // Ordered Product Media:
+    // Ordered Product Media for THIS single product:
     // 1. Hình ảnh sản phẩm bạn up lên (customImgs) luôn đứng ĐẦU TIÊN (index 0)!
     // 2. Nếu không có hình ảnh sản phẩm up lên -> Hình ảnh Sapo (sapoImgs) đứng ĐẦU TIÊN (index 0)!
-    // 3. Nếu có video sản phẩm -> xếp phía sau ảnh đầu tiên để người xem chuyển qua xem thêm.
+    // 3. Nếu có video sản phẩm -> xếp phía sau ảnh đầu tiên.
     const v54GetAllMediaForProduct = (p) => {
       const list = [];
       const { customImgs, sapoImgs } = v61GetProductImageBuckets(p);
@@ -8014,7 +8153,7 @@
       if (v54SearchOpen && inp) setTimeout(() => inp.focus(), 40);
     };
 
-    // Render Top Frosted Pill Header + Editorial Intro
+    // Render Top Frosted Pill Header + High-Impact Campaign Hero Spotlight
     const v54RenderPkfuChrome = () => {
       if (document.body.classList.contains("is-admin")) return;
       const mainEl = document.querySelector("main");
@@ -8084,28 +8223,58 @@
       if (st.totalQty > 0) {
         let gTxt = "";
         if (st.mod3 === 1) {
-          gTxt = en ? `Select 2 more pairs to receive 1 complimentary 0đ pair` : `Chọn thêm 2 đôi để nhận đặc quyền tặng 0đ 1 đôi`;
+          gTxt = en ? `Select 2 more pairs to unlock +1 Free 0đ pair` : `Chọn thêm 2 đôi để được tặng miễn phí 0đ 1 đôi`;
         } else if (st.mod3 === 2) {
-          gTxt = en ? `1 pair away — your lowest-priced pair becomes 0đ complimentary` : `Chọn thêm 1 đôi nữa — đôi giá thấp nhất sẽ được tặng 0đ`;
+          gTxt = en ? `🔥 1 pair away — your lowest-priced pair becomes 0đ FREE!` : `🔥 Chọn thêm 1 đôi nữa — đôi giá thấp nhất sẽ được TẶNG 0Đ!`;
         } else {
-          gTxt = en ? `${st.freeCount} complimentary pair(s) applied (-${v44FmtVnd(st.giftDiscount)})` : `Đã áp dụng tặng ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})`;
+          gTxt = en ? `🎉 Gifted ${st.freeCount} pair(s) 0đ (-${v44FmtVnd(st.giftDiscount)})` : `🎉 Đã tặng miễn phí ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})`;
         }
         const sTxt = st.isFreeship
-          ? (en ? "Freeship unlocked" : "Đã miễn phí vận chuyển")
-          : (en ? `+${v44FmtVnd(st.shipNeed)} for Freeship` : `+${v44FmtVnd(st.shipNeed)} để Freeship`);
-        livePill = `<div class="v54-ed-live-pill"><span class="v55-live-dot"></span><span>${gTxt}</span><span style="opacity:0.4;">|</span><span>${sTxt}</span></div>`;
+          ? (en ? "🚚 Freeship unlocked" : "🚚 Đã miễn phí vận chuyển")
+          : (en ? `🚚 +${v44FmtVnd(st.shipNeed)} for Freeship` : `🚚 Thêm ${v44FmtVnd(st.shipNeed)} để Freeship`);
+        livePill = `<div><div class="v54-ed-live-pill" onclick="v48OpenOrderSlip(event)" title="Bấm để xem Giỏ đồ"><span class="v55-live-dot"></span><span>${gTxt}</span><span style="opacity:0.35;">|</span><span>${sTxt}</span></div></div>`;
       }
 
-      introEl.innerHTML = `
-        <div class="v55-ed-eyebrow">FOOTWEAR WEEK · 10.12 — 13.12</div>
-        <h1 class="v54-ed-title">${v48ActiveZineTab === "FAV" ? (en ? "Saved Pieces" : "Danh Mục Yêu Thích") : (en ? "Footwear Collection" : "Giày &amp; Dép Nữ")}</h1>
-        <p class="v54-ed-desc">
-          ${en
-            ? "Complimentary 0đ gift on the lowest-priced pair for every 3 pairs selected (Buy 2 Get 1 · 4 Get 2 · 6 Get 3), with nationwide free shipping from 299.000đ."
-            : "Đặc quyền Mua 2 Tặng 1 · 4 Tặng 2 · 6 Tặng 3 (tặng miễn phí 0đ sản phẩm có giá thấp nhất trong đơn) &amp; Miễn phí vận chuyển cho đơn từ 299.000đ."}
-        </p>
-        ${livePill}
-      `;
+      if (v48ActiveZineTab === "FAV") {
+        introEl.innerHTML = `
+          <div class="v62-hero-card">
+            <div class="v62-hero-kicker-row" onclick="v48SetZineTab('ALL')">
+              <span class="v62-kicker-dot"></span>
+              <span>${en ? "HAVANA FOOTWEAR WEEK · 10.12 – 13.12" : "TUẦN LỄ GIÀY DÉP HAVANA · 10.12 – 13.12"}</span>
+            </div>
+            <h1 class="v62-hero-main-headline">${en ? "Saved Wishlist" : "Danh Mục Yêu Thích"}</h1>
+            <div class="v62-hero-perks" style="margin-top:10px;">
+              <span class="v62-perk-pill gift">🎁 ${en ? "Buy 2 Get 1 · 4 Get 2 · 6 Get 3 (0đ lowest pair)" : "Mua 2 Tặng 1 · 4 Tặng 2 · 6 Tặng 3 (Tặng 0đ đôi thấp nhất)"}</span>
+              <span class="v62-perk-pill ship">🚚 ${en ? "Freeship from 299K" : "Freeship đơn từ 299K"}</span>
+            </div>
+            ${livePill}
+          </div>
+        `;
+      } else {
+        introEl.innerHTML = `
+          <div class="v62-hero-card">
+            <div class="v62-hero-kicker-row" onclick="openPkCampaignPoster()" title="Xem Thiệp Ưu Đãi">
+              <span class="v62-kicker-dot"></span>
+              <span>${en ? "FOOTWEAR WEEK · 10.12 — 13.12 · ALL STORES & ONLINE" : "TUẦN LỄ GIÀY DÉP NỮ · 10.12 — 13.12 · TOÀN HỆ THỐNG"}</span>
+            </div>
+            <h1 class="v62-hero-main-headline">
+              ${en
+                ? `Footwear Party — <span class="v62-hl-accent">Buy 2 Get 1 Free</span>`
+                : `Giày &amp; Dép Nữ — <span class="v62-hl-accent">Mua 2 Tặng 1</span>`}
+            </h1>
+            <div class="v62-hero-tier-line">
+              ${en
+                ? `BUY 2 GET 1 &nbsp;•&nbsp; <span>BUY 4 GET 2</span> &nbsp;•&nbsp; BUY 6 GET 3`
+                : `MUA 2 TẶNG 1 &nbsp;•&nbsp; <span>MUA 4 TẶNG 2</span> &nbsp;•&nbsp; MUA 6 TẶNG 3`}
+            </div>
+            <div class="v62-hero-perks">
+              <span class="v62-perk-pill gift">🎁 ${en ? "Free 0đ gift on lowest-priced pair" : "Tặng miễn phí 0đ đôi giá thấp nhất"}</span>
+              <span class="v62-perk-pill ship">🚚 ${en ? "Free Shipping on orders 299.000đ+" : "Freeship toàn quốc đơn từ 299.000đ"}</span>
+            </div>
+            ${livePill}
+          </div>
+        `;
+      }
     };
 
     window.v48ToggleFav = function(sku, ev) {
@@ -8126,11 +8295,11 @@
         });
       }
       if (v54QuickShopState.open && v54QuickShopState.sku === k) {
-        v54RenderQuickShopModal();
+        v54RenderQuickShopModal(false);
       }
     };
 
-    // ====== ROTATION & QUICK-SHOP CONTROLLERS (PURE PRODUCT PHOTO STAGE) ======
+    // ====== SINGLE-PRODUCT QUICK-SHOP CONTROLLERS (NO OTHER PRODUCTS IN MODAL!) ======
     const v57SyncProductSelectionState = (p, preferredColor) => {
       const colors = v57ParseProductColors(p);
       const curDefSz = selectedVariantBySku[p.sku] || (p.variants[0] ? p.variants[0].size : "Freesize");
@@ -8143,7 +8312,6 @@
       return { color: chosenColorObj ? chosenColorObj.name : "Mặc định", size: finalSz };
     };
 
-    // Optional helper: if user uploaded multiple custom images with color keywords in filename (e.g. PK1185_kem.jpg, PK1185_nau.jpg), find matching index
     const v61FindColorMatchedMediaIdx = (p, colorName) => {
       if (!colorName || colorName === "Mặc định") return -1;
       const media = v54GetAllMediaForProduct(p);
@@ -8183,24 +8351,7 @@
       v48SyncModalOverlayState();
     };
 
-    // Switch Shoe SKU directly from Bottom Folder Dock (0 modal bounce!)
-    window.v57RotateToFolderSku = function(sku) {
-      const p = (PRODUCTS || []).find((x) => x.sku === sku);
-      if (!p) return;
-      const sel = v57SyncProductSelectionState(p, "");
-      v54QuickShopState.sku = p.sku;
-      v54QuickShopState.color = sel.color;
-      v54QuickShopState.size = sel.size;
-      v54QuickShopState.qty = 1;
-      v54QuickShopState.viewMode = "PHOTO";
-      v54QuickShopState.origMediaIdx = 0;
-      v54RenderQuickShopModal(false);
-      setTimeout(() => {
-        document.querySelector(`.v57-folder-card.active`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-      }, 20);
-    };
-
-    // Switch Color Swatch Circle on Lower-Right Rail
+    // Switch Color Swatch Circle for THIS product only
     window.v57SelectColorDot = function(colorName) {
       const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
       if (!p) return;
@@ -8241,7 +8392,9 @@
         if (matchedIdx >= 0) v54QuickShopState.origMediaIdx = matchedIdx;
       }
       const mx = Math.max(1, getMaxStockForSkuSize(p.sku, sz));
-      if (v54QuickShopState.qty > mx) v54QuickShopState.qty = mx;
+      const inCart = (cart || []).find((c) => c.sku === p.sku && c.size === sz);
+      const availToAdd = Math.max(1, mx - (inCart ? Number(inCart.qty || 0) : 0));
+      if (v54QuickShopState.qty > availToAdd) v54QuickShopState.qty = availToAdd;
       v54RenderQuickShopModal(false);
     };
 
@@ -8267,7 +8420,8 @@
     window.v54ConfirmAddToCart = function() {
       const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
       if (!p || !Array.isArray(p.variants) || !p.variants.length) return;
-      const sz = v54QuickShopState.size || p.variants[0].size;
+      const validVar = p.variants.find((v) => v.size === v54QuickShopState.size) || p.variants[0];
+      const sz = validVar.size;
       const mx = getMaxStockForSkuSize(p.sku, sz);
       if (mx < 1) return;
 
@@ -8321,14 +8475,24 @@
         return;
       }
       const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
-      if (!p) { window.v54CloseQuickShop(); return; }
+      if (!p || !Array.isArray(p.variants) || !p.variants.length) {
+        window.v54CloseQuickShop();
+        return;
+      }
+
+      // Ensure currently selected size still exists after any background 45s stock sync
+      if (!p.variants.some((v) => v.size === v54QuickShopState.size)) {
+        const synced = v57SyncProductSelectionState(p, v54QuickShopState.color);
+        v54QuickShopState.color = synced.color;
+        v54QuickShopState.size = synced.size;
+      }
 
       const en = currentLang === "EN";
       const code = String(p.sku || "").toUpperCase();
       const isFav = v48FavSkus.has(code);
       const colors = v57ParseProductColors(p);
       const curColor = v54QuickShopState.color || (colors[0] ? colors[0].name : "Mặc định");
-      const sz = v54QuickShopState.size || (p.variants[0] && p.variants[0].size) || "Freesize";
+      const sz = v54QuickShopState.size || p.variants[0].size || "Freesize";
       const vpPair = v44GetVarPricePair(p, sz);
       const saleP = vpPair ? vpPair[1] : getProductSalePrice(p);
       const origP = vpPair ? Math.max(vpPair[0], vpPair[1]) : Math.max(Number(p.origPrice || 0), saleP);
@@ -8337,11 +8501,11 @@
       const mIdx = Math.min(media.length - 1, Math.max(0, v54QuickShopState.origMediaIdx || 0));
       const curM = media[mIdx];
 
-      // Persistent Dialog Shell -> ZERO re-animation or jump on size/color/qty clicks!
-      let dlg = md.querySelector("#v59RotDialogBox");
+      // Persistent Single-Product Dialog Shell (Zero other products!)
+      let dlg = md.querySelector("#v62SingleProductDialog");
       if (!dlg) {
         md.innerHTML = `
-          <div class="v57-rot-dialog" id="v59RotDialogBox" role="dialog" aria-modal="true">
+          <div class="v57-rot-dialog" id="v62SingleProductDialog" role="dialog" aria-modal="true">
             <button type="button" class="v54-qs-close" onclick="v54CloseQuickShop()" aria-label="Đóng">✕</button>
             <div class="v57-rot-stage-col">
               <div class="v57-rot-top-bar" id="v59StageTopBar"></div>
@@ -8352,14 +8516,14 @@
                     <div id="v59FrameOverlays"></div>
                   </div>
                 </div>
-                <div class="v57-color-dots-rail" id="v59ColorDotsRail" title="Chọn màu giày"></div>
+                <div class="v57-color-dots-rail" id="v59ColorDotsRail" title="Chọn màu sản phẩm"></div>
               </div>
-              <div class="v57-folder-dock" id="v59FolderDock" aria-label="Đổi nhanh mẫu giày khác"></div>
+              <div class="v62-own-thumbs-row" id="v62OwnMediaThumbs"></div>
             </div>
             <div class="v54-qs-info-col" id="v59InfoCol"></div>
           </div>
         `;
-        dlg = md.querySelector("#v59RotDialogBox");
+        dlg = md.querySelector("#v62SingleProductDialog");
       }
 
       if (isInitialOpen) {
@@ -8374,7 +8538,7 @@
         dlg.classList.remove("v59-open-once");
       }
 
-      // 1. Update Top Bar inside Left Stage (Clean editorial title + optional multi-photo switcher pill)
+      // 1. Update Top Bar inside Left Stage (Focused exclusively on THIS product)
       const shortTitle = v54FormatCardTitle(p).split("·")[0].trim();
       const topBarEl = dlg.querySelector("#v59StageTopBar");
       if (topBarEl) {
@@ -8387,8 +8551,8 @@
           : "";
         topBarEl.innerHTML = `
           <div>
-            <div class="v57-rot-kicker">STYLISH FOOTWEAR<br>ROTATION</div>
-            <div class="v57-rot-big-title">${v54EscHtml(shortTitle)}<br><span style="font-size:14px;color:#526967;">${v54EscHtml(code)}</span></div>
+            <div class="v57-rot-kicker">${en ? "HAVANA FOOTWEAR" : "HAVANA COLLECTION"}</div>
+            <div class="v57-rot-big-title">${v54EscHtml(shortTitle)}<br><span style="font-size:13.5px;font-weight:500;color:#526967;">${v54EscHtml(code)}</span></div>
           </div>
           ${rightControlsHtml}
         `;
@@ -8434,38 +8598,34 @@
       }
       if (overlaysEl) overlaysEl.innerHTML = overlaysHtml;
 
-      // 3. Update Color Dots Rail
+      // 3. Update Color Dots Rail (Only shown if product has named color variants; never shows other products)
       const dotsRail = dlg.querySelector("#v59ColorDotsRail");
       if (dotsRail) {
-        dotsRail.innerHTML = colors.map((c) => {
-          const escC = String(c.name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-          const isAct = c.name === curColor;
-          return `<button type="button" class="v57-color-dot ${isAct ? "active" : ""}" style="background:${c.hex};" onclick="v57SelectColorDot('${escC}')" title="${v54EscHtml(c.name)}"></button>`;
-        }).join("");
+        const showDots = !(colors.length === 1 && colors[0].name === "Mặc định");
+        dotsRail.style.display = showDots ? "flex" : "none";
+        dotsRail.innerHTML = showDots
+          ? colors.map((c) => {
+              const escC = String(c.name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const isAct = c.name === curColor;
+              return `<button type="button" class="v57-color-dot ${isAct ? "active" : ""}" style="background:${c.hex};" onclick="v57SelectColorDot('${escC}')" title="${v54EscHtml(c.name)}"></button>`;
+            }).join("")
+          : "";
       }
 
-      // 4. Update Bottom Folder Dock (preserving horizontal scroll!)
-      const folderDock = dlg.querySelector("#v59FolderDock");
-      if (folderDock) {
-        const prevLeft = folderDock.scrollLeft;
-        const sourceList = (Array.isArray(filteredProductsCache) && filteredProductsCache.length)
-          ? filteredProductsCache
-          : (PRODUCTS || []).filter((x) => v44IsPkItem(x) && getProductTotal(x) >= MIN_STOCK_V44);
-        const curIdx = Math.max(0, sourceList.findIndex((x) => x.sku === p.sku));
-        const sliceStart = Math.max(0, Math.min(curIdx - 2, sourceList.length - 8));
-        const dockItems = sourceList.slice(sliceStart, sliceStart + 10);
-
-        folderDock.innerHTML = dockItems.map((item) => {
-          const iCode = String(item.sku || "").toUpperCase();
-          const isAct = item.sku === p.sku;
-          return `
-            <div class="v57-folder-card ${isAct ? "active" : ""}" onclick="v57RotateToFolderSku('${v54EscHtml(item.sku)}')" title="${v54EscHtml(item.name || iCode)}">
-              <img src="${v54EscHtml(v48GetPrimaryImg(item))}" referrerpolicy="no-referrer" alt="${v54EscHtml(iCode)}">
-              <span class="v57-folder-sku">${v54EscHtml(iCode)}</span>
-            </div>
-          `;
-        }).join("");
-        folderDock.scrollLeft = prevLeft;
+      // 4. Update Own-Product Angle Thumbnails (ONLY if THIS single product has 2+ photos/videos; hidden completely if 1 photo!)
+      const ownThumbsEl = dlg.querySelector("#v62OwnMediaThumbs");
+      if (ownThumbsEl) {
+        if (media.length > 1) {
+          ownThumbsEl.classList.remove("v62-own-Types-empty");
+          ownThumbsEl.innerHTML = media.map((mItem, idx) => `
+            <button type="button" class="v62-own-thumb ${idx === mIdx && v54QuickShopState.viewMode !== "SIZE" ? "active" : ""}" onclick="v54SetQsMedia(${idx})" aria-label="Góc ảnh ${idx + 1}">
+              <img src="${v54EscHtml(mItem.thumb || mItem.url)}" referrerpolicy="no-referrer" alt="${v54EscHtml(code)}">
+            </button>
+          `).join("");
+        } else {
+          ownThumbsEl.classList.add("v62-own-Types-empty");
+          ownThumbsEl.innerHTML = "";
+        }
       }
 
       // 5. Update Right Purchase Info Column (clean, preserving scroll!)
@@ -8483,7 +8643,7 @@
         infoCol.innerHTML = `
           <div class="v54-qs-sku-row">
             <span class="v54-qs-sku-tag">${v54EscHtml(code)}</span>
-            <span class="v54-qs-promo-tag">${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
+            <span class="v54-qs-promo-tag">🎁 ${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
             ${curColor !== "Mặc định" ? `<span class="v54-qs-sku-tag" style="background:#F2F5F4;">Màu: ${v54EscHtml(curColor)}</span>` : ""}
           </div>
 
@@ -8492,6 +8652,12 @@
           <div class="v54-qs-price-box">
             <span class="v54-qs-price-sale">${v44FmtVnd(saleP)}</span>
             ${origP > saleP ? `<span class="v54-qs-price-orig">${v44FmtVnd(origP)}</span>` : ""}
+          </div>
+
+          <div class="v62-qs-deal-callout">
+            ${en
+              ? `✨ <strong>Buy 2 Get 1 · 4 Get 2 · 6 Get 3</strong> (0đ lowest-priced pair) &amp; <strong>Freeship from 299K</strong>.`
+              : `✨ Ưu đãi <strong>Mua 2 Tặng 1 · 4 Tặng 2 · 6 Tặng 3</strong> (tặng 0đ đôi thấp nhất) &amp; <strong>Freeship đơn từ 299K</strong>.`}
           </div>
 
           <div>
@@ -8505,9 +8671,9 @@
           <div class="v54-qs-qty-row">
             <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4F6664;">${en ? "Quantity" : "Số lượng"}</span>
             <div class="v54-qs-stepper">
-              <button type="button" onclick="v54StepQsQty(-1)">−</button>
+              <button type="button" onclick="v54StepQsQty(-1)" aria-label="Giảm số lượng">−</button>
               <span>${v54QuickShopState.qty}</span>
-              <button type="button" onclick="v54StepQsQty(1)">+</button>
+              <button type="button" onclick="v54StepQsQty(1)" aria-label="Tăng số lượng">+</button>
             </div>
           </div>
 
@@ -8717,7 +8883,12 @@
       syncMobileGridClass();
       renderDynamicCategoryBar();
       renderDynamicPriceTierBar();
-      stripSapoImagesFromProducts(PRODUCTS);
+      if (Array.isArray(PRODUCTS)) {
+        const sBk = {};
+        PRODUCTS.forEach((it) => { if (it && it.sku && Array.isArray(it.sapoImages) && it.sapoImages.length) sBk[it.sku] = it.sapoImages; });
+        if (typeof stripSapoImagesFromProducts === "function") stripSapoImagesFromProducts(PRODUCTS);
+        PRODUCTS.forEach((it) => { if (it && it.sku && sBk[it.sku] && (!Array.isArray(it.sapoImages) || !it.sapoImages.length)) it.sapoImages = sBk[it.sku]; });
+      }
       updateAdminMediaStats();
       v48RenderZineHeaderAndNav();
       v54RenderPkfuChrome();
@@ -8763,6 +8934,9 @@
 
       v53RenderPageGrid(false);
       v48RenderVisualBasketDock();
+      if (v54QuickShopState && v54QuickShopState.open) {
+        v54RenderQuickShopModal(false);
+      }
     };
 
     // Hook updateCartBar to trigger Fly-Into-Basket Animation & re-render Visual Basket Dock
