@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v52 - DONG BO NGAM 5 KHO TONG > 3 (>= 4) + HIEU UNG LAT TO GIAY 3D SIEU MUOT 60FPS)
+# AUTO_SYNC_SAPO.PY (v53 - CHUYEN TRANG BINH THUONG GON MUOT + TOI GIAN PHAN THONG TIN DAU TRANG)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -197,7 +197,7 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPER-SHEET CURL TURN + SILENT 5-WH STOCK > 3 (>= 4) === */
+V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGINATION + COMPACT ESSENTIAL PROMO HEADER + SILENT 5-WH STOCK > 3 === */
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
@@ -281,58 +281,46 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
         }
 
         .v44-promo-banner {
-          margin: 12px 0 12px; padding: 14px 16px; border-radius: 20px;
-          background: linear-gradient(135deg, #E6F7F6 0%, #F5F5E8 58%, #E2F5F4 100%);
+          margin: 4px 0 10px; padding: 9px 14px; border-radius: 14px;
+          background: linear-gradient(135deg, #EEF9F8 0%, #FAF9F2 100%);
           border: 1.5px solid #8AD2D1;
-          box-shadow: 0 10px 26px rgba(21, 94, 89, 0.08);
-          display: flex; flex-direction: column; gap: 10px;
+          box-shadow: 0 4px 14px rgba(21, 94, 89, 0.05);
+          display: flex; flex-direction: column; gap: 7px;
         }
         .v44-promo-top {
-          display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+          display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap;
         }
         .v44-promo-pills {
-          display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+          display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
         }
         .v44-badge-main {
           background: linear-gradient(135deg, #2B8A85 0%, #155E59 100%);
-          color: #F5F5E8; font-weight: 900; font-size: 12.5px; padding: 5px 12px;
-          border-radius: 999px; letter-spacing: 0.02em; box-shadow: 0 4px 10px rgba(21,94,89,0.22);
+          color: #F5F5E8; font-weight: 800; font-size: 12px; padding: 4px 11px;
+          border-radius: 999px; white-space: nowrap;
         }
         .v44-badge-sub {
-          background: #FFFFFF; color: #155E59; border: 1.5px solid #8AD2D1;
-          font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 999px;
+          background: #FFFFFF; color: #155E59; border: 1px solid #8AD2D1;
+          font-weight: 700; font-size: 11.8px; padding: 3.5px 10px; border-radius: 999px; white-space: nowrap;
         }
         .v44-badge-ship {
           background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;
-          font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 999px;
+          font-weight: 800; font-size: 11.8px; padding: 3.5px 10px; border-radius: 999px; white-space: nowrap;
         }
-        .v44-poster-trigger-btn {
-          background: #FFFFFF; color: #155E59; border: 1.5px solid #3B9B96;
-          border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800;
-          cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-          transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(21,94,89,0.08);
+        .v44-progress-slim {
+          display: flex; flex-direction: column; gap: 5px;
+          padding-top: 6px; border-top: 1px dashed rgba(138, 210, 209, 0.75);
         }
-        .v44-poster-trigger-btn:hover { background: #8AD2D1; color: #0D3B38; transform: translateY(-1px); }
-
-        .v44-progress-wrap {
-          background: rgba(255,255,255,0.88); border-radius: 14px; padding: 10px 13px;
-          border: 1px solid rgba(138, 210, 209, 0.7);
-          display: flex; flex-direction: column; gap: 7px;
-        }
-        .v44-prog-row {
+        .v44-prog-slim-row {
           display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-          font-size: 13px; font-weight: 700; color: #155E59;
+          font-size: 12px; font-weight: 700; color: #155E59;
         }
         .v44-prog-bar-bg {
-          width: 100%; height: 8px; border-radius: 999px; background: #E2E8F0; overflow: hidden;
+          width: 100%; height: 5px; border-radius: 999px; background: #E2E8F0; overflow: hidden;
         }
         .v44-prog-bar-fill {
           height: 100%; border-radius: 999px;
           background: linear-gradient(90deg, #8AD2D1 0%, #2B8A85 60%, #155E59 100%);
-          transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .v44-ship-hint {
-          font-size: 12px; font-weight: 700; color: #0F766E; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+          transition: width 0.3s ease;
         }
 
         #catFilters { display: none !important; }
@@ -920,6 +908,7 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       const toolbarEl = document.querySelector("main .toolbar");
       if (!toolbarEl) return;
       document.getElementById("v43PromoBanner")?.remove();
+      document.getElementById("v48ZineHero")?.remove();
       let banner = document.getElementById("v44PromoBanner");
       if (!banner) {
         banner = document.createElement("div");
@@ -929,53 +918,52 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       }
       const st = v44CalcCombo(typeof cart !== "undefined" ? cart : []);
       const en = currentLang === "EN";
-      let msgHtml = "";
-      let pctFill = 0;
-      if (st.totalQty === 0) {
-        msgHtml = en
-          ? `🎁 Buy 2 Get 1 Free (Choose 3 pairs — <strong>the lowest-priced pair in the order is FREE 0đ</strong>)!`
-          : `🎁 <strong>Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3</strong>: Chọn đủ cụm 3 đôi, <strong>sản phẩm tặng 0đ là đôi có giá thấp nhất trong đơn</strong>!`;
-        pctFill = 8;
-      } else if (st.mod3 === 1) {
-        const targetTier = (st.freeCount + 1) * 2 + " Tặng " + (st.freeCount + 1);
-        msgHtml = en
-          ? `🛍️ Selected <strong>${st.totalQty}</strong> pair(s) • Add <strong>2 more</strong> to get <strong>1 FREE pair (lowest price in order)</strong>!`
-          : `🛍️ Đã chọn <strong>${st.totalQty} đôi</strong> ${st.freeCount > 0 ? `(Đã miễn phí ${st.freeCount} đôi giá thấp nhất -${v44FmtVnd(st.giftDiscount)})` : ""} • Chọn thêm <strong>2 đôi</strong> để nhận ưu đãi <strong>Mua ${targetTier}</strong>!`;
-        pctFill = 38;
-      } else if (st.mod3 === 2) {
-        msgHtml = en
-          ? `🔥 Almost there! Add <strong>1 MORE pair</strong> — the lowest-priced pair in your order becomes <strong>0đ FREE</strong>!`
-          : `🔥 Sắp đủ mốc! Chọn thêm <strong>1 ĐÔI NỮA</strong> — <strong>sản phẩm có giá thấp nhất trong đơn sẽ được TẶNG MIỄN PHÍ 0đ</strong>!`;
-        pctFill = 78;
-      } else {
-        const nextBuy = (st.freeCount + 1) * 2;
-        const nextFree = st.freeCount + 1;
-        msgHtml = en
-          ? `🎉 Unlocked <strong>${st.freeCount} FREE gift pair(s)</strong> (lowest-priced in order: <strong>-${v44FmtVnd(st.giftDiscount)}</strong>)! Add 3 more for Buy ${nextBuy} Get ${nextFree}.`
-          : `🎉 Đã áp dụng <strong>TẶNG ${st.freeCount} ĐÔI QUÀ TẶNG 0đ</strong> (sản phẩm thấp nhất trong đơn: <strong>-${v44FmtVnd(st.giftDiscount)}</strong>)! Chọn thêm để lên mốc Mua ${nextBuy} Tặng ${nextFree}.`;
-        pctFill = 100;
-      }
 
-      const shipHtml = st.totalQty === 0
-        ? (en ? `🚚 Free Shipping nationwide on orders from 299.000đ` : `🚚 <strong>FREESHIP</strong> cho mọi đơn hàng thanh toán từ <strong>299.000đ</strong>`)
-        : (st.isFreeship
-            ? (en ? `✅ Unlocked <strong>FREE SHIPPING</strong> (Order ≥ 299K)!` : `✅ Đơn hàng đã đủ điều kiện <strong>FREESHIP</strong> (từ 299K)!`)
-            : (en ? `🚚 Add <strong>${v44FmtVnd(st.shipNeed)}</strong> more for <strong>FREE SHIPPING</strong>` : `🚚 Mua thêm <strong>${v44FmtVnd(st.shipNeed)}</strong> nữa để được <strong>FREESHIP</strong> (đơn từ 299K)`));
+      let liveStatusHtml = "";
+      if (st.totalQty > 0) {
+        let giftMsg = "";
+        let pctFill = 0;
+        if (st.mod3 === 1) {
+          giftMsg = en
+            ? `🛍️ Add <strong>2 more</strong> for +1 Free pair ${st.freeCount > 0 ? `(Gifted ${st.freeCount})` : ""}`
+            : `🛍️ Chọn thêm <strong>2 đôi</strong> để tặng thêm 1 đôi 0đ ${st.freeCount > 0 ? `(Đã tặng ${st.freeCount} đôi)` : ""}`;
+          pctFill = 38;
+        } else if (st.mod3 === 2) {
+          giftMsg = en
+            ? `🔥 Add <strong>1 more pair</strong> to get <strong>1 pair 0đ FREE</strong>!`
+            : `🔥 Chọn thêm <strong>1 đôi nữa</strong> để được <strong>tặng 0đ 1 đôi</strong>!`;
+          pctFill = 76;
+        } else {
+          giftMsg = en
+            ? `🎉 Gifted <strong>${st.freeCount} pair(s) 0đ</strong> (-${v44FmtVnd(st.giftDiscount)})`
+            : `🎉 Đã tặng <strong>${st.freeCount} đôi 0đ</strong> (-${v44FmtVnd(st.giftDiscount)})`;
+          pctFill = 100;
+        }
+        const shipShort = st.isFreeship
+          ? (en ? `✅ Free Shipping` : `✅ Đã Freeship`)
+          : (en ? `🚚 +${v44FmtVnd(st.shipNeed)} for Freeship` : `🚚 Thêm ${v44FmtVnd(st.shipNeed)} để Freeship`);
+
+        liveStatusHtml = `
+          <div class="v44-progress-slim">
+            <div class="v44-prog-slim-row">
+              <span>${giftMsg}</span>
+              <span style="color:#0F766E;">${shipShort}</span>
+            </div>
+            <div class="v44-prog-bar-bg"><div class="v44-prog-bar-fill" style="width:${pctFill}%"></div></div>
+          </div>
+        `;
+      }
 
       banner.innerHTML = `
         <div class="v44-promo-top">
           <div class="v44-promo-pills">
-            <span class="v44-badge-main">🎁 MUA 2 TẶNG 1 • 4 TẶNG 2 • 6 TẶNG 3</span>
-            <span class="v44-badge-sub">📅 10.12 – 13.12 • Toàn hệ thống</span>
-            <span class="v44-badge-ship">🚚 Freeship từ 299K</span>
+            <span class="v44-badge-main">${en ? "🎁 BUY 2 GET 1 • 4 GET 2 • 6 GET 3" : "🎁 MUA 2 TẶNG 1 • 4 TẶNG 2 • 6 TẶNG 3"}</span>
+            <span class="v44-badge-sub">${en ? "✨ Free 0đ lowest-priced pair" : "✨ Tặng 0đ đôi thấp nhất"}</span>
+            <span class="v44-badge-ship">${en ? "🚚 Freeship 299K+" : "🚚 Freeship từ 299K"}</span>
+            <span class="v44-badge-sub">${en ? "📅 10–13/12 • All Stores" : "📅 10–13/12 • Toàn hệ thống"}</span>
           </div>
-          <button type="button" class="v44-poster-trigger-btn" onclick="openPkCampaignPoster()">🎀 Xem Thiệp Ưu Đãi</button>
         </div>
-        <div class="v44-progress-wrap">
-          <div class="v44-prog-row"><span>${msgHtml}</span></div>
-          <div class="v44-prog-bar-bg"><div class="v44-prog-bar-fill" style="width:${pctFill}%"></div></div>
-          <div class="v44-ship-hint"><span>${shipHtml}</span><span>Tạm tính sau ưu đãi: <strong>${v44FmtVnd(st.payable)}</strong></span></div>
-        </div>
+        ${liveStatusHtml}
       `;
     };
 
@@ -1593,11 +1581,7 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
           overflow-x: clip !important;
         }
 
-        /* Editorial Zine Header ("Dotting on You" + "Kindaa busy right now..." vibe) */
-        .v48-zine-hero {
-          max-width: 1180px; margin: 12px auto 10px; padding: 8px 14px 2px;
-          text-align: center; position: relative;
-        }
+        .v48-zine-hero { display: none !important; }
         .v48-zine-kicker {
           display: inline-flex; align-items: center; gap: 6px;
           font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
@@ -2146,29 +2130,11 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       setTimeout(v48SyncModalOverlayState, 15);
     };
 
-    // Render Editorial Zine Hero + Zine Navigation Tabs
+    // Render Compact Zine Navigation Tabs (Removed redundant Zine Hero title block)
     const v48RenderZineHeaderAndNav = () => {
       const mainEl = document.querySelector("main");
       if (!mainEl) return;
-
-      let heroEl = document.getElementById("v48ZineHero");
-      if (!heroEl) {
-        heroEl = document.createElement("div");
-        heroEl.id = "v48ZineHero";
-        heroEl.className = "v48-zine-hero";
-        mainEl.parentNode.insertBefore(heroEl, mainEl);
-      }
-      heroEl.innerHTML = `
-        <div class="v48-zine-kicker">✦ HAVANA LOOKBOOK ZINE • 10.12 – 13.12 ✦</div>
-        <h1 class="v48-zine-headline">Dotting on <em>Havana</em></h1>
-        <div class="v48-zine-sub">
-          <span>👠 Chuyên trang Giày Dép Nữ</span>
-          <span>•</span>
-          <span>🎁 <strong>Mua 2 Tặng 1</strong> (Tặng 0đ sản phẩm thấp nhất trong đơn)</span>
-          <span>•</span>
-          <span>🚚 <strong>Freeship</strong> đơn từ 299K</span>
-        </div>
-      `;
+      document.getElementById("v48ZineHero")?.remove();
 
       const toolbarEl = mainEl.querySelector(".toolbar");
       if (!toolbarEl) return;
@@ -2483,288 +2449,66 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       md.classList.add("open");
     };
 
-    // === v52: SILENT 5-WH STOCK (> 3) + BUTTERY-SMOOTH 60FPS REALISTIC PAPER-SHEET CURL TURN ===
-    const V51_ITEMS_PER_PAGE = 6;
+    // === v53: SILENT 5-WH STOCK (> 3) + STANDARD CLEAN E-COMMERCE PAGINATION ===
+    const V53_ITEMS_PER_PAGE = 12; // 4 hàng x 3 cột trên PC, 6 hàng x 2 cột trên Điện thoại
     let v51CurrentPage = 1;
     let v51LastFilterSig = "";
-    let v52CleanupTimer = null;
 
-    if (!document.getElementById("v52PaperSheetStyle")) {
-      document.getElementById("v51BookFlipStyle")?.remove();
-      const bs = document.createElement("style");
-      bs.id = "v52PaperSheetStyle";
-      bs.textContent = `
-        /* 3D Paper-Sheet Stage: Hardware-Accelerated 60FPS GPU Compositing (Zero Repaint Lag, Zero Pixel Shift) */
-        .v52-paper-stage {
-          position: relative;
-          width: 100%;
-          perspective: 2400px;
-          perspective-origin: 18% 42%;
-        }
-        #productGrid {
-          position: relative;
-          z-index: 1;
-          backface-visibility: hidden;
-          transform: translateZ(0);
-        }
-
-        /* Static Base Sheet used during Backward Peel so old page stays visible underneath until new sheet lands flat */
-        .v52-static-under-sheet {
-          position: absolute;
-          top: 0; left: 0; width: 100%;
-          z-index: 15;
-          pointer-events: none !important;
-          background: rgba(255, 255, 255, 0.96);
-          border-radius: 20px;
-        }
-
-        /* Cast Shadow sweeping across the underneath page as the upper paper sheet lifts or lands */
-        .v52-under-shadow {
-          position: absolute;
-          inset: -4px -6px;
-          z-index: 22;
-          pointer-events: none !important;
-          border-radius: 22px;
-          background: linear-gradient(90deg,
-            rgba(13, 48, 45, 0.22) 0%,
-            rgba(13, 48, 45, 0.09) 36%,
-            rgba(13, 48, 45, 0.0) 80%);
-          opacity: 0;
-          will-change: opacity, transform;
-        }
-        .v52-under-shadow.anim-next {
-          animation: v52UnderShadowNext 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-        .v52-under-shadow.anim-prev {
-          animation: v52UnderShadowPrev 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-        @keyframes v52UnderShadowNext {
-          0%   { opacity: 0.92; transform: translateX(0%) scaleX(1); }
-          65%  { opacity: 0.42; transform: translateX(-16%) scaleX(0.62); }
-          100% { opacity: 0; transform: translateX(-32%) scaleX(0.25); }
-        }
-        @keyframes v52UnderShadowPrev {
-          0%   { opacity: 0.12; transform: translateX(-28%) scaleX(0.35); }
-          50%  { opacity: 0.82; transform: translateX(-6%) scaleX(0.88); }
-          100% { opacity: 0; transform: translateX(0%) scaleX(1); }
-        }
-
-        /* Physical Paper Sheet Overlay anchored at the Left Book Spine (0px offset match with #productGrid!) */
-        .v52-turning-leaf {
-          position: absolute;
-          top: 0; left: 0; width: 100%;
-          margin: 0; padding: 0; border: none;
-          z-index: 30;
-          pointer-events: none !important;
-          background: linear-gradient(90deg, #F5F1E8 0%, #FDFCFA 7%, #FFFFFF 93%, #F4EFE5 100%);
-          border-radius: 20px;
-          box-shadow: 16px 0 34px rgba(15, 45, 43, 0.16), -2px 0 6px rgba(15, 45, 43, 0.08);
-          transform-origin: 0% 48%;
-          backface-visibility: hidden;
-          will-change: transform, opacity;
-          overflow: hidden;
-        }
-        /* Rolling Specular Paper Curl Highlight & Spine Crease */
-        .v52-leaf-sheen {
-          position: absolute;
-          inset: 0;
-          z-index: 40;
-          pointer-events: none !important;
-          background: linear-gradient(100deg,
-            rgba(15, 45, 43, 0.13) 0%,
-            rgba(255, 255, 255, 0.0) 15%,
-            rgba(255, 255, 255, 0.62) 48%,
-            rgba(21, 94, 89, 0.09) 78%,
-            rgba(15, 45, 43, 0.20) 100%);
-          opacity: 0;
-          will-change: opacity, transform;
-        }
-
-        /* Forward Page Peel (Trang sau): Current sheet lifts smoothly from right edge & curls over left spine */
-        .v52-turning-leaf.turn-next {
-          animation: v52PaperPeelForward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-        .v52-turning-leaf.turn-next .v52-leaf-sheen {
-          animation: v52SheenSweepForward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-
-        /* Backward Page Peel (Trang trước): Previous sheet swings back from left spine & settles softly onto the page */
-        .v52-turning-leaf.turn-prev {
-          animation: v52PaperPeelBackward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-        .v52-turning-leaf.turn-prev .v52-leaf-sheen {
-          animation: v52SheenSweepBackward 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-        }
-
-        @keyframes v52PaperPeelForward {
-          0% {
-            opacity: 1;
-            transform: rotateY(0deg) skewY(0deg);
-          }
-          26% {
-            opacity: 1;
-            transform: rotateY(-26deg) skewY(1.25deg);
-          }
-          68% {
-            opacity: 0.94;
-            transform: rotateY(-80deg) skewY(1.95deg);
-          }
-          100% {
-            opacity: 0;
-            transform: rotateY(-112deg) skewY(1.1deg);
-          }
-        }
-        @keyframes v52SheenSweepForward {
-          0%   { opacity: 0.0; transform: translateX(38%); }
-          32%  { opacity: 0.85; transform: translateX(4%); }
-          78%  { opacity: 0.92; transform: translateX(-28%); }
-          100% { opacity: 0.0; transform: translateX(-52%); }
-        }
-
-        @keyframes v52PaperPeelBackward {
-          0% {
-            opacity: 0.15;
-            transform: rotateY(-106deg) skewY(1.8deg);
-          }
-          28% {
-            opacity: 0.98;
-            transform: rotateY(-62deg) skewY(1.5deg);
-          }
-          72% {
-            opacity: 1;
-            transform: rotateY(-12deg) skewY(0.45deg);
-          }
-          100% {
-            opacity: 1;
-            transform: rotateY(0deg) skewY(0deg);
-          }
-        }
-        @keyframes v52SheenSweepBackward {
-          0%   { opacity: 0.92; transform: translateX(-38%); }
-          55%  { opacity: 0.68; transform: translateX(6%); }
-          100% { opacity: 0.0; transform: translateX(42%); }
-        }
-
-        /* Editorial Zine / Scrapbook Book Paginator Bar (Top & Bottom) */
-        .v51-book-pager {
-          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    if (!document.getElementById("v53StandardPagerStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle"].forEach((id) => document.getElementById(id)?.remove());
+      const ps = document.createElement("style");
+      ps.id = "v53StandardPagerStyle";
+      ps.textContent = `
+        /* Standard Clean Pagination Bar */
+        .v53-std-pager {
+          display: flex; align-items: center; justify-content: center; gap: 6px;
           flex-wrap: wrap;
-          margin: 10px 0 14px; padding: 10px 14px;
-          background: linear-gradient(135deg, #FFFDF9 0%, #F4FBF9 100%);
-          border: 1.5px dashed #8AD2D1; border-radius: 18px;
-          box-shadow: 0 6px 18px rgba(21, 94, 89, 0.06);
+          margin: 10px 0 12px; padding: 8px 12px;
           user-select: none;
         }
-        .v51-book-pager.bottom-pager {
-          margin: 18px 0 6px;
-          border-style: solid;
-          background: #FFFFFF;
+        .v53-std-pager.bottom-pager {
+          margin: 18px 0 6px; padding-top: 14px;
+          border-top: 1px dashed rgba(138, 210, 209, 0.75);
         }
-        .v51-bp-btn {
-          display: inline-flex; align-items: center; gap: 6px;
+        .v53-pg-btn {
+          display: inline-flex; align-items: center; justify-content: center; gap: 4px;
           background: #FFFFFF; color: #134E4A;
-          border: 1.5px solid #8AD2D1; border-radius: 999px;
-          padding: 8px 15px; font-size: 13px; font-weight: 800;
+          border: 1.5px solid #CBD5E1; border-radius: 10px;
+          height: 36px; padding: 0 13px; font-size: 13px; font-weight: 700;
           cursor: pointer; white-space: nowrap;
-          box-shadow: 0 3px 10px rgba(21, 94, 89, 0.08);
-          transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
-        .v51-bp-btn:hover:not(:disabled) {
-          background: #155E59; color: #F5F5E8; border-color: #155E59;
-          transform: translateY(-1px);
+        .v53-pg-btn:hover:not(:disabled) {
+          border-color: #3B9B96; background: #EEF9F8; color: #155E59;
         }
-        .v51-bp-btn:active:not(:disabled) {
-          transform: scale(0.96);
+        .v53-pg-btn:disabled {
+          opacity: 0.4; cursor: not-allowed;
         }
-        .v51-bp-btn:disabled {
-          opacity: 0.38; cursor: not-allowed; box-shadow: none;
-        }
-        .v51-bp-center {
-          display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
-        }
-        .v51-bp-label {
-          font-family: 'Playfair Display', 'Be Vietnam Pro', serif !important;
-          font-style: italic; font-size: 14px; font-weight: 700; color: #134E4A;
-          padding: 0 6px; white-space: nowrap;
-        }
-        .v51-bp-num {
-          min-width: 34px; height: 34px; padding: 0 8px;
-          border-radius: 50%; border: 1.5px solid #CBD5E1;
+        .v53-pg-num {
+          min-width: 36px; height: 36px; padding: 0 8px;
+          border-radius: 10px; border: 1.5px solid #CBD5E1;
           background: #FFFFFF; color: #334155;
-          font-size: 12.5px; font-weight: 800; cursor: pointer;
+          font-size: 13px; font-weight: 800; cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center;
           font-variant-numeric: tabular-nums;
-          transition: all 0.18s ease;
+          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
-        .v51-bp-num:hover { border-color: #3B9B96; color: #155E59; background: #EEF9F8; }
-        .v51-bp-num.active {
-          background: linear-gradient(135deg, #3B9B96 0%, #155E59 100%);
-          color: #F5F5E8; border-color: #155E59;
-          box-shadow: 0 4px 10px rgba(21, 94, 89, 0.24);
-          transform: scale(1.06);
+        .v53-pg-num:hover { border-color: #3B9B96; color: #155E59; background: #EEF9F8; }
+        .v53-pg-num.active {
+          background: #155E59; color: #FFFFFF; border-color: #155E59;
+          box-shadow: 0 3px 8px rgba(21, 94, 89, 0.2);
         }
-        .v51-bp-dots {
-          color: #94A3B8; font-weight: 800; font-size: 12px; padding: 0 2px;
+        .v53-pg-dots {
+          color: #94A3B8; font-weight: 700; font-size: 13px; padding: 0 4px;
         }
         @media (max-width: 768px) {
-          .v52-paper-stage { perspective: 1600px; }
-          .v51-book-pager { padding: 8px 10px; gap: 7px; border-radius: 15px; }
-          .v51-bp-btn { padding: 7px 12px; font-size: 12px; }
-          .v51-bp-label { font-size: 12.5px; }
-          .v51-bp-num { min-width: 30px; height: 30px; font-size: 11.5px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet { display: none !important; }
+          .v53-std-pager { gap: 5px; padding: 6px 4px; margin: 6px 0 10px; }
+          .v53-pg-btn { height: 33px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+          .v53-pg-num { min-width: 33px; height: 33px; font-size: 12px; border-radius: 8px; }
         }
       `;
-      document.head.appendChild(bs);
+      document.head.appendChild(ps);
     }
-
-    const v52EnsurePaperStage = () => {
-      const grid = document.getElementById("productGrid");
-      if (!grid || !grid.parentNode) return null;
-      let stage = document.getElementById("v52PaperTurnStage");
-      if (!stage) {
-        stage = document.createElement("div");
-        stage.id = "v52PaperTurnStage";
-        stage.className = "v52-paper-stage";
-        grid.parentNode.insertBefore(stage, grid);
-        stage.appendChild(grid);
-      }
-      return stage;
-    };
-
-    const v52CloneGridVisualOnly = (gridEl) => {
-      const cl = gridEl.cloneNode(true);
-      cl.removeAttribute("id");
-      cl.style.margin = "0";
-      cl.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
-      return cl;
-    };
-
-    // Preload adjacent pages' primary images in idle background so turning a page has ZERO blank image flash!
-    const v52PreloadAdjacentSpreadImages = (curPage) => {
-      if (!Array.isArray(filteredProductsCache) || !filteredProductsCache.length) return;
-      const runPreload = () => {
-        const ranges = [
-          [curPage * V51_ITEMS_PER_PAGE, (curPage + 1) * V51_ITEMS_PER_PAGE],
-          [Math.max(0, (curPage - 2) * V51_ITEMS_PER_PAGE), Math.max(0, (curPage - 1) * V51_ITEMS_PER_PAGE)]
-        ];
-        ranges.forEach(([s, e]) => {
-          filteredProductsCache.slice(s, e).forEach((p) => {
-            const u = v48GetPrimaryImg(p);
-            if (u && !u.startsWith("data:")) {
-              const im = new Image();
-              im.decoding = "async";
-              im.referrerPolicy = "no-referrer";
-              im.src = u;
-            }
-          });
-        });
-      };
-      if (typeof requestIdleCallback === "function") requestIdleCallback(runPreload, { timeout: 600 });
-      else setTimeout(runPreload, 160);
-    };
 
     // Strip ALL stock numbers & warehouse breakdown boxes from any card HTML string
     const v51StripStockFromCardHtml = (rawHtml) => {
@@ -2832,7 +2576,7 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       }, 0);
     }, true);
 
-    const v51BuildPagerHtml = (curPage, totalPages) => {
+    const v53BuildStandardPagerHtml = (curPage, totalPages) => {
       if (totalPages <= 1) return "";
       const pages = [];
       for (let i = 1; i <= totalPages; i++) {
@@ -2843,33 +2587,29 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
         }
       }
       const numsHtml = pages.map((x) => x === "..."
-        ? `<span class="v51-bp-dots">•••</span>`
-        : `<button type="button" class="v51-bp-num ${x === curPage ? "active" : ""}" onclick="v51GoToPage(${x})">${x}</button>`
+        ? `<span class="v53-pg-dots">…</span>`
+        : `<button type="button" class="v53-pg-num ${x === curPage ? "active" : ""}" onclick="v51GoToPage(${x})">${x}</button>`
       ).join("");
 
       return `
-        <button type="button" class="v51-bp-btn" ${curPage <= 1 ? "disabled" : ""} onclick="v51GoToPage(${curPage - 1}, 'prev')">
-          ← Lật trang trước
+        <button type="button" class="v53-pg-btn" ${curPage <= 1 ? "disabled" : ""} onclick="v51GoToPage(${curPage - 1})">
+          ← Trước
         </button>
-        <div class="v51-bp-center">
-          <span class="v51-bp-label">📖 Trang ${curPage}/${totalPages}</span>
-          ${numsHtml}
-        </div>
-        <button type="button" class="v51-bp-btn" ${curPage >= totalPages ? "disabled" : ""} onclick="v51GoToPage(${curPage + 1}, 'next')">
-          Lật trang sau →
+        ${numsHtml}
+        <button type="button" class="v53-pg-btn" ${curPage >= totalPages ? "disabled" : ""} onclick="v51GoToPage(${curPage + 1})">
+          Sau →
         </button>
       `;
     };
 
-    const v52PopulateGridForCurrentPage = () => {
-      const stage = v52EnsurePaperStage();
+    const v53RenderPageGrid = (scrollToTop = false) => {
       const grid = document.getElementById("productGrid");
       const sentinel = document.getElementById("scrollSentinel");
       if (sentinel) { sentinel.style.display = "none"; sentinel.textContent = ""; }
-      if (!grid || !stage) return;
+      if (!grid) return;
 
       const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
-      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
+      const totalPages = Math.max(1, Math.ceil(totalItems / V53_ITEMS_PER_PAGE));
       if (v51CurrentPage > totalPages) v51CurrentPage = totalPages;
       if (v51CurrentPage < 1) v51CurrentPage = 1;
 
@@ -2885,15 +2625,15 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
       if (!topPager) {
         topPager = document.createElement("div");
         topPager.id = "v51BookPagerTop";
-        topPager.className = "v51-book-pager top-pager";
-        stage.parentNode.insertBefore(topPager, stage);
+        grid.parentNode.insertBefore(topPager, grid);
       }
       if (!botPager) {
         botPager = document.createElement("div");
         botPager.id = "v51BookPagerBottom";
-        botPager.className = "v51-book-pager bottom-pager";
-        stage.parentNode.insertBefore(botPager, stage.nextSibling);
+        grid.parentNode.insertBefore(botPager, grid.nextSibling);
       }
+      topPager.className = "v53-std-pager top-pager";
+      botPager.className = "v53-std-pager bottom-pager";
 
       if (!totalItems) {
         topPager.style.display = "none";
@@ -2901,9 +2641,9 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
         return;
       }
 
-      const startIdx = (v51CurrentPage - 1) * V51_ITEMS_PER_PAGE;
+      const startIdx = (v51CurrentPage - 1) * V53_ITEMS_PER_PAGE;
       const fullCacheBackup = filteredProductsCache;
-      const pageSlice = fullCacheBackup.slice(startIdx, startIdx + V51_ITEMS_PER_PAGE);
+      const pageSlice = fullCacheBackup.slice(startIdx, startIdx + V53_ITEMS_PER_PAGE);
 
       grid.innerHTML = "";
       try {
@@ -2925,116 +2665,31 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
         });
       });
 
-      const pagerInner = v51BuildPagerHtml(v51CurrentPage, totalPages);
+      const pagerInner = v53BuildStandardPagerHtml(v51CurrentPage, totalPages);
       topPager.style.display = totalPages > 1 ? "flex" : "none";
       botPager.style.display = totalPages > 1 ? "flex" : "none";
       topPager.innerHTML = pagerInner;
       botPager.innerHTML = pagerInner;
 
-      v52PreloadAdjacentSpreadImages(v51CurrentPage);
+      if (scrollToTop) {
+        const anchor = document.querySelector("main .toolbar") || topPager || grid;
+        const y = anchor.getBoundingClientRect().top + window.scrollY - 70;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
     };
 
-    // Dual-Layer Real Paper-Sheet Page-Turn Transition (True Physical Forward & Backward Book Mechanics)
-    window.v51GoToPage = function(targetPage, dirHint) {
+    window.v51GoToPage = function(targetPage) {
       const totalItems = Array.isArray(filteredProductsCache) ? filteredProductsCache.length : 0;
-      const totalPages = Math.max(1, Math.ceil(totalItems / V51_ITEMS_PER_PAGE));
+      const totalPages = Math.max(1, Math.ceil(totalItems / V53_ITEMS_PER_PAGE));
       const nextP = Math.min(totalPages, Math.max(1, Number(targetPage) || 1));
       if (nextP === v51CurrentPage) return;
-
-      const dir = dirHint || (nextP > v51CurrentPage ? "next" : "prev");
-      const stage = v52EnsurePaperStage();
-      const grid = document.getElementById("productGrid");
-
-      if (!stage || !grid || !grid.children.length) {
-        v51CurrentPage = nextP;
-        v52PopulateGridForCurrentPage();
-        return;
-      }
-
-      // Clean any mid-flight overlays if user clicks rapidly
-      if (v52CleanupTimer) { clearTimeout(v52CleanupTimer); v52CleanupTimer = null; }
-      stage.querySelectorAll(".v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet").forEach((n) => n.remove());
-
-      // If user clicked from the bottom pager, snap viewport cleanly to top of spread BEFORE peeling the paper sheet
-      const topPager = document.getElementById("v51BookPagerTop") || stage;
-      const topRect = topPager.getBoundingClientRect();
-      if (topRect.top < -90) {
-        window.scrollTo({ top: Math.max(0, topRect.top + window.scrollY - 68), behavior: "auto" });
-      }
-
-      const prevHeight = stage.offsetHeight;
-      if (prevHeight > 120) stage.style.minHeight = prevHeight + "px";
-
-      // Snapshot the outgoing spread BEFORE updating #productGrid
-      const outgoingClone = v52CloneGridVisualOnly(grid);
-
-      // Render the incoming target page into live #productGrid
       v51CurrentPage = nextP;
-      v52PopulateGridForCurrentPage();
-
-      const shadowEl = document.createElement("div");
-      shadowEl.className = `v52-under-shadow ${dir === "prev" ? "anim-prev" : "anim-next"}`;
-
-      const leafEl = document.createElement("div");
-      leafEl.className = `v52-turning-leaf ${dir === "prev" ? "turn-prev" : "turn-next"}`;
-      const sheenEl = document.createElement("div");
-      sheenEl.className = "v52-leaf-sheen";
-
-      if (dir === "next") {
-        // Forward Turn: Outgoing sheet peels up from right edge & curls over left spine, revealing live #productGrid underneath!
-        leafEl.appendChild(outgoingClone);
-        leafEl.appendChild(sheenEl);
-        stage.appendChild(shadowEl);
-        stage.appendChild(leafEl);
-      } else {
-        // Backward Turn: Outgoing sheet stays flat underneath while Incoming sheet swings back from left spine & settles seamlessly onto live #productGrid!
-        const underSheet = document.createElement("div");
-        underSheet.className = "v52-static-under-sheet";
-        underSheet.appendChild(outgoingClone);
-
-        const incomingClone = v52CloneGridVisualOnly(grid);
-        leafEl.appendChild(incomingClone);
-        leafEl.appendChild(sheenEl);
-
-        stage.appendChild(underSheet);
-        stage.appendChild(shadowEl);
-        stage.appendChild(leafEl);
-      }
-
-      v52CleanupTimer = setTimeout(() => {
-        stage.querySelectorAll(".v52-turning-leaf, .v52-under-shadow, .v52-static-under-sheet").forEach((n) => n.remove());
-        stage.style.minHeight = "";
-        v52CleanupTimer = null;
-      }, 645);
+      v53RenderPageGrid(true);
     };
-
-    // Subtle horizontal swipe on Book Spread (outside image carousels) to flip pages on mobile
-    if (!window._v51BookSwipeBound) {
-      window._v51BookSwipeBound = true;
-      let touchX0 = 0, touchY0 = 0, validSwipe = false;
-      document.addEventListener("touchstart", (e) => {
-        const g = document.getElementById("productGrid");
-        if (!g || !e.touches || e.touches.length !== 1) { validSwipe = false; return; }
-        if (!g.contains(e.target) || e.target.closest("img, video, .carousel, .slider, button")) { validSwipe = false; return; }
-        touchX0 = e.touches[0].clientX;
-        touchY0 = e.touches[0].clientY;
-        validSwipe = true;
-      }, { passive: true });
-      document.addEventListener("touchend", (e) => {
-        if (!validSwipe || !e.changedTouches || !e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - touchX0;
-        const dy = e.changedTouches[0].clientY - touchY0;
-        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.75) {
-          if (dx < 0) window.v51GoToPage(v51CurrentPage + 1, "next");
-          else window.v51GoToPage(v51CurrentPage - 1, "prev");
-        }
-        validSwipe = false;
-      }, { passive: true });
-    }
 
     ensureScrollObserver = function() {};
 
-    // Unified renderCatalog with Silent 5-Warehouse Stock > 3 (>= 4) Filter & Smooth Paper-Sheet Pagination
+    // Unified renderCatalog with Silent 5-Warehouse Stock > 3 (>= 4) & Standard Clean Pagination
     renderCatalog = function() {
       if (typeof purgeExcludedSkusEverywhere === "function") purgeExcludedSkusEverywhere();
       v44Enforce();
@@ -3087,7 +2742,7 @@ V44_INDEX_JS_ADDON = r"""/* === v52: HAVANA FOOTWEAR ZINE + REALISTIC 60FPS PAPE
         return;
       }
 
-      v52PopulateGridForCurrentPage();
+      v53RenderPageGrid(false);
       v48RenderVisualBasketDock();
     };
 
@@ -3580,7 +3235,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v52 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v53 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -3590,7 +3245,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v52 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v53 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -3796,4 +3451,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V52 ===
+# === HET FILE V53 ===
