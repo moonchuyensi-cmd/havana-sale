@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v58 - FIX BACKTICK CSS COMMENT #EFEFED • KHOI PHUC 100% GIAO DIEN LUXURY BOUTIQUE & AI AUTO TRY-ON ROTATION)
+# AUTO_SYNC_SAPO.PY (v59 - HIEU UNG BUNG DUY NHAT 1 LAN KHI MO SAN PHAM • CHON SIZE/MAU/SO LUONG MUOT TUYET DOI KHONG NHAY RUNG)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -340,7 +340,7 @@ export async function onRequestPost(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE LITERAL + AUTO AI TRY-ON ROTATION STAGE ON LOCKED REFERENCE PHOTO === */
+V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMATION ONLY + ZERO FLICKER IN-PLACE SIZE/COLOR SELECTION === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -2623,10 +2623,10 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v58LuxuryRotationStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v59LuxuryRotationStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v58LuxuryRotationStyle";
+      ps.id = "v59LuxuryRotationStyle";
       ps.textContent = `
         /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS ====== */
         body:not(.is-admin) {
@@ -3010,7 +3010,14 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
           overflow: hidden;
           display: grid;
           grid-template-columns: 1.24fr 0.86fr;
-          animation: v46PopIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+          animation: none;
+        }
+        .v57-rot-dialog.v59-open-once {
+          animation: v59DialogOpenOnce 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes v59DialogOpenOnce {
+          0% { opacity: 0; transform: scale(0.96) translateY(10px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
         }
         .v54-qs-close {
           position: absolute; top: 14px; right: 14px; z-index: 30;
@@ -3083,11 +3090,8 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
         .v57-photo-frame img,
         .v57-photo-frame video {
           width: 100%; height: 100%; object-fit: cover; display: block;
-          animation: v57CrossFade 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        @keyframes v57CrossFade {
-          0% { opacity: 0.28; transform: scale(0.985); }
-          100% { opacity: 1; transform: scale(1); }
+          animation: none !important;
+          transition: none !important;
         }
 
         /* Shimmer Scanning Beam while AI Try-On is generating */
@@ -3159,13 +3163,11 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
           border: 1.5px solid rgba(17, 22, 22, 0.26);
           cursor: pointer; padding: 0; position: relative;
           box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
-          transition: transform 0.18s ease, box-shadow 0.18s ease;
+          transition: none;
         }
-        .v57-color-dot:hover { transform: scale(1.1); }
         .v57-color-dot.active {
-          transform: scale(1.14);
           border-color: #111616;
-          box-shadow: 0 0 0 2.5px #EFEFED, 0 0 0 4px #111616;
+          box-shadow: 0 0 0 2.5px #EFEFED, 0 0 0 4.5px #111616;
         }
 
         /* Bottom Folder-Outline Product Switcher Row (Exact Video Folder Silhouette with Raised Tab Ear!) */
@@ -3183,7 +3185,7 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
           border-radius: 0 11px 11px 11px;
           padding: 4px; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: none;
         }
         /* Raised Top-Left Folder Tab Ear matching the video */
         .v57-folder-card::before {
@@ -3272,7 +3274,7 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
         .v54-qs-sz-btn {
           border: 1px solid #D0DBD9; background: #FFFFFF; color: #263A38;
           border-radius: 10px; padding: 8px 13px; font-size: 12px; font-weight: 600;
-          cursor: pointer; transition: all 0.16s ease;
+          cursor: pointer; transition: none;
         }
         .v54-qs-sz-btn:hover { border-color: #142E2C; }
         .v54-qs-sz-btn.active { background: #142E2C; color: #FAF9F6; border-color: #142E2C; }
@@ -3310,6 +3312,13 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
           .v57-rot-dialog {
             grid-template-columns: 1fr; max-height: 92dvh;
             border-radius: 24px 24px 0 0; border-bottom: none; overflow-y: auto;
+          }
+          .v57-rot-dialog.v59-open-once {
+            animation: v59SheetOpenOnce 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          @keyframes v59SheetOpenOnce {
+            0% { opacity: 0; transform: translateY(24px); }
+            100% { opacity: 1; transform: translateY(0); }
           }
           .v57-rot-stage-col { min-height: 420px; padding: 14px 14px 12px; }
           .v57-rot-big-title { font-size: 19px; max-width: 165px; }
@@ -3758,7 +3767,7 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
         origMediaIdx: 0
       };
       document.body.classList.add("modal-open");
-      v54RenderQuickShopModal();
+      v54RenderQuickShopModal(true);
       v48SyncModalOverlayState();
       // IMMEDIATELY auto-run AI Virtual Try-On onto the locked reference photo!
       v57TriggerAutoTryOn(false);
@@ -3886,7 +3895,7 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
       v53RenderPageGrid(false);
     };
 
-    const v54RenderQuickShopModal = () => {
+    const v54RenderQuickShopModal = (isInitialOpen = false) => {
       let md = document.getElementById("v54QuickShopModal");
       if (!md) {
         md = document.createElement("div");
@@ -3916,199 +3925,273 @@ V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE
       const cachedTryOnUri = v57MemTryOnCache.get(cacheKey) || v57FindPreRenderedRepoTryOn(p, curColor) || "";
       const isGenerating = v57InFlightJobs.has(cacheKey);
       const strictPrompt = v57BuildStrictTryOnPrompt(p, curColor);
+      const primaryProdImg = v48GetPrimaryImg(p);
 
       let savedClientKey = "";
       try { savedClientKey = (localStorage.getItem("havana_gemini_api_key_v57") || "").trim(); } catch (_) {}
 
-      let centerStageHtml = "";
-      if (v54QuickShopState.viewMode === "PROMPT") {
-        centerStageHtml = `
-          <div class="v57-prompt-box">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="font-size:12px;">🔒 Prompt AI Try-On (Khóa 1:1 chi tiết giày)</strong>
-              <button type="button" class="v54-bf-chip" onclick="v57CopyTryOnPrompt(this)">Sao chép Prompt</button>
-            </div>
-            <textarea class="v57-prompt-textarea" readonly>${v54EscHtml(strictPrompt)}</textarea>
-            <div style="border-top:1px dashed #CBD5E1;padding-top:8px;">
-              <div style="font-size:10.5px;font-weight:700;color:#4F6664;margin-bottom:5px;">
-                ⚙ Khóa Gemini API (Tự động render trực tiếp nếu Cloudflare chưa gắn GEMINI_API_KEY):
+      // Ensure persistent dialog shell exists so `.v57-rot-dialog` NEVER remounts or re-animates on size/color/qty clicks!
+      let dlg = md.querySelector("#v59RotDialogBox");
+      if (!dlg) {
+        md.innerHTML = `
+          <div class="v57-rot-dialog" id="v59RotDialogBox" role="dialog" aria-modal="true">
+            <button type="button" class="v54-qs-close" onclick="v54CloseQuickShop()" aria-label="Đóng">✕</button>
+            <div class="v57-rot-stage-col">
+              <div class="v57-rot-top-bar" id="v59StageTopBar"></div>
+              <div class="v57-center-canvas">
+                <div id="v59CenterSlot" style="width:100%;display:flex;justify-content:center;"></div>
+                <div class="v57-color-dots-rail" id="v59ColorDotsRail" title="Đổi màu giày trên chân mẫu"></div>
               </div>
-              <div class="v57-key-row">
-                <input type="password" id="v57GeminiKeyInput" class="v57-key-inp" placeholder="Dán AIzaSy... (Google AI Studio)" value="${v54EscHtml(savedClientKey)}">
-                <button type="button" class="v54-bf-chip" style="background:#142E2C;color:#FAF9F6;height:34px;" onclick="v57SaveClientGeminiKey()">Lưu &amp; Thử</button>
-              </div>
+              <div class="v57-folder-dock" id="v59FolderDock" aria-label="Đổi nhanh mẫu giày khác"></div>
             </div>
+            <div class="v54-qs-info-col" id="v59InfoCol"></div>
           </div>
         `;
-      } else if (v54QuickShopState.viewMode === "SIZE" && p.sizeChart) {
-        centerStageHtml = `
-          <div class="v57-photo-frame">
-            <img src="${v54EscHtml(p.sizeChart)}" alt="Bảng size">
-          </div>
-        `;
-      } else if (v54QuickShopState.viewMode === "ORIG") {
-        const media = v54GetAllMediaForProduct(p);
-        const mIdx = Math.min(media.length - 1, Math.max(0, v54QuickShopState.origMediaIdx || 0));
-        const curM = media[mIdx];
-        centerStageHtml = `
-          <div class="v57-photo-frame">
-            <span class="v57-tryon-badge">${en ? "Original Photo" : "Ảnh Gốc Sản Phẩm"}</span>
-            ${curM.type === "video"
-              ? `<video src="${v54EscHtml(curM.url)}" poster="${v54EscHtml(curM.thumb)}" autoplay muted loop playsinline controls></video>`
-              : `<img src="${v54EscHtml(curM.url)}" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name)}">`
-            }
-            ${media.length > 1 ? `
-              <button type="button" class="v57-regen-btn" onclick="v54SetQsMedia(${mIdx + 1})">Ảnh tiếp (${mIdx + 1}/${media.length}) →</button>
-            ` : ""}
-          </div>
-        `;
+        dlg = md.querySelector("#v59RotDialogBox");
+      }
+
+      // Trigger entrance pop animation ONLY ONCE when user clicks a product card to open modal!
+      if (isInitialOpen) {
+        dlg.scrollTop = 0;
+        const ic = dlg.querySelector("#v59InfoCol");
+        if (ic) ic.scrollTop = 0;
+        dlg.classList.remove("v59-open-once");
+        void dlg.offsetWidth;
+        dlg.classList.add("v59-open-once");
+        setTimeout(() => { dlg.classList.remove("v59-open-once"); }, 250);
       } else {
-        const displayUri = cachedTryOnUri || V57_TRYON_REF_URI;
-        const badgeTxt = cachedTryOnUri
-          ? (en ? `AI Try-On · ${curColor}` : `Đã Ướm Thử · ${curColor}`)
-          : (isGenerating ? (en ? "AI Fitting..." : "Đang ướm giày...") : (en ? "Reference Scene" : "Ảnh Mẫu Tham Chiếu"));
+        dlg.classList.remove("v59-open-once");
+      }
 
-        centerStageHtml = `
-          <div class="v57-photo-frame">
-            <span class="v57-tryon-badge">${v54EscHtml(badgeTxt)}</span>
-            <img src="${v54EscHtml(displayUri)}" alt="${v54EscHtml(p.name || code)}">
-
-            <div class="v57-shoe-ref-pip" onclick="v57SetViewMode('ORIG')" title="Bấm để xem ảnh giày gốc 1:1">
-              <img src="${v54EscHtml(v48GetPrimaryImg(p))}" referrerpolicy="no-referrer" alt="${v54EscHtml(code)}">
-            </div>
-
-            ${isGenerating ? `
-              <div class="v57-ai-scan-overlay">
-                <div class="v57-ai-scan-beam"></div>
-                <div class="v57-ai-scan-pill">
-                  <span class="v57-spinner"></span>
-                  <span>${en ? `Trying on ${code}...` : `Đang ướm ${code} (${curColor}) giữ nguyên 1:1...`}</span>
-                </div>
-              </div>
-            ` : (cachedTryOnUri ? `
-              <button type="button" class="v57-regen-btn" onclick="v57TriggerAutoTryOn(true)" title="Tạo lại ảnh Try-On">↻ Thử lại</button>
-            ` : (v57LastTryOnError === "MISSING_API_KEY" ? `
-              <button type="button" class="v57-regen-btn" onclick="v57SetViewMode('PROMPT')">⚙ Gắn API Key để tự ướm AI</button>
-            ` : `
-              <button type="button" class="v57-regen-btn" onclick="v57TriggerAutoTryOn(true)">✨ Ướm thử AI ngay</button>
-            `))}
+      // 1. Update Top Bar inside Left Stage
+      const shortTitle = v54FormatCardTitle(p).split("·")[0].trim();
+      const topBarEl = dlg.querySelector("#v59StageTopBar");
+      if (topBarEl) {
+        topBarEl.innerHTML = `
+          <div>
+            <div class="v57-rot-kicker">STYLISH FOOTWEAR<br>ROTATION</div>
+            <div class="v57-rot-big-title">${v54EscHtml(shortTitle)}<br><span style="font-size:14px;color:#526967;">${v54EscHtml(code)}</span></div>
+          </div>
+          <div class="v57-mode-tabs">
+            <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "TRYON" ? "active" : ""}" onclick="v57SetViewMode('TRYON')">✨ AI Try-On</button>
+            <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "ORIG" ? "active" : ""}" onclick="v57SetViewMode('ORIG')">${en ? "Product" : "Ảnh gốc"}</button>
+            <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "PROMPT" ? "active" : ""}" onclick="v57SetViewMode('PROMPT')">Prompt 1:1</button>
           </div>
         `;
       }
 
-      const colorDotsHtml = colors.map((c) => {
-        const escC = String(c.name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        const isAct = c.name === curColor;
-        return `<button type="button" class="v57-color-dot ${isAct ? "active" : ""}" style="background:${c.hex};" onclick="v57SelectColorDot('${escC}')" title="${v54EscHtml(c.name)}"></button>`;
-      }).join("");
+      // 2. Update Center Stage IN-PLACE (keeps `<img>` untouched if URL hasn't changed -> ZERO image flash on iOS/PC!)
+      const centerSlot = dlg.querySelector("#v59CenterSlot");
+      if (centerSlot) {
+        if (v54QuickShopState.viewMode === "PROMPT") {
+          centerSlot.innerHTML = `
+            <div class="v57-prompt-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="font-size:12px;">🔒 Prompt AI Try-On (Khóa 1:1 chi tiết giày)</strong>
+                <button type="button" class="v54-bf-chip" onclick="v57CopyTryOnPrompt(this)">Sao chép Prompt</button>
+              </div>
+              <textarea class="v57-prompt-textarea" readonly>${v54EscHtml(strictPrompt)}</textarea>
+              <div style="border-top:1px dashed #CBD5E1;padding-top:8px;">
+                <div style="font-size:10.5px;font-weight:700;color:#4F6664;margin-bottom:5px;">
+                  ⚙ Khóa Gemini API (Tự động render trực tiếp nếu Cloudflare chưa gắn GEMINI_API_KEY):
+                </div>
+                <div class="v57-key-row">
+                  <input type="password" id="v57GeminiKeyInput" class="v57-key-inp" placeholder="Dán AIzaSy... (Google AI Studio)" value="${v54EscHtml(savedClientKey)}">
+                  <button type="button" class="v54-bf-chip" style="background:#142E2C;color:#FAF9F6;height:34px;" onclick="v57SaveClientGeminiKey()">Lưu &amp; Thử</button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          // Photo or Video mode ("TRYON" | "ORIG" | "SIZE") — keep `.v57-photo-frame` persistent!
+          let frameEl = centerSlot.querySelector("#v59PersistentPhotoFrame");
+          if (!frameEl) {
+            centerSlot.innerHTML = `
+              <div class="v57-photo-frame" id="v59PersistentPhotoFrame">
+                <span class="v57-tryon-badge" id="v59FrameBadge"></span>
+                <div id="v59FrameMediaHolder" style="width:100%;height:100%;"></div>
+                <div id="v59FrameOverlays"></div>
+              </div>
+            `;
+            frameEl = centerSlot.querySelector("#v59PersistentPhotoFrame");
+          }
+          const badgeEl = frameEl.querySelector("#v59FrameBadge");
+          const mediaHolder = frameEl.querySelector("#v59FrameMediaHolder");
+          const overlaysEl = frameEl.querySelector("#v59FrameOverlays");
 
-      const sourceList = (Array.isArray(filteredProductsCache) && filteredProductsCache.length)
-        ? filteredProductsCache
-        : (PRODUCTS || []).filter((x) => v44IsPkItem(x) && getProductTotal(x) >= MIN_STOCK_V44);
-      const curIdx = Math.max(0, sourceList.findIndex((x) => x.sku === p.sku));
-      const sliceStart = Math.max(0, Math.min(curIdx - 2, sourceList.length - 8));
-      const dockItems = sourceList.slice(sliceStart, sliceStart + 10);
+          let targetType = "image";
+          let targetUrl = "";
+          let targetThumb = "";
+          let badgeTxt = "";
+          let overlaysHtml = "";
 
-      const folderCardsHtml = dockItems.map((item) => {
-        const iCode = String(item.sku || "").toUpperCase();
-        const isAct = item.sku === p.sku;
-        return `
-          <div class="v57-folder-card ${isAct ? "active" : ""}" onclick="v57RotateToFolderSku('${v54EscHtml(item.sku)}')" title="${v54EscHtml(item.name || iCode)}">
-            <img src="${v54EscHtml(v48GetPrimaryImg(item))}" referrerpolicy="no-referrer" alt="${v54EscHtml(iCode)}">
-            <span class="v57-folder-sku">${v54EscHtml(iCode)}</span>
+          if (v54QuickShopState.viewMode === "SIZE" && p.sizeChart) {
+            targetUrl = p.sizeChart;
+            badgeTxt = en ? "Size Chart" : "Bảng Size";
+          } else if (v54QuickShopState.viewMode === "ORIG") {
+            const media = v54GetAllMediaForProduct(p);
+            const mIdx = Math.min(media.length - 1, Math.max(0, v54QuickShopState.origMediaIdx || 0));
+            const curM = media[mIdx];
+            targetType = curM.type;
+            targetUrl = curM.url;
+            targetThumb = curM.thumb || "";
+            badgeTxt = en ? "Original Photo" : "Ảnh Gốc Sản Phẩm";
+            if (media.length > 1) {
+              overlaysHtml = `<button type="button" class="v57-regen-btn" onclick="v54SetQsMedia(${mIdx + 1})">Ảnh tiếp (${mIdx + 1}/${media.length}) →</button>`;
+            }
+          } else {
+            targetUrl = cachedTryOnUri || V57_TRYON_REF_URI;
+            badgeTxt = cachedTryOnUri
+              ? (en ? `AI Try-On · ${curColor}` : `Đã Ướm Thử · ${curColor}`)
+              : (isGenerating ? (en ? "AI Fitting..." : "Đang ướm giày...") : (en ? "Reference Scene" : "Ảnh Mẫu Tham Chiếu"));
+
+            const pipHtml = `
+              <div class="v57-shoe-ref-pip" onclick="v57SetViewMode('ORIG')" title="Bấm để xem ảnh giày gốc 1:1">
+                <img src="${v54EscHtml(primaryProdImg)}" referrerpolicy="no-referrer" alt="${v54EscHtml(code)}">
+              </div>
+            `;
+            const actionOrScanHtml = isGenerating
+              ? `<div class="v57-ai-scan-overlay">
+                  <div class="v57-ai-scan-beam"></div>
+                  <div class="v57-ai-scan-pill">
+                    <span class="v57-spinner"></span>
+                    <span>${en ? `Trying on ${code}...` : `Đang ướm ${code} (${curColor}) giữ nguyên 1:1...`}</span>
+                  </div>
+                </div>`
+              : (cachedTryOnUri
+                ? `<button type="button" class="v57-regen-btn" onclick="v57TriggerAutoTryOn(true)" title="Tạo lại ảnh Try-On">↻ Thử lại</button>`
+                : (v57LastTryOnError === "MISSING_API_KEY"
+                  ? `<button type="button" class="v57-regen-btn" onclick="v57SetViewMode('PROMPT')">⚙ Gắn API Key để tự ướm AI</button>`
+                  : `<button type="button" class="v57-regen-btn" onclick="v57TriggerAutoTryOn(true)">✨ Ướm thử AI ngay</button>`));
+            overlaysHtml = pipHtml + actionOrScanHtml;
+          }
+
+          if (badgeEl) badgeEl.textContent = badgeTxt;
+
+          // Only touch `mediaHolder` when media type or URL actually changes!
+          if (mediaHolder) {
+            if (targetType === "video") {
+              const curVid = mediaHolder.querySelector("video");
+              if (!curVid || curVid.getAttribute("data-src") !== targetUrl) {
+                mediaHolder.innerHTML = `<video data-src="${v54EscHtml(targetUrl)}" src="${v54EscHtml(targetUrl)}" poster="${v54EscHtml(targetThumb)}" autoplay muted loop playsinline controls></video>`;
+              }
+            } else {
+              const curImg = mediaHolder.querySelector("img#v59MainStageImg");
+              if (!curImg) {
+                mediaHolder.innerHTML = `<img id="v59MainStageImg" data-src="${v54EscHtml(targetUrl)}" src="${v54EscHtml(targetUrl)}" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name || code)}">`;
+              } else if (curImg.getAttribute("data-src") !== targetUrl) {
+                curImg.setAttribute("data-src", targetUrl);
+                curImg.src = targetUrl;
+                curImg.alt = p.name || code;
+              }
+            }
+          }
+
+          if (overlaysEl) overlaysEl.innerHTML = overlaysHtml;
+        }
+      }
+
+      // 3. Update Color Dots Rail
+      const dotsRail = dlg.querySelector("#v59ColorDotsRail");
+      if (dotsRail) {
+        dotsRail.innerHTML = colors.map((c) => {
+          const escC = String(c.name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          const isAct = c.name === curColor;
+          return `<button type="button" class="v57-color-dot ${isAct ? "active" : ""}" style="background:${c.hex};" onclick="v57SelectColorDot('${escC}')" title="${v54EscHtml(c.name)}"></button>`;
+        }).join("");
+      }
+
+      // 4. Update Bottom Folder Dock (preserving horizontal scroll position!)
+      const folderDock = dlg.querySelector("#v59FolderDock");
+      if (folderDock) {
+        const prevLeft = folderDock.scrollLeft;
+        const sourceList = (Array.isArray(filteredProductsCache) && filteredProductsCache.length)
+          ? filteredProductsCache
+          : (PRODUCTS || []).filter((x) => v44IsPkItem(x) && getProductTotal(x) >= MIN_STOCK_V44);
+        const curIdx = Math.max(0, sourceList.findIndex((x) => x.sku === p.sku));
+        const sliceStart = Math.max(0, Math.min(curIdx - 2, sourceList.length - 8));
+        const dockItems = sourceList.slice(sliceStart, sliceStart + 10);
+
+        folderDock.innerHTML = dockItems.map((item) => {
+          const iCode = String(item.sku || "").toUpperCase();
+          const isAct = item.sku === p.sku;
+          return `
+            <div class="v57-folder-card ${isAct ? "active" : ""}" onclick="v57RotateToFolderSku('${v54EscHtml(item.sku)}')" title="${v54EscHtml(item.name || iCode)}">
+              <img src="${v54EscHtml(v48GetPrimaryImg(item))}" referrerpolicy="no-referrer" alt="${v54EscHtml(iCode)}">
+              <span class="v57-folder-sku">${v54EscHtml(iCode)}</span>
+            </div>
+          `;
+        }).join("");
+        folderDock.scrollLeft = prevLeft;
+      }
+
+      // 5. Update Right Purchase Info Column (preserving scroll positions!)
+      const infoCol = dlg.querySelector("#v59InfoCol");
+      if (infoCol) {
+        const prevDlgTop = dlg.scrollTop;
+        const prevInfoTop = infoCol.scrollTop;
+        const sizesHtml = (p.variants || []).map((v) => {
+          const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : ""}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
+        }).join("");
+
+        infoCol.innerHTML = `
+          <div class="v54-qs-sku-row">
+            <span class="v54-qs-sku-tag">${v54EscHtml(code)}</span>
+            <span class="v54-qs-promo-tag">${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
+            ${curColor !== "Mặc định" ? `<span class="v54-qs-sku-tag" style="background:#F2F5F4;">Màu: ${v54EscHtml(curColor)}</span>` : ""}
+          </div>
+
+          <h2 class="v54-qs-name">${v54EscHtml(p.name || code)}</h2>
+
+          <div class="v54-qs-price-box">
+            <span class="v54-qs-price-sale">${v44FmtVnd(saleP)}</span>
+            ${origP > saleP ? `<span class="v54-qs-price-orig">${v44FmtVnd(origP)}</span>` : ""}
+          </div>
+
+          ${v57LastTryOnError && v57LastTryOnError !== "MISSING_API_KEY" && v54QuickShopState.viewMode === "TRYON" ? `
+            <div style="font-size:11px;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;padding:7px 10px;border-radius:10px;">
+              ⚠️ ${v54EscHtml(v57LastTryOnError)}
+            </div>
+          ` : ""}
+
+          <div>
+            <div class="v54-qs-sec-lbl">
+              <span>${en ? "Color / Size" : "Phân loại Màu / Size"}</span>
+              ${p.sizeChart ? `<button type="button" style="border:none;background:none;color:#142E2C;font-weight:700;font-size:11px;cursor:pointer;text-decoration:underline;" onclick="v57SetViewMode('${v54QuickShopState.viewMode === "SIZE" ? "TRYON" : "SIZE"}')">${v54QuickShopState.viewMode === "SIZE" ? "← Quay lại Try-On" : "Bảng size"}</button>` : ""}
+            </div>
+            <div class="v54-qs-sizes">${sizesHtml}</div>
+          </div>
+
+          <div class="v54-qs-qty-row">
+            <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4F6664;">${en ? "Quantity" : "Số lượng"}</span>
+            <div class="v54-qs-stepper">
+              <button type="button" onclick="v54StepQsQty(-1)">−</button>
+              <span>${v54QuickShopState.qty}</span>
+              <button type="button" onclick="v54StepQsQty(1)">+</button>
+            </div>
+          </div>
+
+          <div class="v54-qs-actions">
+            <button type="button" class="v54-qs-add-btn" onclick="v54ConfirmAddToCart()">
+              ${en ? `Add to Bag · ${v44FmtVnd(saleP * v54QuickShopState.qty)}` : `Thêm vào Giỏ (${v54EscHtml(sz)}) · ${v44FmtVnd(saleP * v54QuickShopState.qty)}`}
+            </button>
+            <div class="v54-qs-sub-btns">
+              <button type="button" class="v54-qs-sec-btn" onclick="v57SetViewMode('${v54QuickShopState.viewMode === "ORIG" ? "TRYON" : "ORIG"}')">
+                ${v54QuickShopState.viewMode === "ORIG" ? "✨ Xem AI Try-On" : "📷 Xem Ảnh Giày Gốc"}
+              </button>
+              <button type="button" class="v54-qs-sec-btn" onclick="v48ToggleFav('${code}', event)">
+                ${isFav ? "♥ Đã Yêu Thích" : "♡ Lưu Yêu Thích"}
+              </button>
+            </div>
           </div>
         `;
-      }).join("");
+        if (!isInitialOpen) {
+          dlg.scrollTop = prevDlgTop;
+          infoCol.scrollTop = prevInfoTop;
+        }
+      }
 
-      const sizesHtml = (p.variants || []).map((v) => {
-        const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : ""}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
-      }).join("");
-
-      const shortTitle = v54FormatCardTitle(p).split("·")[0].trim();
-
-      md.innerHTML = `
-        <div class="v57-rot-dialog" role="dialog" aria-modal="true">
-          <button type="button" class="v54-qs-close" onclick="v54CloseQuickShop()" aria-label="Đóng">✕</button>
-
-          <div class="v57-rot-stage-col">
-            <div class="v57-rot-top-bar">
-              <div>
-                <div class="v57-rot-kicker">STYLISH FOOTWEAR<br>ROTATION</div>
-                <div class="v57-rot-big-title">${v54EscHtml(shortTitle)}<br><span style="font-size:14px;color:#526967;">${v54EscHtml(code)}</span></div>
-              </div>
-              <div class="v57-mode-tabs">
-                <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "TRYON" ? "active" : ""}" onclick="v57SetViewMode('TRYON')">✨ AI Try-On</button>
-                <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "ORIG" ? "active" : ""}" onclick="v57SetViewMode('ORIG')">${en ? "Product" : "Ảnh gốc"}</button>
-                <button type="button" class="v57-mode-tab ${v54QuickShopState.viewMode === "PROMPT" ? "active" : ""}" onclick="v57SetViewMode('PROMPT')">Prompt 1:1</button>
-              </div>
-            </div>
-
-            <div class="v57-center-canvas">
-              ${centerStageHtml}
-              <div class="v57-color-dots-rail" title="Đổi màu giày trên chân mẫu">
-                ${colorDotsHtml}
-              </div>
-            </div>
-
-            <div class="v57-folder-dock" aria-label="Đổi nhanh mẫu giày khác">
-              ${folderCardsHtml}
-            </div>
-          </div>
-
-          <div class="v54-qs-info-col">
-            <div class="v54-qs-sku-row">
-              <span class="v54-qs-sku-tag">${v54EscHtml(code)}</span>
-              <span class="v54-qs-promo-tag">${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
-              ${curColor !== "Mặc định" ? `<span class="v54-qs-sku-tag" style="background:#F2F5F4;">Màu: ${v54EscHtml(curColor)}</span>` : ""}
-            </div>
-
-            <h2 class="v54-qs-name">${v54EscHtml(p.name || code)}</h2>
-
-            <div class="v54-qs-price-box">
-              <span class="v54-qs-price-sale">${v44FmtVnd(saleP)}</span>
-              ${origP > saleP ? `<span class="v54-qs-price-orig">${v44FmtVnd(origP)}</span>` : ""}
-            </div>
-
-            ${v57LastTryOnError && v57LastTryOnError !== "MISSING_API_KEY" && v54QuickShopState.viewMode === "TRYON" ? `
-              <div style="font-size:11px;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;padding:7px 10px;border-radius:10px;">
-                ⚠️ ${v54EscHtml(v57LastTryOnError)}
-              </div>
-            ` : ""}
-
-            <div>
-              <div class="v54-qs-sec-lbl">
-                <span>${en ? "Color / Size" : "Phân loại Màu / Size"}</span>
-                ${p.sizeChart ? `<button type="button" style="border:none;background:none;color:#142E2C;font-weight:700;font-size:11px;cursor:pointer;text-decoration:underline;" onclick="v57SetViewMode('${v54QuickShopState.viewMode === "SIZE" ? "TRYON" : "SIZE"}')">${v54QuickShopState.viewMode === "SIZE" ? "← Quay lại Try-On" : "Bảng size"}</button>` : ""}
-              </div>
-              <div class="v54-qs-sizes">${sizesHtml}</div>
-            </div>
-
-            <div class="v54-qs-qty-row">
-              <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4F6664;">${en ? "Quantity" : "Số lượng"}</span>
-              <div class="v54-qs-stepper">
-                <button type="button" onclick="v54StepQsQty(-1)">−</button>
-                <span>${v54QuickShopState.qty}</span>
-                <button type="button" onclick="v54StepQsQty(1)">+</button>
-              </div>
-            </div>
-
-            <div class="v54-qs-actions">
-              <button type="button" class="v54-qs-add-btn" onclick="v54ConfirmAddToCart()">
-                ${en ? `Add to Bag · ${v44FmtVnd(saleP * v54QuickShopState.qty)}` : `Thêm vào Giỏ (${v54EscHtml(sz)}) · ${v44FmtVnd(saleP * v54QuickShopState.qty)}`}
-              </button>
-              <div class="v54-qs-sub-btns">
-                <button type="button" class="v54-qs-sec-btn" onclick="v57SetViewMode('${v54QuickShopState.viewMode === "ORIG" ? "TRYON" : "ORIG"}')">
-                  ${v54QuickShopState.viewMode === "ORIG" ? "✨ Xem AI Try-On" : "📷 Xem Ảnh Giày Gốc"}
-                </button>
-                <button type="button" class="v54-qs-sec-btn" onclick="v48ToggleFav('${code}', event)">
-                  ${isFav ? "♥ Đã Yêu Thích" : "♡ Lưu Yêu Thích"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
       md.classList.add("open");
     };
 
@@ -4731,7 +4814,7 @@ def upgrade_repo_files_v42():
         html = html.replace('📋 Sao chép nội dung Bill', '📋 Sao chép Đơn tạm').replace('🖼️ Tải ảnh Bill gửi Zalo', '🖼️ Tải ảnh Đơn tạm gửi Zalo')
         end_m = html.rfind("/* [BLOCK:APP_LOGIC_END] */")
         if end_m != -1:
-            markers = tuple(f"/* === v{i}:" for i in range(22, 60))
+            markers = tuple(f"/* === v{i}:" for i in range(22, 99))
             valid = [p for p in (html.find(k, 0, end_m) for k in markers) if p != -1]
             cut_at = min(valid) if valid else end_m
             html = html[:cut_at].rstrip() + "\n\n    " + addon_js.strip() + "\n    /* [BLOCK:APP_LOGIC_END] */" + html[end_m + len("/* [BLOCK:APP_LOGIC_END] */"):]
@@ -4842,7 +4925,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v58 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v59 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4852,7 +4935,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v58 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v59 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5058,4 +5141,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V58 ===
+# === HET FILE V59 ===
