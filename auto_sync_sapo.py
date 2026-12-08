@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v62 - BAN HOAN THIEN CUOI: HERO NOI BAT THONG DIEP CHUONG TRINH • MODAL CHI HIEN DUY NHAT SAN PHAM DANG CHON • TOI UU TOAN DIEN WEB/APP)
+# AUTO_SYNC_SAPO.PY (v63 - TRON BO 5 NANG CAP THUC CHIEN: LOC SIZE 35-40 • TU KHOP ANH THEO MAU & VUOT SWIPE • TIM KIEM KHONG DAU • ZALO OG PREVIEW & WEBVIEW COPY)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -206,7 +206,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HIGH-IMPACT CAMPAIGN HERO + SINGLE-PRODUCT FOCUS MODAL + FULL WEB/APP POLISH === */
+V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHOE SIZE FILTER + AUTO COLOR PHOTO MATCH + SWIPE + ACCENT-FREE SEARCH + ZALO WEBVIEW SAFE === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -1200,7 +1200,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         if (btnContainer) {
           btnContainer.style.display = "grid";
           btnContainer.style.gridTemplateColumns = "1fr";
-          // Cập nhật dòng hướng dẫn phía trên nút Sale cho khớp 1 bạn Sale trực ngày hôm đó
           const prevEl = btnContainer.previousElementSibling;
           if (prevEl && /Sale|Zalo/i.test(prevEl.textContent || "")) {
             prevEl.textContent = currentLang === "EN"
@@ -1208,6 +1207,41 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
               : `Bấm nút bên dưới để tự động sao chép Đơn tạm & mở thẳng Zalo Sale ${activeRep.name} hỗ trợ đặt hàng:`;
           }
         }
+
+        // Upgrade #5: In-App WebView (Zalo / TikTok / Messenger) Safe Clipboard Fallback + 10-digit Phone Check + Clear Toast!
+        saleBtns.forEach((btn) => {
+          if (btn.dataset.v63WebviewSafe === "1") return;
+          btn.dataset.v63WebviewSafe = "1";
+          btn.addEventListener("click", (ev) => {
+            const visInps = Array.from(billMd.querySelectorAll("input")).filter((inp) => inp.id !== "custNoteInput" && inp.type !== "hidden" && inp.offsetParent !== null);
+            const phInp = document.getElementById("custPhoneInput") || visInps[1];
+            const rawPh = String((phInp && phInp.value) || "").replace(/\D+/g, "");
+            if (phInp && rawPh.length > 0 && (rawPh.length < 9 || rawPh.length > 11)) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              phInp.focus();
+              phInp.style.borderColor = "#BE123C";
+              window.v63ShowToast(currentLang === "EN" ? "⚠️ Please check your 10-digit phone number before sending!" : "⚠️ Số điện thoại chưa đủ 10 số — bạn kiểm tra lại SĐT để Sale gọi chốt đơn nhé!");
+              return;
+            }
+            if (phInp && rawPh.length === 0 && !btn.dataset.v63RemindedPhone) {
+              btn.dataset.v63RemindedPhone = "1";
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              phInp.focus();
+              phInp.style.borderColor = "#D97706";
+              window.v63ShowToast(currentLang === "EN" ? "💡 Tip: Enter your Phone Number above so our Sales Rep can confirm your order faster (or tap again to skip)." : "💡 Điền thêm SĐT ở ô trên để Sale giữ đơn nhanh nhất nhé (hoặc bấm gửi lại lần nữa để bỏ qua)!");
+              setTimeout(() => { delete btn.dataset.v63RemindedPhone; }, 7000);
+              return;
+            }
+            if (phInp) phInp.style.borderColor = "";
+            const billTxt = typeof buildFormattedBillText === "function" ? buildFormattedBillText() : "";
+            if (billTxt) window.v63SafeCopyText(billTxt);
+            window.v63ShowToast(currentLang === "EN"
+              ? `✅ Order copied! Paste into Zalo ${activeRep.name} (${activeRep.phoneFmt})...`
+              : `✅ Đã sao chép Đơn tạm! Bạn chỉ cần Dán (Paste) vào khung chat Zalo ${activeRep.name} nhé!`);
+          }, true);
+        });
       }
     };
 
@@ -1257,6 +1291,20 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
             ${currentLang === "EN" ? BILL_NOTE_EN_V44 : BILL_NOTE_VI_V44}
           </div>
         `;
+      }
+      const billMd = document.getElementById("billModal");
+      if (billMd) {
+        Array.from(billMd.querySelectorAll("button")).forEach((b) => {
+          if (/Sao chép|Copy/i.test(b.textContent || "") && !b.dataset.v63CopyBound) {
+            b.dataset.v63CopyBound = "1";
+            b.addEventListener("click", () => {
+              if (typeof window.v63SafeCopyText === "function" && typeof buildFormattedBillText === "function") {
+                window.v63SafeCopyText(buildFormattedBillText());
+                window.v63ShowToast(currentLang === "EN" ? "✅ Order details copied to clipboard!" : "✅ Đã sao chép nội dung Đơn tạm!");
+              }
+            });
+          }
+        });
       }
       if (typeof v48SyncModalOverlayState === "function") v48SyncModalOverlayState();
     };
@@ -2329,11 +2377,12 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
 
     document.getElementById('v48TryOnModal')?.remove();
 
-    // === v62: HAVANA LUXURY EDITORIAL BOUTIQUE FINAL — CAMPAIGN HERO SPOTLIGHT + SINGLE-PRODUCT FOCUS MODAL + WEB/APP UX POLISH ===
+    // === v63: HAVANA LUXURY BOUTIQUE — 5 REAL-WORLD UPGRADES (SIZE FILTER 35-40 • AUTO COLOR MATCH • SWIPE & ACCENT-FREE SEARCH • OG TAGS • WEBVIEW COPY) ===
     const V53_ITEMS_PER_PAGE = 12;
     let v51CurrentPage = 1;
     let v51LastFilterSig = "";
     let v54SearchOpen = false;
+    let v63SelectedShoeSize = "ALL"; // "ALL" | "35" | "36" | "37" | "38" | "39" | "40" | "FREESIZE"
     let v54QuickShopState = {
       open: false,
       sku: "",
@@ -2344,9 +2393,75 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       origMediaIdx: 0
     };
 
+    // Vietnamese Accent-Free Normalizer (for Search & Smart Color Filename Matching)
+    const v63StripVi = (s) => String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[đĐ]/g, "d")
+      .toLowerCase()
+      .trim();
+
+    // Extract clean shoe size numbers ("35".."41" or "FREESIZE") from a variant label like "Nâu - 37" or "Size 38"
+    const v63ExtractSizeTokens = (rawSz) => {
+      const s = String(rawSz || "").trim();
+      const nums = s.match(/\b(3[4-9]|4[0-2])\b/g);
+      if (nums && nums.length) return Array.from(new Set(nums));
+      if (/free\s*size/i.test(s)) return ["FREESIZE"];
+      return [];
+    };
+
+    const v63ProductHasShoeSize = (p, targetSz) => {
+      if (!targetSz || targetSz === "ALL") return true;
+      if (!p || !Array.isArray(p.variants)) return false;
+      return p.variants.some((v) => {
+        if (!v || getVariantTotal(v) < MIN_VAR_STOCK_V51) return false;
+        return v63ExtractSizeTokens(v.size).includes(targetSz);
+      });
+    };
+
+    // Upgrade #5 Helpers: WebView-safe Clipboard Copy + Floating Toast Notification
+    window.v63ShowToast = function(msg, durationMs = 3400) {
+      let t = document.getElementById("v63ToastBanner");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "v63ToastBanner";
+        t.className = "v63-toast-banner";
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._v63ToastTimer);
+      window._v63ToastTimer = setTimeout(() => t.classList.remove("show"), durationMs);
+    };
+
+    window.v63SafeCopyText = function(txt) {
+      const content = String(txt || "");
+      if (!content) return false;
+      let ok = false;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = content;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;pointer-events:none;";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, content.length);
+        ok = Boolean(document.execCommand && document.execCommand("copy"));
+        ta.remove();
+      } catch (_) {}
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(content).catch(() => {});
+          ok = true;
+        }
+      } catch (_) {}
+      return ok;
+    };
+
     const V57_COLOR_SWATCH_MAP = {
       "ĐEN": "#1C1E21", "DEN": "#1C1E21", "BLACK": "#1C1E21",
-      "NÂU": "#5E3C2C", "NAU": "#5E3C2C", "NÂU ĐẬM": "#45291C", "NÂU NHẠT": "#8A624A", "NÂU BÒ": "#9A6238",
+      "NÂU": "#5E3C2C", "NAU": "#5E3C2C", "NÂU ĐẬM": "#45291C", "NÂU NHẠT": "#8A624A", "NÂU BÒ": "#9A6238", "NÂU TÂY": "#6F4731",
       "KEM": "#F3EFE4", "CREAM": "#F3EFE4",
       "TRẮNG": "#FFFFFF", "TRANG": "#FFFFFF", "WHITE": "#FFFFFF",
       "BE": "#E3D4BE", "BEIGE": "#E3D4BE",
@@ -2394,10 +2509,10 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v62LuxuryFinalStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle", "v61LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v63LuxuryFinalStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle", "v61LuxuryRotationStyle", "v62LuxuryFinalStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v62LuxuryFinalStyle";
+      ps.id = "v63LuxuryFinalStyle";
       ps.textContent = `
         /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS & TOUCH UX ====== */
         html { -webkit-tap-highlight-color: transparent; }
@@ -2438,7 +2553,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
 
         body:not(.is-admin) main .toolbar {
           max-width: 500px !important;
-          margin: 0 auto 24px !important;
+          margin: 0 auto 18px !important;
           padding: 0 !important;
           background: transparent !important;
           border: none !important;
@@ -2481,7 +2596,8 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           z-index: 85;
         }
         body.is-admin .v54-pill-header-wrap,
-        body.is-admin .v54-editorial-intro {
+        body.is-admin .v54-editorial-intro,
+        body.is-admin #v63SizeFilterWrap {
           display: none !important;
         }
         .v54-pill-header {
@@ -2546,10 +2662,10 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           color: #112624; line-height: 1;
         }
 
-        /* ====== 3. HIGH-IMPACT LUXURY CAMPAIGN HERO SPOTLIGHT (LÀM NỔI BẬT THÔNG ĐIỆP CHƯƠNG TRÌNH!) ====== */
+        /* ====== 3. HIGH-IMPACT LUXURY CAMPAIGN HERO SPOTLIGHT ====== */
         .v54-editorial-intro {
           max-width: 820px;
-          margin: 26px auto 30px;
+          margin: 24px auto 16px;
           padding: 0 18px;
           text-align: center;
         }
@@ -2560,7 +2676,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           -webkit-backdrop-filter: blur(18px) saturate(140%);
           border: 1.5px solid rgba(255, 255, 255, 0.95);
           border-radius: 28px;
-          padding: 24px 28px 22px;
+          padding: 22px 26px 20px;
           box-shadow:
             0 22px 48px -14px rgba(15, 36, 34, 0.14),
             0 4px 14px rgba(15, 36, 34, 0.05),
@@ -2585,7 +2701,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           background: radial-gradient(circle, rgba(20, 46, 44, 0.08) 0%, rgba(20, 46, 44, 0) 70%);
           pointer-events: none;
         }
-
         .v62-hero-kicker-row {
           display: inline-flex;
           align-items: center;
@@ -2610,13 +2725,12 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           background: #FDE047;
           box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
         }
-
         .v62-hero-main-headline {
           font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
           font-size: clamp(32px, 4.5vw, 48px);
           font-weight: 700;
           color: #102422;
-          margin: 12px 0 6px;
+          margin: 11px 0 5px;
           line-height: 1.08;
           letter-spacing: -0.01em;
         }
@@ -2632,56 +2746,105 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           letter-spacing: 0.12em;
           text-transform: uppercase;
           color: #15423E;
-          margin: 0 0 14px;
+          margin: 0 0 13px;
         }
-        .v62-hero-tier-line span {
-          color: #9F1239;
-        }
-
-        /* Prominent Deal Highlight Chips Row */
+        .v62-hero-tier-line span { color: #9F1239; }
         .v62-hero-perks {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-          flex-wrap: wrap;
-          margin: 0 auto;
+          display: flex; align-items: center; justify-content: center;
+          gap: 10px; flex-wrap: wrap; margin: 0 auto;
         }
         .v62-perk-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 7.5px 15px;
-          border-radius: 999px;
-          font-size: 12px;
-          font-weight: 700;
-          line-height: 1.25;
-          letter-spacing: 0.01em;
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 7px 14px; border-radius: 999px;
+          font-size: 12px; font-weight: 700; line-height: 1.25; letter-spacing: 0.01em;
         }
         .v62-perk-pill.gift {
           background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
-          color: #9F1239;
-          border: 1px solid #FECDD3;
+          color: #9F1239; border: 1px solid #FECDD3;
           box-shadow: 0 4px 12px rgba(159, 18, 57, 0.08);
         }
         .v62-perk-pill.ship {
           background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
-          color: #065F46;
-          border: 1px solid #A7F3D0;
+          color: #065F46; border: 1px solid #A7F3D0;
           box-shadow: 0 4px 12px rgba(6, 95, 70, 0.07);
         }
-
-        /* Live Dynamic Cart Progress Strip attached neatly inside Hero */
         .v54-ed-live-pill {
           display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-          flex-wrap: wrap; margin-top: 14px; padding: 8px 18px; border-radius: 999px;
-          background: #142E2C;
-          color: #FAF9F6;
-          font-size: 11.8px; font-weight: 600;
-          box-shadow: 0 8px 20px rgba(20, 46, 44, 0.18);
-          cursor: pointer;
+          flex-wrap: wrap; margin-top: 13px; padding: 8px 18px; border-radius: 999px;
+          background: #142E2C; color: #FAF9F6; font-size: 11.8px; font-weight: 600;
+          box-shadow: 0 8px 20px rgba(20, 46, 44, 0.18); cursor: pointer;
         }
         .v55-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; display: inline-block; }
+
+        /* ====== 3B. UPGRADE #1: QUICK SHOE SIZE FILTER BAR (35 · 36 · 37 · 38 · 39 · 40) ====== */
+        .v63-size-filter-wrap {
+          max-width: 820px;
+          margin: 0 auto 24px;
+          padding: 0 18px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .v63-size-filter-bar {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          max-width: 100%;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+          background: rgba(249, 250, 248, 0.78);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border: 1px solid rgba(255, 255, 255, 0.88);
+          border-radius: 999px;
+          padding: 5px 8px;
+          box-shadow: 0 8px 22px rgba(18, 36, 34, 0.06);
+        }
+        .v63-size-filter-bar::-webkit-scrollbar { display: none; }
+        .v63-sz-lbl {
+          font-size: 10.5px;
+          font-weight: 800;
+          letter-spacing: 0.09em;
+          text-transform: uppercase;
+          color: #425A58;
+          padding: 0 6px 0 8px;
+          white-space: nowrap;
+        }
+        .v63-sz-chip {
+          flex: 0 0 auto;
+          border: 1px solid transparent;
+          background: rgba(255, 255, 255, 0.85);
+          color: #1F3533;
+          height: 32px;
+          padding: 0 13px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          white-space: nowrap;
+          font-variant-numeric: tabular-nums;
+          transition: all 0.18s ease;
+        }
+        .v63-sz-chip:hover {
+          background: #FFFFFF;
+          border-color: rgba(20, 46, 44, 0.25);
+        }
+        .v63-sz-chip.active {
+          background: #142E2C;
+          color: #FAF9F6;
+          border-color: #142E2C;
+          box-shadow: 0 4px 12px rgba(20, 46, 44, 0.22);
+        }
+        .v63-sz-cnt {
+          font-size: 10px;
+          font-weight: 600;
+          opacity: 0.68;
+        }
+        .v63-sz-chip.active .v63-sz-cnt { opacity: 0.88; color: #B4D6D3; }
 
         /* ====== 4. 4-COLUMN BORDERLESS CAPSULE PRODUCT CARDS ====== */
         body:not(.is-admin) #productGrid {
@@ -2702,14 +2865,18 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           .v54-brand-wordmark { font-size: 16px; letter-spacing: 0.22em; }
           .v54-nav-group, .v54-nav-group.right { justify-content: center; gap: 13px; }
           .v54-nav-link { font-size: 9.8px; letter-spacing: 0.1em; }
-          .v54-editorial-intro { margin: 16px auto 18px; padding: 0 12px; }
-          .v62-hero-card { padding: 18px 14px 16px; border-radius: 22px; }
+          .v54-editorial-intro { margin: 14px auto 12px; padding: 0 12px; }
+          .v62-hero-card { padding: 17px 14px 15px; border-radius: 22px; }
           .v62-hero-kicker-row { font-size: 9.5px; padding: 4.5px 12px; letter-spacing: 0.1em; }
-          .v62-hero-main-headline { font-size: 28px; margin: 9px 0 4px; }
-          .v62-hero-tier-line { font-size: 11px; letter-spacing: 0.08em; margin-bottom: 11px; }
+          .v62-hero-main-headline { font-size: 28px; margin: 8px 0 4px; }
+          .v62-hero-tier-line { font-size: 11px; letter-spacing: 0.08em; margin-bottom: 10px; }
           .v62-hero-perks { gap: 7px; }
           .v62-perk-pill { font-size: 11px; padding: 6px 11px; }
           .v54-ed-live-pill { font-size: 11px; padding: 7px 13px; border-radius: 16px; }
+          .v63-size-filter-wrap { margin: 0 auto 16px; padding: 0 12px; justify-content: flex-start; }
+          .v63-size-filter-bar { width: 100%; padding: 5px 7px; }
+          .v63-sz-lbl { display: none; }
+          .v63-sz-chip { height: 31px; padding: 0 11px; font-size: 11.5px; }
           body:not(.is-admin) main { padding: 2px 12px 18px !important; }
           body:not(.is-admin) #productGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px 11px !important;
@@ -2861,7 +3028,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           text-transform: uppercase; cursor: pointer; white-space: nowrap;
         }
 
-        /* ====== 7. SINGLE-PRODUCT FOCUS QUICK-SHOP MODAL (NO OTHER PRODUCTS SHOWN!) ====== */
+        /* ====== 7. SINGLE-PRODUCT FOCUS QUICK-SHOP MODAL + SWIPE & COLOR-GROUPED SIZES ====== */
         .v54-qs-backdrop {
           position: fixed; inset: 0; z-index: 2147483200;
           background: rgba(12, 26, 25, 0.64);
@@ -2898,7 +3065,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         }
         .v54-qs-close:hover { background: rgba(20, 46, 44, 0.18); }
 
-        /* Left Column: Pure Single-Product Stage (#EFEFED Canvas, Clean Top Title, Large Centered Photo, Own-Media Thumbs Only if >1 photo) */
         .v57-rot-stage-col {
           position: relative;
           background: #EFEFED;
@@ -2940,7 +3106,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           padding: 0 4px; font-variant-numeric: tabular-nums;
         }
 
-        /* Center Canvas holding ONLY the Selected Product's Photo */
         .v57-center-canvas {
           position: relative;
           flex: 1;
@@ -2958,6 +3123,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           overflow: hidden;
           background: #E4E2DC;
           box-shadow: 0 22px 48px rgba(15, 34, 32, 0.16);
+          touch-action: pan-y;
         }
         .v57-photo-frame img,
         .v57-photo-frame video {
@@ -2974,7 +3140,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         }
         .v57-regen-btn:hover { background: #142E2C; color: #FAF9F6; }
 
-        /* Lower-Right Vertical Stack of Circular Color Swatches (for THIS product's colors only!) */
         .v57-color-dots-rail {
           position: absolute; right: 8px; bottom: 12px;
           z-index: 11; display: flex; flex-direction: column; gap: 10px;
@@ -2992,7 +3157,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           box-shadow: 0 0 0 2.5px #EFEFED, 0 0 0 4.5px #111616;
         }
 
-        /* Own-Product Angle Thumbnails (ONLY shown when THIS product has 2+ photos/videos; NEVER shows other products!) */
         .v62-own-thumbs-row {
           display: flex; align-items: center; justify-content: center; gap: 8px;
           padding-top: 8px; overflow-x: auto; scrollbar-width: none;
@@ -3010,7 +3174,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         }
         .v62-own-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-        /* Right Column: Purchase Info, Color & Size Selection, Add to Bag */
         .v54-qs-info-col {
           padding: 26px 26px 24px; background: #FAF9F6; overflow-y: auto;
           display: flex; flex-direction: column; gap: 15px;
@@ -3049,12 +3212,23 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
           color: #4F6664; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
         }
+        .v63-color-group-block { margin-bottom: 8px; }
+        .v63-color-group-block:last-child { margin-bottom: 0; }
+        .v63-cg-head {
+          display: inline-flex; align-items: center; gap: 6px;
+          font-size: 11px; font-weight: 700; color: #364A48; margin-bottom: 5px;
+        }
+        .v63-cg-dot {
+          width: 11px; height: 11px; border-radius: 50%;
+          border: 1px solid rgba(17,22,22,0.28); display: inline-block;
+        }
         .v54-qs-sizes { display: flex; flex-wrap: wrap; gap: 7px; }
         .v54-qs-sz-btn {
           border: 1px solid #D0DBD9; background: #FFFFFF; color: #263A38;
-          border-radius: 10px; padding: 8.5px 13px; font-size: 12px; font-weight: 600;
+          border-radius: 10px; padding: 8px 13px; font-size: 12px; font-weight: 600;
           cursor: pointer; transition: none; min-height: 36px;
         }
+        .v54-qs-sz-btn.same-color { border-color: #9CB5B2; background: #F7FAF9; }
         .v54-qs-sz-btn:hover { border-color: #142E2C; }
         .v54-qs-sz-btn.active { background: #142E2C; color: #FAF9F6; border-color: #142E2C; font-weight: 700; }
         .v54-qs-qty-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
@@ -3087,6 +3261,35 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         }
         .v54-qs-sec-btn:hover { border-color: #142E2C; background: #F2F5F4; }
 
+        /* Upgrade #5 Floating Toast Banner (Zalo / TikTok WebView feedback) */
+        .v63-toast-banner {
+          position: fixed;
+          left: 50%;
+          top: max(18px, env(safe-area-inset-top, 18px));
+          transform: translateX(-50%) translateY(-22px);
+          z-index: 2147483645;
+          max-width: min(92vw, 440px);
+          background: rgba(17, 38, 36, 0.96);
+          color: #FAF9F6;
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          border-radius: 16px;
+          padding: 11px 16px;
+          font-size: 12.5px;
+          font-weight: 600;
+          line-height: 1.42;
+          text-align: center;
+          box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+        }
+        .v63-toast-banner.show {
+          opacity: 1;
+          visibility: visible;
+          transform: translateX(-50%) translateY(0);
+        }
+
         @media (max-width: 760px) {
           .v54-qs-backdrop { align-items: flex-end; padding: 0; }
           .v57-rot-dialog {
@@ -3113,6 +3316,30 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       `;
       document.head.appendChild(ps);
     }
+
+    // Upgrade #4 (Client-side enforcement): Sync <meta property="og:title">, og:description, description & twitter tags
+    const v63EnforceSeoAndOgMeta = () => {
+      const ogTitle = "HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)";
+      const ogDesc = "Tiệc Sale Giày & Dép Nữ Havana 10.12 – 13.12: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (tặng miễn phí 0đ đôi giá thấp nhất) & Freeship toàn quốc đơn từ 299.000đ.";
+      const pairs = [
+        ["property", "og:title", ogTitle],
+        ["property", "og:description", ogDesc],
+        ["property", "og:site_name", "HAVANA"],
+        ["name", "description", ogDesc],
+        ["name", "twitter:title", ogTitle],
+        ["name", "twitter:description", ogDesc]
+      ];
+      pairs.forEach(([attr, key, val]) => {
+        let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+        if (!el) {
+          el = document.createElement("meta");
+          el.setAttribute(attr, key);
+          document.head.appendChild(el);
+        }
+        if (el.getAttribute("content") !== val) el.setAttribute("content", val);
+      });
+    };
+    v63EnforceSeoAndOgMeta();
 
     // Keyboard UX: Close QuickShop or Campaign Poster cleanly on Escape key, and navigate own photos with Left/Right arrows!
     if (!window._v62KeyHandlerBound) {
@@ -3228,10 +3455,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       return `${raw} · ${code}`;
     };
 
-    // Ordered Product Media for THIS single product:
-    // 1. Hình ảnh sản phẩm bạn up lên (customImgs) luôn đứng ĐẦU TIÊN (index 0)!
-    // 2. Nếu không có hình ảnh sản phẩm up lên -> Hình ảnh Sapo (sapoImgs) đứng ĐẦU TIÊN (index 0)!
-    // 3. Nếu có video sản phẩm -> xếp phía sau ảnh đầu tiên.
     const v54GetAllMediaForProduct = (p) => {
       const list = [];
       const { customImgs, sapoImgs } = v61GetProductImageBuckets(p);
@@ -3261,7 +3484,15 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       if (v54SearchOpen && inp) setTimeout(() => inp.focus(), 40);
     };
 
-    // Render Top Frosted Pill Header + High-Impact Campaign Hero Spotlight
+    // Upgrade #1 Controller: Select Shoe Size Filter Chip
+    window.v63SelectShoeSizeFilter = function(szVal) {
+      const next = String(szVal || "ALL").toUpperCase();
+      v63SelectedShoeSize = (v63SelectedShoeSize === next && next !== "ALL") ? "ALL" : next;
+      v51CurrentPage = 1;
+      renderCatalog();
+    };
+
+    // Render Top Frosted Pill Header + High-Impact Campaign Hero Spotlight + Quick Shoe Size Filter Bar
     const v54RenderPkfuChrome = () => {
       if (document.body.classList.contains("is-admin")) return;
       const mainEl = document.querySelector("main");
@@ -3383,6 +3614,61 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           </div>
         `;
       }
+
+      // Upgrade #1 Render: Quick Shoe Size Filter Bar right below Hero Card
+      let szWrap = document.getElementById("v63SizeFilterWrap");
+      if (!szWrap) {
+        szWrap = document.createElement("div");
+        szWrap.id = "v63SizeFilterWrap";
+        szWrap.className = "v63-size-filter-wrap";
+        mainEl.parentNode.insertBefore(szWrap, mainEl);
+      }
+
+      const tabScopedList = v48ActiveZineTab === "FAV"
+        ? availList.filter((p) => v48FavSkus.has(String(p.sku || "").toUpperCase()))
+        : availList;
+      const orderedSizes = ["35", "36", "37", "38", "39", "40", "41"];
+      const sizeCounts = {};
+      orderedSizes.forEach((s) => { sizeCounts[s] = 0; });
+      tabScopedList.forEach((p) => {
+        const present = new Set();
+        (p.variants || []).forEach((v) => {
+          if (v && getVariantTotal(v) >= MIN_VAR_STOCK_V51) {
+            v63ExtractSizeTokens(v.size).forEach((tk) => present.add(tk));
+          }
+        });
+        present.forEach((tk) => {
+          if (sizeCounts[tk] !== undefined) sizeCounts[tk] += 1;
+        });
+      });
+
+      const activeSizes = orderedSizes.filter((s) => sizeCounts[s] > 0);
+      if (v63SelectedShoeSize !== "ALL" && !sizeCounts[v63SelectedShoeSize]) {
+        v63SelectedShoeSize = "ALL";
+      }
+
+      if (activeSizes.length > 0) {
+        szWrap.style.display = "flex";
+        const chipsHtml = activeSizes.map((s) => `
+          <button type="button" class="v63-sz-chip ${v63SelectedShoeSize === s ? "active" : ""}" onclick="v63SelectShoeSizeFilter('${s}')">
+            <span>Size ${s}</span>
+            <span class="v63-sz-cnt">(${sizeCounts[s]})</span>
+          </button>
+        `).join("");
+        szWrap.innerHTML = `
+          <div class="v63-size-filter-bar" role="group" aria-label="${en ? "Filter by shoe size" : "Lọc nhanh theo size giày"}">
+            <span class="v63-sz-lbl">${en ? "SHOE SIZE:" : "CHỌN SIZE:"}</span>
+            <button type="button" class="v63-sz-chip ${v63SelectedShoeSize === "ALL" ? "active" : ""}" onclick="v63SelectShoeSizeFilter('ALL')">
+              <span>${en ? "All Sizes" : "Tất cả"}</span>
+              <span class="v63-sz-cnt">(${tabScopedList.length})</span>
+            </button>
+            ${chipsHtml}
+          </div>
+        `;
+      } else {
+        szWrap.style.display = "none";
+        szWrap.innerHTML = "";
+      }
     };
 
     window.v48ToggleFav = function(sku, ev) {
@@ -3407,30 +3693,51 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       }
     };
 
-    // ====== SINGLE-PRODUCT QUICK-SHOP CONTROLLERS (NO OTHER PRODUCTS IN MODAL!) ======
+    // ====== SINGLE-PRODUCT QUICK-SHOP CONTROLLERS (UPGRADE #2: AUTO COLOR MATCH + SIZE PRE-SELECTION) ======
     const v57SyncProductSelectionState = (p, preferredColor) => {
       const colors = v57ParseProductColors(p);
-      const curDefSz = selectedVariantBySku[p.sku] || (p.variants[0] ? p.variants[0].size : "Freesize");
+      let curDefSz = selectedVariantBySku[p.sku] || (p.variants[0] ? p.variants[0].size : "Freesize");
+      if (v63SelectedShoeSize !== "ALL") {
+        const pool = preferredColor
+          ? ((colors.find((c) => c.name === preferredColor) || {}).variants || p.variants)
+          : p.variants;
+        const hitSzVar = (pool || []).find((v) => v63ExtractSizeTokens(v.size).includes(v63SelectedShoeSize));
+        if (hitSzVar) curDefSz = hitSzVar.size;
+      }
       let chosenColorObj = colors.find((c) => c.name === preferredColor)
         || colors.find((c) => c.variants.some((v) => v.size === curDefSz))
         || colors[0];
-      const chosenVar = chosenColorObj.variants.find((v) => v.size === curDefSz) || chosenColorObj.variants[0] || p.variants[0];
+      const chosenVar = chosenColorObj.variants.find((v) => v.size === curDefSz)
+        || (v63SelectedShoeSize !== "ALL" ? chosenColorObj.variants.find((v) => v63ExtractSizeTokens(v.size).includes(v63SelectedShoeSize)) : null)
+        || chosenColorObj.variants[0]
+        || p.variants[0];
       const finalSz = chosenVar ? chosenVar.size : "Freesize";
       selectedVariantBySku[p.sku] = finalSz;
       return { color: chosenColorObj ? chosenColorObj.name : "Mặc định", size: finalSz };
     };
 
+    // Upgrade #2: Smart Filename Color Matcher (`nau dam`, `nau_dam`, `nau-dam`, `naudam`)
     const v61FindColorMatchedMediaIdx = (p, colorName) => {
       if (!colorName || colorName === "Mặc định") return -1;
       const media = v54GetAllMediaForProduct(p);
       if (media.length <= 1) return -1;
-      const cNorm = String(colorName).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().trim();
-      if (!cNorm) return -1;
+      const words = v63StripVi(colorName).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return -1;
+
+      const joinedSpace = words.join(" ");
+      const joinedCompact = words.join("");
+      const tokenBoundaryRx = new RegExp(`(^|[^a-z0-9])(${words.join("[\\\\s_\\\\-]*")})([^a-z0-9]|$)`, "i");
+
+      const skuClean = v63StripVi(p && p.sku ? p.sku : "");
       for (let i = 0; i < media.length; i++) {
         if (media[i].type !== "image") continue;
-        const uNorm = decodeURIComponent(String(media[i].url || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
-        const fnOnly = uNorm.split("/").pop() || "";
-        if (fnOnly.includes(cNorm)) return i;
+        const rawFn = (decodeURIComponent(String(media[i].url || "")).split("/").pop() || "").replace(/\.[a-z0-9]+$/i, "");
+        let fnClean = v63StripVi(rawFn);
+        if (skuClean) fnClean = fnClean.replace(skuClean, " ");
+        if (tokenBoundaryRx.test(fnClean)) return i;
+        const fnSpace = fnClean.replace(/[^a-z0-9]+/g, " ").trim();
+        const fnCompact = fnSpace.replace(/\s+/g, "");
+        if (words.length >= 2 && (fnSpace.includes(joinedSpace) || fnCompact.includes(joinedCompact))) return i;
       }
       return -1;
     };
@@ -3445,6 +3752,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         if (im) v48LastClickedThumb = { img: im.currentSrc || im.src || "", rect: im.getBoundingClientRect() };
       }
       const sel = v57SyncProductSelectionState(p, "");
+      const autoMatchedIdx = v61FindColorMatchedMediaIdx(p, sel.color);
       v54QuickShopState = {
         open: true,
         sku: p.sku,
@@ -3452,14 +3760,13 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         size: sel.size,
         qty: 1,
         viewMode: "PHOTO",
-        origMediaIdx: 0 // Always open on index 0: Custom Uploaded Image first -> Sapo Image fallback!
+        origMediaIdx: autoMatchedIdx >= 0 ? autoMatchedIdx : 0
       };
       document.body.classList.add("modal-open");
       v54RenderQuickShopModal(true);
       v48SyncModalOverlayState();
     };
 
-    // Switch Color Swatch Circle for THIS product only
     window.v57SelectColorDot = function(colorName) {
       const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
       if (!p) return;
@@ -3494,10 +3801,13 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       selectedVariantBySku[p.sku] = sz;
       const colors = v57ParseProductColors(p);
       const matchedCol = colors.find((c) => c.variants.some((v) => v.size === sz));
-      if (matchedCol && matchedCol.name !== v54QuickShopState.color) {
+      if (matchedCol) {
         v54QuickShopState.color = matchedCol.name;
         const matchedIdx = v61FindColorMatchedMediaIdx(p, matchedCol.name);
-        if (matchedIdx >= 0) v54QuickShopState.origMediaIdx = matchedIdx;
+        if (matchedIdx >= 0) {
+          v54QuickShopState.viewMode = "PHOTO";
+          v54QuickShopState.origMediaIdx = matchedIdx;
+        }
       }
       const mx = Math.max(1, getMaxStockForSkuSize(p.sku, sz));
       const inCart = (cart || []).find((c) => c.sku === p.sku && c.size === sz);
@@ -3538,6 +3848,10 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       const oPrice = vpPair ? Math.max(vpPair[0], vpPair[1]) : Math.max(Number(p.origPrice || 0), fPrice);
       const dPct = (oPrice > fPrice && fPrice > 0) ? Math.max(1, Math.round((1 - fPrice / oPrice) * 100)) : 0;
 
+      const media = v54GetAllMediaForProduct(p);
+      const curM = media[Math.min(media.length - 1, Math.max(0, v54QuickShopState.origMediaIdx || 0))];
+      const chosenThumb = (curM && curM.type === "image" && curM.url) ? curM.url : v48GetPrimaryImg(p);
+
       const addQ = Math.max(1, Number(v54QuickShopState.qty) || 1);
       const existing = (cart || []).find((c) => c.sku === p.sku && c.size === sz);
       if (existing) {
@@ -3545,6 +3859,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         existing.origPrice = oPrice;
         existing.finalPrice = fPrice;
         existing.discountPct = dPct;
+        existing.image = chosenThumb;
       } else {
         cart.push({
           sku: p.sku,
@@ -3554,13 +3869,13 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           origPrice: oPrice,
           finalPrice: fPrice,
           discountPct: dPct,
-          image: v48GetPrimaryImg(p)
+          image: chosenThumb
         });
       }
 
       const stageImg = document.querySelector("#v54QuickShopModal .v57-photo-frame img");
       if (stageImg) {
-        v48LastClickedThumb = { img: v48GetPrimaryImg(p), rect: stageImg.getBoundingClientRect() };
+        v48LastClickedThumb = { img: chosenThumb, rect: stageImg.getBoundingClientRect() };
       }
 
       if (typeof persistCart === "function") persistCart();
@@ -3588,7 +3903,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         return;
       }
 
-      // Ensure currently selected size still exists after any background 45s stock sync
       if (!p.variants.some((v) => v.size === v54QuickShopState.size)) {
         const synced = v57SyncProductSelectionState(p, v54QuickShopState.color);
         v54QuickShopState.color = synced.color;
@@ -3609,7 +3923,6 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       const mIdx = Math.min(media.length - 1, Math.max(0, v54QuickShopState.origMediaIdx || 0));
       const curM = media[mIdx];
 
-      // Persistent Single-Product Dialog Shell (Zero other products!)
       let dlg = md.querySelector("#v62SingleProductDialog");
       if (!dlg) {
         md.innerHTML = `
@@ -3632,6 +3945,30 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           </div>
         `;
         dlg = md.querySelector("#v62SingleProductDialog");
+
+        // Upgrade #3B: Mobile Touch Swipe Left/Right on Photo Frame
+        const pFrame = dlg.querySelector("#v59PersistentPhotoFrame");
+        if (pFrame && !pFrame.dataset.v63SwipeBound) {
+          pFrame.dataset.v63SwipeBound = "1";
+          let touchStartX = 0, touchStartY = 0;
+          pFrame.addEventListener("touchstart", (te) => {
+            if (te.touches && te.touches.length === 1) {
+              touchStartX = te.touches[0].clientX;
+              touchStartY = te.touches[0].clientY;
+            }
+          }, { passive: true });
+          pFrame.addEventListener("touchend", (te) => {
+            if (!te.changedTouches || !te.changedTouches.length) return;
+            const dx = te.changedTouches[0].clientX - touchStartX;
+            const dy = te.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+              const curProd = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+              if (curProd && v54GetAllMediaForProduct(curProd).length > 1) {
+                window.v54SetQsMedia((v54QuickShopState.origMediaIdx || 0) + (dx < 0 ? 1 : -1));
+              }
+            }
+          }, { passive: true });
+        }
       }
 
       if (isInitialOpen) {
@@ -3646,7 +3983,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         dlg.classList.remove("v59-open-once");
       }
 
-      // 1. Update Top Bar inside Left Stage (Focused exclusively on THIS product)
+      // 1. Update Top Bar inside Left Stage
       const shortTitle = v54FormatCardTitle(p).split("·")[0].trim();
       const topBarEl = dlg.querySelector("#v59StageTopBar");
       if (topBarEl) {
@@ -3666,7 +4003,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         `;
       }
 
-      // 2. Update Center Product Photo Frame IN-PLACE (Zero image flash!)
+      // 2. Update Center Product Photo Frame IN-PLACE
       const mediaHolder = dlg.querySelector("#v59FrameMediaHolder");
       const overlaysEl = dlg.querySelector("#v59FrameOverlays");
 
@@ -3683,7 +4020,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         targetUrl = curM.url;
         targetThumb = curM.thumb || "";
         if (media.length > 1) {
-          overlaysHtml = `<button type="button" class="v57-regen-btn" onclick="v54SetQsMedia(${mIdx + 1})">${en ? `Next (${mIdx + 1}/${media.length}) →` : `Ảnh tiếp (${mIdx + 1}/${media.length}) →`}</button>`;
+          overlaysHtml = `<button type="button" class="v57-regen-btn" onclick="v54SetQsMedia(${mIdx + 1})">${en ? `Swipe / Next (${mIdx + 1}/${media.length}) →` : `Ảnh tiếp (${mIdx + 1}/${media.length}) →`}</button>`;
         }
       }
 
@@ -3706,7 +4043,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       }
       if (overlaysEl) overlaysEl.innerHTML = overlaysHtml;
 
-      // 3. Update Color Dots Rail (Only shown if product has named color variants; never shows other products)
+      // 3. Update Color Dots Rail
       const dotsRail = dlg.querySelector("#v59ColorDotsRail");
       if (dotsRail) {
         const showDots = !(colors.length === 1 && colors[0].name === "Mặc định");
@@ -3720,7 +4057,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
           : "";
       }
 
-      // 4. Update Own-Product Angle Thumbnails (ONLY if THIS single product has 2+ photos/videos; hidden completely if 1 photo!)
+      // 4. Update Own-Product Angle Thumbnails
       const ownThumbsEl = dlg.querySelector("#v62OwnMediaThumbs");
       if (ownThumbsEl) {
         if (media.length > 1) {
@@ -3736,15 +4073,37 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         }
       }
 
-      // 5. Update Right Purchase Info Column (clean, preserving scroll!)
+      // 5. Update Right Purchase Info Column (with Clean Color-Grouped Size Selection)
       const infoCol = dlg.querySelector("#v59InfoCol");
       if (infoCol) {
         const prevDlgTop = dlg.scrollTop;
         const prevInfoTop = infoCol.scrollTop;
-        const sizesHtml = (p.variants || []).map((v) => {
-          const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-          return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : ""}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
-        }).join("");
+
+        const hasNamedMultiColors = colors.length > 1 && colors.some((c) => c.name !== "Mặc định");
+        let sizesContainerHtml = "";
+        if (hasNamedMultiColors) {
+          sizesContainerHtml = colors.map((cObj) => {
+            const isCurCol = cObj.name === curColor;
+            const btns = (cObj.variants || []).map((v) => {
+              const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : (isCurCol ? "same-color" : "")}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
+            }).join("");
+            return `
+              <div class="v63-color-group-block">
+                <div class="v63-cg-head">
+                  <span class="v63-cg-dot" style="background:${cObj.hex};"></span>
+                  <span>${v54EscHtml(cObj.name)}</span>
+                </div>
+                <div class="v54-qs-sizes">${btns}</div>
+              </div>
+            `;
+          }).join("");
+        } else {
+          sizesContainerHtml = `<div class="v54-qs-sizes">${(p.variants || []).map((v) => {
+            const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+            return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : ""}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
+          }).join("")}</div>`;
+        }
 
         const hasMultiMedia = media.length > 1;
 
@@ -3773,7 +4132,7 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
               <span>${en ? "Color / Size" : "Phân loại Màu / Size"}</span>
               ${p.sizeChart ? `<button type="button" style="border:none;background:none;color:#142E2C;font-weight:700;font-size:11px;cursor:pointer;text-decoration:underline;" onclick="v57SetViewMode('${v54QuickShopState.viewMode === "SIZE" ? "PHOTO" : "SIZE"}')">${v54QuickShopState.viewMode === "SIZE" ? "← Quay lại ảnh giày" : "Bảng size"}</button>` : ""}
             </div>
-            <div class="v54-qs-sizes">${sizesHtml}</div>
+            ${sizesContainerHtml}
           </div>
 
           <div class="v54-qs-qty-row">
@@ -4001,12 +4360,15 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
       v48RenderZineHeaderAndNav();
       v54RenderPkfuChrome();
 
-      const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const qRaw = (document.getElementById("searchInput")?.value || "").trim();
+      const qNorm = v63StripVi(qRaw);
+      const qTokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
+      const qSkuCompact = qNorm.replace(/[^a-z0-9]+/g, "");
       const grid = document.getElementById("productGrid");
       const sentinel = document.getElementById("scrollSentinel");
       if (sentinel) { sentinel.style.display = "none"; sentinel.textContent = ""; }
 
-      const sig = `${v48ActiveZineTab}|${q}|${document.body.classList.contains("is-admin") ? adminMediaFilter : ""}`;
+      const sig = `${v48ActiveZineTab}|${v63SelectedShoeSize}|${qNorm}|${document.body.classList.contains("is-admin") ? adminMediaFilter : ""}`;
       if (sig !== v51LastFilterSig) {
         v51CurrentPage = 1;
         v51LastFilterSig = sig;
@@ -4016,11 +4378,19 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
         if (!v44IsPkItem(p)) return false;
         if (getProductTotal(p) < MIN_STOCK_V44) return false;
         if (v48ActiveZineTab === "FAV" && !v48FavSkus.has(String(p.sku || "").toUpperCase())) return false;
+        if (v63SelectedShoeSize !== "ALL" && !v63ProductHasShoeSize(p, v63SelectedShoeSize)) return false;
         if (document.body.classList.contains("is-admin")) {
           if (adminMediaFilter === "MISSING" && hasCustomProductMedia(p)) return false;
           if (adminMediaFilter === "HAS_MEDIA" && !hasCustomProductMedia(p)) return false;
         }
-        if (q && !p.sku.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return false;
+        if (qTokens.length > 0) {
+          const varJoin = Array.isArray(p.variants) ? p.variants.map((v) => v && v.size).join(" ") : "";
+          const hayNorm = v63StripVi(`${p.sku || ""} ${p.name || ""} ${varJoin}`);
+          const skuCompact = v63StripVi(p.sku || "").replace(/[^a-z0-9]+/g, "");
+          const matchAllTokens = qTokens.every((tk) => hayNorm.includes(tk));
+          const matchSkuCompact = qSkuCompact.length >= 2 && skuCompact.includes(qSkuCompact);
+          if (!matchAllTokens && !matchSkuCompact) return false;
+        }
         return true;
       });
 
@@ -4034,7 +4404,11 @@ V44_INDEX_JS_ADDON = r"""/* === v62: HAVANA LUXURY BOUTIQUE FINAL RELEASE — HI
             <button type="button" class="v53-pg-btn" onclick="v48SetZineTab('ALL')">← Xem Bộ Sưu Tập</button>
           </div>`;
         } else {
-          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px 22px;background:rgba(250,249,246,0.88);border-radius:24px;color:#142E2C;">Không tìm thấy thiết kế Giày Dép (PK) nào khớp từ khóa tìm kiếm.</div>`;
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 22px;background:rgba(250,249,246,0.88);border-radius:24px;color:#142E2C;max-width:480px;margin:0 auto;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:700;margin-bottom:8px;">Không tìm thấy mẫu phù hợp</div>
+            <div style="font-size:12px;margin-bottom:16px;color:#4F6664;">Thử chọn Size khác hoặc xóa bộ lọc tìm kiếm để xem toàn bộ mẫu Giày &amp; Dép hiện có.</div>
+            <button type="button" class="v53-pg-btn" onclick="document.getElementById('searchInput').value='';v63SelectShoeSizeFilter('ALL');">↺ Xem Tất Cả Mẫu</button>
+          </div>`;
         }
         v48RenderVisualBasketDock();
         return;
@@ -4414,8 +4788,25 @@ def upgrade_repo_files_v42():
         vi_font_tag = '<link id="havanaViFontHead" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap">'
         if "Playfair+Display" not in html and "</head>" in html:
             html = html.replace("</head>", f"  {vi_font_tag}\n</head>", 1)
-        html = re.sub(r'(<title>)[^<]*(</title>)', r'\1HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, count=1)
-        html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', r'\1HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)\2', html, flags=re.I)
+        og_title_val = "HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Freeship 299K)"
+        og_desc_val = "Tiệc Sale Giày & Dép Nữ Havana 10.12 – 13.12: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (tặng miễn phí 0đ đôi giá thấp nhất) & Freeship toàn quốc đơn từ 299.000đ."
+        html = re.sub(r"(<title>)[^<]*(</title>)", lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html, count=1)
+        for m_attr, m_key, m_val in (
+            ("property", "og:title", og_title_val),
+            ("property", "og:description", og_desc_val),
+            ("name", "description", og_desc_val),
+            ("name", "twitter:title", og_title_val),
+            ("name", "twitter:description", og_desc_val),
+        ):
+            pat1 = re.compile(r"(<meta\b[^>]*\b" + re.escape(m_attr) + r"""=["']""" + re.escape(m_key) + r"""["'][^>]*\bcontent=["'])[^"']*(["'])""", re.I)
+            pat2 = re.compile(r"""(<meta\b[^>]*\bcontent=["'])[^"']*(["'][^>]*\b""" + re.escape(m_attr) + r"""=["']""" + re.escape(m_key) + r"""["'])""", re.I)
+            if pat1.search(html):
+                html = pat1.sub(lambda m, v=m_val: f"{m.group(1)}{v}{m.group(2)}", html)
+            elif pat2.search(html):
+                html = pat2.sub(lambda m, v=m_val: f"{m.group(1)}{v}{m.group(2)}", html)
+            elif "</head>" in html:
+                html = html.replace("</head>", f'  <meta {m_attr}="{m_key}" content="{m_val}">\n</head>', 1)
+        html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html, flags=re.I)
         html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👠 TUẦN LỄ GIÀY DÉP HAVANA\2', html, count=1)
         html = re.sub(r'(<span id="subBrandText">)[^<]*(</span>)', r'\1(10–13/12 • Toàn hệ thống • Mua 2 Tặng 1)\2', html, count=1)
         html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA • TUẦN LỄ GIÀY DÉP (10–13/12 • TOÀN HỆ THỐNG)\2', html, count=1)
@@ -4535,7 +4926,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v62 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v63 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4545,7 +4936,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v62 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v63 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -4751,4 +5142,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V62 ===
+# === HET FILE V63 ===
