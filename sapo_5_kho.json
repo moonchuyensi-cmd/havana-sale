@@ -2,8 +2,8 @@
   "min_stock_rule": 4,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "13:44 08/12",
-  "synced_epoch": 1796712278,
+  "synced_at": "13:56 08/12",
+  "synced_epoch": 1796713013,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -47,9 +47,9 @@
       "origPrice": 199000,
       "salePrice": 199000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/8d4bc7a7-4a81-4cd4-a8cf-0a3963b3cb8d.jpg",
+      "image": "./images/PK1189.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/8d4bc7a7-4a81-4cd4-a8cf-0a3963b3cb8d.jpg"
+        "./images/PK1189.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/8d4bc7a7-4a81-4cd4-a8cf-0a3963b3cb8d.jpg"
@@ -113,8 +113,10 @@
           }
         }
       ],
-      "customImages": [],
-      "hasCustomMedia": false
+      "customImages": [
+        "./images/PK1189.jpg"
+      ],
+      "hasCustomMedia": true
     },
     {
       "sku": "PK1188",
