@@ -2,8 +2,8 @@
   "min_stock_rule": 4,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "12:51 08/12",
-  "synced_epoch": 1796709098,
+  "synced_at": "13:05 08/12",
+  "synced_epoch": 1796709914,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
