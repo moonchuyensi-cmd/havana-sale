@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v53 - CHUYEN TRANG BINH THUONG GON MUOT + TOI GIAN PHAN THONG TIN DAU TRANG)
+# AUTO_SYNC_SAPO.PY (v54 - GIAO DIEN SAN PHAM CAPSULE TOI GIAN PHONG CACH PKFU THEO TONE MAU HAVANA)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -197,7 +197,7 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGINATION + COMPACT ESSENTIAL PROMO HEADER + SILENT 5-WH STOCK > 3 === */
+V44_INDEX_JS_ADDON = r"""/* === v54: HAVANA SAGE-MINT PKFU CAPSULE GALLERY + 4-COL FLOATING CARDS + QUICK-SHOP DRAWER + SILENT 5-WH STOCK > 3 === */
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
@@ -2082,7 +2082,7 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
 
     // Auto-detect any open modal/lightbox so the Mint Basket NEVER covers Bill Modal, Zalo buttons, or Popups!
     const v48IsAnyModalOpen = () => {
-      const ids = ["billModal", "v44PosterModal", "v48TryOnModal", "zoomModal", "lightboxModal", "adminModal"];
+      const ids = ["billModal", "v44PosterModal", "v48TryOnModal", "v54QuickShopModal", "zoomModal", "lightboxModal", "adminModal"];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (!el) continue;
@@ -2449,68 +2449,1251 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
       md.classList.add("open");
     };
 
-    // === v53: SILENT 5-WH STOCK (> 3) + STANDARD CLEAN E-COMMERCE PAGINATION ===
-    const V53_ITEMS_PER_PAGE = 12; // 4 hàng x 3 cột trên PC, 6 hàng x 2 cột trên Điện thoại
+    // === v54: HAVANA PKFU MINIMALIST CAPSULE STOREFRONT (4-COL FLOATING CARDS + FLOATING PILL NAV + QUICK-SHOP MODAL) ===
+    const V53_ITEMS_PER_PAGE = 12; // 3 hang x 4 cot tren PC (dung layout PKFU), 6 hang x 2 cot tren Mobile
     let v51CurrentPage = 1;
     let v51LastFilterSig = "";
+    let v54SearchOpen = false;
+    let v54QuickShopState = { open: false, sku: "", size: "", qty: 1, mediaIdx: 0, showSizeChart: false };
 
-    if (!document.getElementById("v53StandardPagerStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v54PkfuHavanaStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v53StandardPagerStyle";
+      ps.id = "v54PkfuHavanaStyle";
       ps.textContent = `
-        /* Standard Clean Pagination Bar */
-        .v53-std-pager {
-          display: flex; align-items: center; justify-content: center; gap: 6px;
+        /* ====== 1. HAVANA SAGE-MINT STUDIO BACKDROP (PKFU GALLERY CANVAS) ====== */
+        body:not(.is-admin) {
+          background-color: #93C9C7 !important;
+          background-image: linear-gradient(180deg, #9FD3D1 0%, #8DC4C2 46%, #95CBC9 100%) !important;
+          background-size: 100% 100% !important;
+          color: #0F3F3C !important;
+        }
+        /* Hide legacy top header, promo box & zine nav in public storefront so Floating Pill Header + Centered Editorial Intro shine cleanly */
+        body:not(.is-admin) > header,
+        body:not(.is-admin) .topbar,
+        body:not(.is-admin) .site-header,
+        body:not(.is-admin) #v44PromoBanner,
+        body:not(.is-admin) #v48ZineNav,
+        body:not(.is-admin) #v48ZineHero {
+          display: none !important;
+        }
+        body:not(.is-admin) main {
+          max-width: 1240px !important;
+          margin: 0 auto !important;
+          padding: 6px 22px 18px !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          border-radius: 0 !important;
+        }
+        body:not(.is-admin) main::before {
+          display: none !important;
+        }
+        /* Hide default toolbar visually unless search is toggled open */
+        body:not(.is-admin) main .toolbar {
+          max-width: 520px !important;
+          margin: 0 auto 22px !important;
+          padding: 0 !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          display: none !important;
+        }
+        body:not(.is-admin).v54-search-active main .toolbar {
+          display: flex !important;
+          justify-content: center !important;
+        }
+        body:not(.is-admin) #searchInput {
+          width: 100% !important;
+          height: 44px !important;
+          border-radius: 999px !important;
+          background: rgba(255, 255, 255, 0.96) !important;
+          border: 2px solid #FFFFFF !important;
+          padding: 0 18px !important;
+          font-size: 16px !important;
+          color: #0F3F3C !important;
+          box-shadow: 0 10px 24px rgba(13, 59, 56, 0.14) !important;
+        }
+        body:not(.is-admin) #countResultBadge,
+        body:not(.is-admin) #liveSyncBadge {
+          display: none !important;
+        }
+
+        /* ====== 2. FLOATING PILL TOP HEADER BAR (PKFU STYLE IN HAVANA CREAM/TEAL) ====== */
+        .v54-pill-header-wrap {
+          max-width: 1240px;
+          margin: 0 auto;
+          padding: 14px 22px 0;
+          position: sticky;
+          top: 0;
+          z-index: 85;
+        }
+        body.is-admin .v54-pill-header-wrap,
+        body.is-admin .v54-editorial-intro,
+        body.is-admin .v54-bottom-feature-wrap {
+          display: none !important;
+        }
+        .v54-pill-header {
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          gap: 12px;
+          background: rgba(246, 246, 240, 0.93);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border: 1.5px solid rgba(255, 255, 255, 0.92);
+          border-radius: 999px;
+          padding: 9px 22px;
+          box-shadow: 0 10px 26px rgba(13, 59, 56, 0.13);
+        }
+        .v54-nav-group {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .v54-nav-group::-webkit-scrollbar { display: none; }
+        .v54-nav-group.right {
+          justify-content: flex-end;
+        }
+        .v54-nav-link {
+          background: transparent;
+          border: none;
+          padding: 5px 2px;
+          font-size: 11.5px;
+          font-weight: 800;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: #134E4A;
+          cursor: pointer;
+          white-space: nowrap;
+          position: relative;
+          transition: color 0.18s ease, opacity 0.18s ease;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .v54-nav-link:hover { color: #092C2A; opacity: 0.82; }
+        .v54-nav-link.active::after {
+          content: "";
+          position: absolute;
+          left: 0; right: 0; bottom: 0;
+          height: 2px;
+          border-radius: 2px;
+          background: #114B47;
+        }
+        .v54-brand-center {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          text-decoration: none;
+          padding: 0 8px;
+        }
+        .v54-brand-center img {
+          width: 30px;
+          height: 30px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 1.5px solid #FFFFFF;
+          box-shadow: 0 2px 8px rgba(17, 75, 71, 0.22);
+        }
+        .v54-brand-wordmark {
+          font-size: 20px;
+          font-weight: 900;
+          letter-spacing: 0.08em;
+          color: #0D3B38;
+          line-height: 1;
+        }
+
+        /* ====== 3. CENTERED EDITORIAL INTRO (LIKE "Сумки" + SHORT DESCRIPTION) ====== */
+        .v54-editorial-intro {
+          max-width: 600px;
+          margin: 26px auto 22px;
+          padding: 0 16px;
+          text-align: center;
+        }
+        .v54-ed-title {
+          font-size: clamp(22px, 3vw, 28px);
+          font-weight: 700;
+          color: #0B3532;
+          margin: 0 0 10px;
+          letter-spacing: -0.01em;
+        }
+        .v54-ed-desc {
+          font-size: 12.2px;
+          line-height: 1.62;
+          color: #124542;
+          font-weight: 600;
+          margin: 0 auto;
+          max-width: 510px;
+        }
+        .v54-ed-live-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
           flex-wrap: wrap;
-          margin: 10px 0 12px; padding: 8px 12px;
+          margin-top: 12px;
+          padding: 6px 14px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.88);
+          border: 1.5px solid #FFFFFF;
+          box-shadow: 0 6px 16px rgba(13, 59, 56, 0.1);
+          font-size: 12px;
+          font-weight: 700;
+          color: #114B47;
+        }
+
+        /* ====== 4. 4-COLUMN FLOATING CAPSULE PRODUCT GRID & CARDS (EXACT PKFU PROPORTIONS) ====== */
+        body:not(.is-admin) #productGrid {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 28px 22px !important;
+          align-items: stretch !important;
+        }
+        @media (max-width: 1023px) {
+          body:not(.is-admin) #productGrid {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 20px 16px !important;
+          }
+        }
+        @media (max-width: 640px) {
+          .v54-pill-header-wrap { padding: 10px 10px 0; }
+          .v54-pill-header {
+            grid-template-columns: 1fr;
+            gap: 6px;
+            border-radius: 22px;
+            padding: 9px 14px;
+          }
+          .v54-brand-center { order: -1; }
+          .v54-nav-group, .v54-nav-group.right {
+            justify-content: center;
+            gap: 12px;
+          }
+          .v54-nav-link { font-size: 10.8px; }
+          .v54-editorial-intro { margin: 16px auto 16px; }
+          .v54-ed-desc { font-size: 11.5px; }
+          body:not(.is-admin) main { padding: 4px 11px 14px !important; }
+          body:not(.is-admin) #productGrid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 14px 11px !important;
+          }
+        }
+
+        /* Reset old Scrapbook Washi Tape & Borders on PKFU Cards */
+        body:not(.is-admin) #productGrid > .v54-pkfu-card {
+          position: relative !important;
+          background: #FFFFFF !important;
+          border: none !important;
+          border-radius: 26px !important;
+          padding: 5px 5px 0 !important;
+          box-shadow: 0 15px 30px rgba(11, 53, 50, 0.18), 0 4px 10px rgba(11, 53, 50, 0.08) !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          cursor: pointer !important;
+          transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease !important;
+        }
+        body:not(.is-admin) #productGrid > .v54-pkfu-card::before {
+          display: none !important;
+          content: none !important;
+        }
+        body:not(.is-admin) #productGrid > .v54-pkfu-card:hover {
+          transform: translateY(-5px) !important;
+          box-shadow: 0 22px 38px rgba(11, 53, 50, 0.24), 0 6px 14px rgba(11, 53, 50, 0.11) !important;
+        }
+
+        .v54-pkfu-media {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 3 / 3.55;
+          background: #ECECE7;
+          border-radius: 21px 21px 4px 4px;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .v54-pkfu-media img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .v54-pkfu-card:hover .v54-pkfu-media img {
+          transform: scale(1.035);
+        }
+        .v54-in-cart-pill {
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          z-index: 4;
+          background: rgba(17, 75, 71, 0.88);
+          color: #F5F5E8;
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 3px 9px;
+          border-radius: 999px;
+          backdrop-filter: blur(6px);
+          font-variant-numeric: tabular-nums;
+        }
+        .v54-video-dot {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 4;
+          background: rgba(255, 255, 255, 0.86);
+          color: #114B47;
+          font-size: 10px;
+          font-weight: 800;
+          padding: 3px 8px;
+          border-radius: 999px;
+        }
+        .v54-hover-cta {
+          position: absolute;
+          left: 50%;
+          bottom: 10px;
+          transform: translateX(-50%) translateY(8px);
+          opacity: 0;
+          z-index: 4;
+          background: rgba(255, 255, 255, 0.94);
+          color: #0F3F3C;
+          border: 1px solid rgba(138, 210, 209, 0.8);
+          padding: 5px 13px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+          box-shadow: 0 4px 12px rgba(13, 59, 56, 0.16);
+          transition: opacity 0.2s ease, transform 0.2s ease;
+          pointer-events: none;
+        }
+        .v54-pkfu-card:hover .v54-hover-cta {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+
+        /* Clean White Label Strip at Bottom of Card (Centered Title + Price, Heart ♡ on Right) */
+        .v54-pkfu-foot {
+          position: relative;
+          background: #FFFFFF;
+          padding: 12px 34px 15px 34px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          min-height: 62px;
+          flex: 1;
+        }
+        .v54-pkfu-title {
+          font-size: 13.2px;
+          font-weight: 700;
+          color: #103A37;
+          line-height: 1.3;
+          max-width: 100%;
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .v54-pkfu-price-row {
+          margin-top: 3px;
+          display: inline-flex;
+          align-items: baseline;
+          justify-content: center;
+          gap: 6px;
+          font-variant-numeric: tabular-nums;
+        }
+        .v54-pkfu-price {
+          font-size: 12px;
+          font-weight: 600;
+          color: #3D6B68;
+          letter-spacing: -0.01em;
+        }
+        .v54-pkfu-orig {
+          font-size: 11px;
+          color: #94A3B8;
+          text-decoration: line-through;
+        }
+        .v54-pkfu-heart {
+          position: absolute;
+          right: 10px;
+          top: 10px;
+          width: 30px;
+          height: 30px;
+          border: none;
+          background: transparent;
+          color: #134E4A;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+        }
+        .v54-pkfu-heart:hover {
+          transform: scale(1.14);
+          background: #EEF9F8;
+        }
+        .v54-pkfu-heart.is-fav {
+          color: #BE123C;
+        }
+        .v54-pkfu-heart svg {
+          width: 16px;
+          height: 16px;
+          display: block;
+        }
+
+        @media (max-width: 640px) {
+          body:not(.is-admin) #productGrid > .v54-pkfu-card {
+            border-radius: 20px !important;
+            padding: 4px 4px 0 !important;
+          }
+          .v54-pkfu-media { border-radius: 16px 16px 3px 3px; }
+          .v54-pkfu-foot { padding: 10px 28px 12px 10px; min-height: 54px; }
+          .v54-pkfu-title { font-size: 12.2px; }
+          .v54-pkfu-price { font-size: 11.5px; }
+          .v54-pkfu-heart { right: 5px; top: 7px; width: 27px; height: 27px; }
+          .v54-pkfu-heart svg { width: 14.5px; height: 14.5px; }
+          .v54-hover-cta { display: none; }
+        }
+
+        /* ====== 5. FLOATING PILL PAGINATION ON SAGE-MINT CANVAS ====== */
+        .v53-std-pager {
+          display: flex; align-items: center; justify-content: center; gap: 7px;
+          flex-wrap: wrap;
+          margin: 8px 0 18px; padding: 6px 10px;
           user-select: none;
         }
         .v53-std-pager.bottom-pager {
-          margin: 18px 0 6px; padding-top: 14px;
-          border-top: 1px dashed rgba(138, 210, 209, 0.75);
+          margin: 26px 0 10px;
         }
         .v53-pg-btn {
           display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-          background: #FFFFFF; color: #134E4A;
-          border: 1.5px solid #CBD5E1; border-radius: 10px;
-          height: 36px; padding: 0 13px; font-size: 13px; font-weight: 700;
+          background: rgba(255, 255, 255, 0.92); color: #0F3F3C;
+          border: 1.5px solid #FFFFFF; border-radius: 999px;
+          height: 36px; padding: 0 15px; font-size: 12.5px; font-weight: 800;
           cursor: pointer; white-space: nowrap;
-          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+          box-shadow: 0 6px 16px rgba(13, 59, 56, 0.12);
+          transition: all 0.16s ease;
         }
         .v53-pg-btn:hover:not(:disabled) {
-          border-color: #3B9B96; background: #EEF9F8; color: #155E59;
+          background: #114B47; color: #F5F5E8; border-color: #114B47;
         }
-        .v53-pg-btn:disabled {
-          opacity: 0.4; cursor: not-allowed;
-        }
+        .v53-pg-btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
         .v53-pg-num {
           min-width: 36px; height: 36px; padding: 0 8px;
-          border-radius: 10px; border: 1.5px solid #CBD5E1;
-          background: #FFFFFF; color: #334155;
-          font-size: 13px; font-weight: 800; cursor: pointer;
+          border-radius: 50%; border: 1.5px solid #FFFFFF;
+          background: rgba(255, 255, 255, 0.92); color: #134E4A;
+          font-size: 12.5px; font-weight: 800; cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center;
           font-variant-numeric: tabular-nums;
-          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+          box-shadow: 0 6px 16px rgba(13, 59, 56, 0.11);
+          transition: all 0.16s ease;
         }
-        .v53-pg-num:hover { border-color: #3B9B96; color: #155E59; background: #EEF9F8; }
+        .v53-pg-num:hover { background: #FFFFFF; transform: translateY(-1px); }
         .v53-pg-num.active {
-          background: #155E59; color: #FFFFFF; border-color: #155E59;
-          box-shadow: 0 3px 8px rgba(21, 94, 89, 0.2);
+          background: #114B47; color: #F5F5E8; border-color: #114B47;
+          box-shadow: 0 8px 18px rgba(13, 59, 56, 0.25);
         }
-        .v53-pg-dots {
-          color: #94A3B8; font-weight: 700; font-size: 13px; padding: 0 4px;
+        .v53-pg-dots { color: #134E4A; font-weight: 800; font-size: 13px; padding: 0 4px; }
+
+        /* ====== 6. BOTTOM EDITORIAL FEATURE CAPSULE (LIKE "Наша Упаковка" IN PKFU) ====== */
+        .v54-bottom-feature-wrap {
+          max-width: 1240px;
+          margin: 18px auto 8px;
+          padding: 0 16px;
+          display: flex;
+          justify-content: center;
         }
-        @media (max-width: 768px) {
-          .v53-std-pager { gap: 5px; padding: 6px 4px; margin: 6px 0 10px; }
-          .v53-pg-btn { height: 33px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
-          .v53-pg-num { min-width: 33px; height: 33px; font-size: 12px; border-radius: 8px; }
+        .v54-bottom-feature-card {
+          width: 100%;
+          max-width: 470px;
+          background: #F6F6F1;
+          border: 4px solid #FFFFFF;
+          border-radius: 26px;
+          padding: 10px;
+          box-shadow: 0 16px 34px rgba(11, 53, 50, 0.18);
+          display: grid;
+          grid-template-columns: 156px 1fr;
+          gap: 16px;
+          align-items: center;
+        }
+        .v54-bf-img-box {
+          width: 100%;
+          aspect-ratio: 3 / 3.6;
+          border-radius: 18px;
+          background: linear-gradient(145deg, #DDF3F2 0%, #EFF8F7 100%);
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 8px;
+        }
+        .v54-bf-img-box img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          filter: drop-shadow(0 8px 14px rgba(13, 59, 56, 0.2));
+        }
+        .v54-bf-text {
+          padding-right: 8px;
+          color: #0F3F3C;
+        }
+        .v54-bf-text h3 {
+          font-size: 15px;
+          font-weight: 800;
+          margin: 0 0 8px;
+          color: #0B3532;
+        }
+        .v54-bf-text p {
+          font-size: 11.8px;
+          line-height: 1.55;
+          color: #285956;
+          margin: 0 0 10px;
+          font-weight: 600;
+        }
+        .v54-bf-actions {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .v54-bf-chip {
+          background: #FFFFFF;
+          color: #114B47;
+          border: 1.2px solid #8AD2D1;
+          border-radius: 999px;
+          padding: 4px 10px;
+          font-size: 11px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: background 0.16s ease;
+        }
+        .v54-bf-chip:hover { background: #EEF9F8; }
+        @media (max-width: 500px) {
+          .v54-bottom-feature-card {
+            grid-template-columns: 118px 1fr;
+            gap: 12px;
+            border-radius: 22px;
+          }
+        }
+
+        /* ====== 7. SLEEK HAVANA QUICK-SHOP & GALLERY CAPSULE MODAL ====== */
+        .v54-qs-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 2147483200;
+          background: rgba(10, 38, 36, 0.68);
+          backdrop-filter: blur(7px);
+          -webkit-backdrop-filter: blur(7px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: 14px;
+        }
+        .v54-qs-backdrop.open { display: flex !important; }
+        .v54-qs-dialog {
+          position: relative;
+          width: 100%;
+          max-width: 760px;
+          max-height: 90dvh;
+          background: #F8F8F4;
+          border: 3px solid #FFFFFF;
+          border-radius: 28px;
+          box-shadow: 0 28px 65px rgba(0, 0, 0, 0.42);
+          overflow: hidden;
+          display: grid;
+          grid-template-columns: 1.02fr 0.98fr;
+          animation: v46PopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .v54-qs-close {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          z-index: 20;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 1.5px solid #FFFFFF;
+          background: rgba(17, 75, 71, 0.88);
+          color: #FFFFFF;
+          font-size: 16px;
+          font-weight: 900;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .v54-qs-media-col {
+          background: #ECECE7;
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          min-height: 340px;
+          overflow: hidden;
+        }
+        .v54-qs-main-stage {
+          position: relative;
+          width: 100%;
+          flex: 1;
+          min-height: 290px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .v54-qs-main-stage img,
+        .v54-qs-main-stage video {
+          width: 100%;
+          height: 100%;
+          max-height: 470px;
+          object-fit: cover;
+          display: block;
+        }
+        .v54-qs-nav-arr {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(255, 255, 255, 0.88);
+          color: #0F3F3C;
+          font-size: 16px;
+          font-weight: 900;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+          z-index: 6;
+        }
+        .v54-qs-nav-arr.prev { left: 10px; }
+        .v54-qs-nav-arr.next { right: 10px; }
+        .v54-qs-thumbs {
+          display: flex;
+          gap: 7px;
+          padding: 9px 12px;
+          background: rgba(255, 255, 255, 0.78);
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .v54-qs-thumbs::-webkit-scrollbar { display: none; }
+        .v54-qs-thumb {
+          width: 48px;
+          height: 48px;
+          border-radius: 10px;
+          overflow: hidden;
+          border: 2px solid transparent;
+          cursor: pointer;
+          flex-shrink: 0;
+          background: #FFFFFF;
+          padding: 0;
+        }
+        .v54-qs-thumb.active { border-color: #114B47; }
+        .v54-qs-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .v54-qs-info-col {
+          padding: 22px 22px 20px;
+          background: #FFFFFF;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 13px;
+        }
+        .v54-qs-sku-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-right: 34px;
+        }
+        .v54-qs-sku-tag {
+          background: #EEF9F8;
+          color: #114B47;
+          border: 1px solid #8AD2D1;
+          font-size: 11.5px;
+          font-weight: 800;
+          padding: 3px 10px;
+          border-radius: 999px;
+        }
+        .v54-qs-promo-tag {
+          background: #FFF1F2;
+          color: #BE123C;
+          border: 1px solid #FDA4AF;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 3px 10px;
+          border-radius: 999px;
+        }
+        .v54-qs-name {
+          font-size: 18px;
+          font-weight: 800;
+          color: #0D3B38;
+          line-height: 1.3;
+          margin: 0;
+        }
+        .v54-qs-price-box {
+          display: flex;
+          align-items: baseline;
+          gap: 9px;
+          font-variant-numeric: tabular-nums;
+        }
+        .v54-qs-price-sale {
+          font-size: 22px;
+          font-weight: 900;
+          color: #114B47;
+        }
+        .v54-qs-price-orig {
+          font-size: 14px;
+          color: #94A3B8;
+          text-decoration: line-through;
+        }
+        .v54-qs-sec-lbl {
+          font-size: 12px;
+          font-weight: 800;
+          color: #335C59;
+          margin-bottom: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .v54-qs-sizes {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+        .v54-qs-sz-btn {
+          border: 1.5px solid #CBD5E1;
+          background: #FFFFFF;
+          color: #1E293B;
+          border-radius: 12px;
+          padding: 7px 13px;
+          font-size: 12.5px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .v54-qs-sz-btn:hover {
+          border-color: #3B9B96;
+          background: #F4FBF9;
+        }
+        .v54-qs-sz-btn.active {
+          background: #114B47;
+          color: #F5F5E8;
+          border-color: #114B47;
+          box-shadow: 0 4px 12px rgba(17, 75, 71, 0.22);
+        }
+        .v54-qs-qty-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding-top: 4px;
+        }
+        .v54-qs-stepper {
+          display: inline-flex;
+          align-items: center;
+          border: 1.5px solid #8AD2D1;
+          border-radius: 999px;
+          background: #F4FBF9;
+          overflow: hidden;
+        }
+        .v54-qs-stepper button {
+          width: 34px;
+          height: 34px;
+          border: none;
+          background: transparent;
+          color: #0F3F3C;
+          font-size: 16px;
+          font-weight: 900;
+          cursor: pointer;
+        }
+        .v54-qs-stepper span {
+          min-width: 32px;
+          text-align: center;
+          font-size: 13.5px;
+          font-weight: 800;
+          color: #0F3F3C;
+          font-variant-numeric: tabular-nums;
+        }
+        .v54-qs-actions {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-top: auto;
+          padding-top: 6px;
+        }
+        .v54-qs-add-btn {
+          width: 100%;
+          padding: 13px 16px;
+          border: none;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #2B8A85 0%, #114B47 100%);
+          color: #F5F5E8;
+          font-size: 14px;
+          font-weight: 900;
+          cursor: pointer;
+          box-shadow: 0 8px 20px rgba(17, 75, 71, 0.28);
+          transition: transform 0.16s ease;
+        }
+        .v54-qs-add-btn:hover { transform: translateY(-1px); }
+        .v54-qs-sub-btns {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+        .v54-qs-sec-btn {
+          padding: 9px 12px;
+          border-radius: 999px;
+          border: 1.5px solid #8AD2D1;
+          background: #F4FBF9;
+          color: #114B47;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          text-align: center;
+        }
+        .v54-qs-sec-btn:hover { background: #E3F6F5; }
+
+        @media (max-width: 720px) {
+          .v54-qs-backdrop { align-items: flex-end; padding: 0; }
+          .v54-qs-dialog {
+            grid-template-columns: 1fr;
+            max-height: 90dvh;
+            border-radius: 26px 26px 0 0;
+            border-bottom: none;
+            overflow-y: auto;
+          }
+          .v54-qs-media-col { min-height: 250px; max-height: 310px; }
+          .v54-qs-main-stage { min-height: 210px; }
+          .v54-qs-main-stage img, .v54-qs-main-stage video { max-height: 260px; object-fit: contain; }
+          .v54-qs-info-col { padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: visible; }
+          .v54-qs-name { font-size: 16px; }
         }
       `;
       document.head.appendChild(ps);
     }
 
-    // Strip ALL stock numbers & warehouse breakdown boxes from any card HTML string
+    const v54HeartSvg = (filled) => filled
+      ? `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+    const v54EscHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const v54FormatCardTitle = (p) => {
+      const code = String(p.sku || "").trim().toUpperCase();
+      let cleanName = String(p.name || "").trim();
+      // Strip trailing duplicate SKU from name so we can format cleanly like "Giày búp bê #PK1184"
+      cleanName = cleanName.replace(new RegExp("\\s*[-–•]?\\s*\\[?" + code + "\\]?\\s*$", "i"), "").trim();
+      if (!cleanName) return `#${code}`;
+      return `${cleanName} #${code}`;
+    };
+
+    const v54GetAllMediaForProduct = (p) => {
+      const list = [];
+      if (p && p.video && !String(p.video).startsWith("data:image")) {
+        list.push({ type: "video", url: p.video, thumb: v48GetPrimaryImg(p) });
+      }
+      const imgs = [];
+      if (p && p.image && !String(p.image).startsWith("data:image/svg")) imgs.push(p.image);
+      if (p && Array.isArray(p.images)) p.images.forEach((u) => { if (u && !imgs.includes(u)) imgs.push(u); });
+      if (!imgs.length && p && Array.isArray(p.sapoImages)) p.sapoImages.forEach((u) => { if (u && !imgs.includes(u)) imgs.push(u); });
+      if (!imgs.length) imgs.push(HAVANA_PK_LOGO_URI);
+      imgs.forEach((u) => list.push({ type: "image", url: u, thumb: u }));
+      return list;
+    };
+
+    window.v54ToggleSearchBar = function() {
+      const inp = document.getElementById("searchInput");
+      if (inp && inp.value.trim() && v54SearchOpen) {
+        inp.value = "";
+        v54SearchOpen = false;
+        document.body.classList.remove("v54-search-active");
+        renderCatalog();
+        return;
+      }
+      v54SearchOpen = !v54SearchOpen;
+      document.body.classList.toggle("v54-search-active", v54SearchOpen);
+      if (v54SearchOpen && inp) {
+        setTimeout(() => inp.focus(), 40);
+      }
+    };
+
+    // Render PKFU Floating Pill Header + Centered Editorial Intro + Bottom Feature Capsule
+    const v54RenderPkfuChrome = () => {
+      if (document.body.classList.contains("is-admin")) return;
+      const mainEl = document.querySelector("main");
+      if (!mainEl) return;
+
+      const en = currentLang === "EN";
+      const st = v44CalcCombo(typeof cart !== "undefined" ? cart : []);
+      const allCnt = (PRODUCTS || []).filter((p) => v44IsPkItem(p) && getProductTotal(p) >= MIN_STOCK_V44).length;
+      const qVal = (document.getElementById("searchInput")?.value || "").trim();
+      if (qVal && !v54SearchOpen) {
+        v54SearchOpen = true;
+        document.body.classList.add("v54-search-active");
+      }
+
+      // 1. Top Floating Pill Header
+      let hdrWrap = document.getElementById("v54PillHeaderWrap");
+      if (!hdrWrap) {
+        hdrWrap = document.createElement("div");
+        hdrWrap.id = "v54PillHeaderWrap";
+        hdrWrap.className = "v54-pill-header-wrap";
+        mainEl.parentNode.insertBefore(hdrWrap, mainEl);
+      }
+      hdrWrap.innerHTML = `
+        <div class="v54-pill-header">
+          <div class="v54-nav-group left">
+            <button type="button" class="v54-nav-link ${v48ActiveZineTab === "ALL" ? "active" : ""}" onclick="v48SetZineTab('ALL')">
+              ${en ? "FOOTWEAR" : "GIÀY DÉP"} (${allCnt})
+            </button>
+            <button type="button" class="v54-nav-link" onclick="v48OpenTryOn('', event)">
+              ${en ? "TRY-ON SOCKS" : "PHỐI TẤT"}
+            </button>
+            <button type="button" class="v54-nav-link" onclick="openPkCampaignPoster()">
+              ${en ? "PROMO CARD" : "ƯU ĐÃI"}
+            </button>
+          </div>
+
+          <div class="v54-brand-center" onclick="v48SetZineTab('ALL')" title="HAVANA">
+            <img src="${HAVANA_PK_LOGO_URI}" alt="HAVANA">
+            <span class="v54-brand-wordmark">HAVANA</span>
+          </div>
+
+          <div class="v54-nav-group right">
+            <button type="button" class="v54-nav-link ${v54SearchOpen ? "active" : ""}" onclick="v54ToggleSearchBar()">
+              ${en ? "SEARCH" : "TÌM KIẾM"}
+            </button>
+            <button type="button" class="v54-nav-link ${v48ActiveZineTab === "FAV" ? "active" : ""}" onclick="v48SetZineTab('FAV')">
+              ${en ? "WISHLIST" : "YÊU THÍCH"} (${v48FavSkus.size})
+            </button>
+            <button type="button" class="v54-nav-link" onclick="v48OpenOrderSlip(event)">
+              ${en ? "BASKET" : "RỔ GIÀY"} (${st.totalQty})
+            </button>
+            <button type="button" class="v54-nav-link" onclick="setLang('${en ? "VI" : "EN"}')">
+              ${en ? "VI" : "EN"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      // 2. Centered Editorial Section Title & Minimalist Description
+      let introEl = document.getElementById("v54EditorialIntro");
+      if (!introEl) {
+        introEl = document.createElement("section");
+        introEl.id = "v54EditorialIntro";
+        introEl.className = "v54-editorial-intro";
+        mainEl.parentNode.insertBefore(introEl, mainEl);
+      }
+
+      let livePill = "";
+      if (st.totalQty > 0) {
+        let gTxt = "";
+        if (st.mod3 === 1) {
+          gTxt = en
+            ? `🛍️ Add 2 more pairs for +1 Free 0đ pair`
+            : `🛍️ Chọn thêm 2 đôi để tặng thêm 1 đôi 0đ`;
+        } else if (st.mod3 === 2) {
+          gTxt = en
+            ? `🔥 Add 1 more pair — lowest-priced pair becomes 0đ FREE!`
+            : `🔥 Chọn thêm 1 đôi nữa — đôi giá thấp nhất sẽ được TẶNG 0đ!`;
+        } else {
+          gTxt = en
+            ? `🎉 Gifted ${st.freeCount} free pair(s) (-${v44FmtVnd(st.giftDiscount)})`
+            : `🎉 Đã tặng ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})`;
+        }
+        const sTxt = st.isFreeship
+          ? (en ? "✅ Free Shipping" : "✅ Đã Freeship")
+          : (en ? `🚚 +${v44FmtVnd(st.shipNeed)} for Freeship` : `🚚 Thêm ${v44FmtVnd(st.shipNeed)} để Freeship`);
+        livePill = `<div class="v54-ed-live-pill"><span>${gTxt}</span><span>•</span><span>${sTxt}</span></div>`;
+      }
+
+      introEl.innerHTML = `
+        <h1 class="v54-ed-title">${v48ActiveZineTab === "FAV" ? (en ? "Wishlist" : "Danh Sách Yêu Thích") : (en ? "Footwear" : "Giày Dép")}</h1>
+        <p class="v54-ed-desc">
+          ${en
+            ? "Havana Footwear Week (Dec 10–13) — Buy 2 Get 1 • 4 Get 2 • 6 Get 3 (the lowest-priced item in your order is gifted at 0đ) & Free Shipping on orders from 299K."
+            : "Tuần Lễ Giày Dép Havana (10.12 – 13.12) áp dụng Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 — tặng miễn phí 0đ sản phẩm có giá thấp nhất trong đơn & Freeship từ 299K."}
+        </p>
+        ${livePill}
+      `;
+
+      // 3. Bottom Editorial Feature Capsule Card (matching PKFU bottom card)
+      let bfWrap = document.getElementById("v54BottomFeatureWrap");
+      if (!bfWrap) {
+        bfWrap = document.createElement("div");
+        bfWrap.id = "v54BottomFeatureWrap";
+        bfWrap.className = "v54-bottom-feature-wrap";
+        const spacer = document.getElementById("v49BottomClearanceSpacer");
+        if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(bfWrap, spacer);
+        else mainEl.parentNode.appendChild(bfWrap);
+      }
+      bfWrap.innerHTML = `
+        <div class="v54-bottom-feature-card">
+          <div class="v54-bf-img-box">
+            <img src="${HAVANA_STICKER_BAG_URI}" alt="Havana Footwear Week">
+          </div>
+          <div class="v54-bf-text">
+            <h3>${en ? "Havana Footwear Week" : "Ưu Đãi Tuần Lễ Giày Dép"}</h3>
+            <p>${en
+              ? "Tap any shoe card to choose your Color & Size or test sock pairings in our virtual Try-On Studio."
+              : "Chạm vào từng mẫu giày để chọn Màu / Size ưng ý hoặc ướm thử trực tiếp trong Phòng Phối Tất Havana."}</p>
+            <div class="v54-bf-actions">
+              <button type="button" class="v54-bf-chip" onclick="v48OpenTryOn('', event)">🧦 ${en ? "Try-On Studio" : "Phối Tất"}</button>
+              <button type="button" class="v54-bf-chip" onclick="openPkCampaignPoster()">🎀 ${en ? "Promo Card" : "Thiệp Sale"}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    // Update Fav Heart icons cleanly on PKFU cards too!
+    const _v53OrigToggleFav = window.v48ToggleFav;
+    window.v48ToggleFav = function(sku, ev) {
+      if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+      const k = String(sku || "").trim().toUpperCase();
+      if (!k) return;
+      if (v48FavSkus.has(k)) v48FavSkus.delete(k);
+      else v48FavSkus.add(k);
+      try { localStorage.setItem("havana_pk_favs_v48", JSON.stringify([...v48FavSkus])); } catch (_) {}
+      v54RenderPkfuChrome();
+      if (v48ActiveZineTab === "FAV") {
+        renderCatalog();
+      } else {
+        document.querySelectorAll(`.v54-pkfu-heart[data-sku="${k}"]`).forEach((btn) => {
+          const on = v48FavSkus.has(k);
+          btn.classList.toggle("is-fav", on);
+          btn.innerHTML = v54HeartSvg(on);
+        });
+      }
+      if (v54QuickShopState.open && v54QuickShopState.sku === k) {
+        v54RenderQuickShopModal();
+      }
+    };
+
+    // ====== QUICK-SHOP & GALLERY CAPSULE MODAL CONTROLLERS ======
+    window.v54OpenQuickShop = function(sku, ev) {
+      if (ev && ev.target && ev.target.closest && ev.target.closest(".v54-pkfu-heart")) return;
+      const p = (PRODUCTS || []).find((x) => x.sku === sku);
+      if (!p) return;
+      const cardEl = ev && ev.currentTarget ? ev.currentTarget : document.querySelector(`.v54-pkfu-card[data-sku="${sku}"]`);
+      if (cardEl) {
+        const im = cardEl.querySelector("img");
+        if (im) v48LastClickedThumb = { img: im.currentSrc || im.src || "", rect: im.getBoundingClientRect() };
+      }
+      const defSz = (selectedVariantBySku[p.sku] && p.variants.some((v) => v.size === selectedVariantBySku[p.sku]))
+        ? selectedVariantBySku[p.sku]
+        : (p.variants[0] ? p.variants[0].size : "Freesize");
+      selectedVariantBySku[p.sku] = defSz;
+      v54QuickShopState = { open: true, sku: p.sku, size: defSz, qty: 1, mediaIdx: 0, showSizeChart: false };
+      document.body.classList.add("modal-open");
+      v54RenderQuickShopModal();
+      v48SyncModalOverlayState();
+    };
+
+    window.v54CloseQuickShop = function() {
+      v54QuickShopState.open = false;
+      document.body.classList.remove("modal-open");
+      document.getElementById("v54QuickShopModal")?.classList.remove("open");
+      v48SyncModalOverlayState();
+    };
+
+    window.v54SelectQsSize = function(sz) {
+      const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+      if (!p) return;
+      v54QuickShopState.size = sz;
+      selectedVariantBySku[p.sku] = sz;
+      const mx = Math.max(1, getMaxStockForSkuSize(p.sku, sz));
+      if (v54QuickShopState.qty > mx) v54QuickShopState.qty = mx;
+      v54RenderQuickShopModal();
+    };
+
+    window.v54StepQsQty = function(delta) {
+      const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+      if (!p) return;
+      const mx = Math.max(1, getMaxStockForSkuSize(p.sku, v54QuickShopState.size));
+      const inCart = (cart || []).find((c) => c.sku === p.sku && c.size === v54QuickShopState.size);
+      const availToAdd = Math.max(1, mx - (inCart ? Number(inCart.qty || 0) : 0));
+      v54QuickShopState.qty = Math.min(availToAdd, Math.max(1, (v54QuickShopState.qty || 1) + delta));
+      v54RenderQuickShopModal();
+    };
+
+    window.v54SetQsMedia = function(idx) {
+      const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+      if (!p) return;
+      const media = v54GetAllMediaForProduct(p);
+      v54QuickShopState.showSizeChart = false;
+      v54QuickShopState.mediaIdx = ((idx % media.length) + media.length) % media.length;
+      v54RenderQuickShopModal();
+    };
+
+    window.v54ToggleQsSizeChart = function() {
+      v54QuickShopState.showSizeChart = !v54QuickShopState.showSizeChart;
+      v54RenderQuickShopModal();
+    };
+
+    window.v54ConfirmAddToCart = function() {
+      const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+      if (!p || !Array.isArray(p.variants) || !p.variants.length) return;
+      const sz = v54QuickShopState.size || p.variants[0].size;
+      const mx = getMaxStockForSkuSize(p.sku, sz);
+      if (mx < 1) return;
+
+      const vpPair = v44GetVarPricePair(p, sz);
+      const fPrice = vpPair ? vpPair[1] : getProductSalePrice(p);
+      const oPrice = vpPair ? Math.max(vpPair[0], vpPair[1]) : Math.max(Number(p.origPrice || 0), fPrice);
+      const dPct = (oPrice > fPrice && fPrice > 0) ? Math.max(1, Math.round((1 - fPrice / oPrice) * 100)) : 0;
+
+      const addQ = Math.max(1, Number(v54QuickShopState.qty) || 1);
+      const existing = (cart || []).find((c) => c.sku === p.sku && c.size === sz);
+      if (existing) {
+        existing.qty = Math.min(mx, Number(existing.qty || 0) + addQ);
+        existing.origPrice = oPrice;
+        existing.finalPrice = fPrice;
+        existing.discountPct = dPct;
+      } else {
+        cart.push({
+          sku: p.sku,
+          name: p.name,
+          size: sz,
+          qty: Math.min(mx, addQ),
+          origPrice: oPrice,
+          finalPrice: fPrice,
+          discountPct: dPct,
+          image: v48GetPrimaryImg(p)
+        });
+      }
+
+      const stageImg = document.querySelector("#v54QuickShopModal .v54-qs-main-stage img");
+      if (stageImg) {
+        v48LastClickedThumb = { img: v48GetPrimaryImg(p), rect: stageImg.getBoundingClientRect() };
+      }
+
+      if (typeof persistCart === "function") persistCart();
+      v54CloseQuickShop();
+      updateCartBar();
+      v53RenderPageGrid(false);
+    };
+
+    const v54RenderQuickShopModal = () => {
+      let md = document.getElementById("v54QuickShopModal");
+      if (!md) {
+        md = document.createElement("div");
+        md.id = "v54QuickShopModal";
+        md.className = "v54-qs-backdrop";
+        md.addEventListener("click", (e) => { if (e.target === md) window.v54CloseQuickShop(); });
+        document.body.appendChild(md);
+      }
+      if (!v54QuickShopState.open) {
+        md.classList.remove("open");
+        return;
+      }
+      const p = (PRODUCTS || []).find((x) => x.sku === v54QuickShopState.sku);
+      if (!p) { window.v54CloseQuickShop(); return; }
+
+      const en = currentLang === "EN";
+      const code = String(p.sku || "").toUpperCase();
+      const isFav = v48FavSkus.has(code);
+      const sz = v54QuickShopState.size || (p.variants[0] && p.variants[0].size) || "Freesize";
+      const vpPair = v44GetVarPricePair(p, sz);
+      const saleP = vpPair ? vpPair[1] : getProductSalePrice(p);
+      const origP = vpPair ? Math.max(vpPair[0], vpPair[1]) : Math.max(Number(p.origPrice || 0), saleP);
+
+      const media = v54GetAllMediaForProduct(p);
+      const mIdx = Math.min(media.length - 1, Math.max(0, v54QuickShopState.mediaIdx || 0));
+      const curM = v54QuickShopState.showSizeChart && p.sizeChart
+        ? { type: "image", url: p.sizeChart }
+        : media[mIdx];
+
+      const stageMediaHtml = curM.type === "video"
+        ? `<video src="${v54EscHtml(curM.url)}" poster="${v54EscHtml(curM.thumb)}" autoplay muted loop playsinline controls></video>`
+        : `<img src="${v54EscHtml(curM.url)}" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name)}">`;
+
+      const thumbsHtml = media.length > 1
+        ? `<div class="v54-qs-thumbs">
+            ${media.map((m, i) => `
+              <button type="button" class="v54-qs-thumb ${!v54QuickShopState.showSizeChart && i === mIdx ? "active" : ""}" onclick="v54SetQsMedia(${i})">
+                <img src="${v54EscHtml(m.thumb)}" referrerpolicy="no-referrer" alt="">
+              </button>
+            `).join("")}
+          </div>`
+        : "";
+
+      const sizesHtml = (p.variants || []).map((v) => {
+        const escSz = String(v.size).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<button type="button" class="v54-qs-sz-btn ${v.size === sz ? "active" : ""}" onclick="v54SelectQsSize('${escSz}')">${v54EscHtml(v.size)}</button>`;
+      }).join("");
+
+      md.innerHTML = `
+        <div class="v54-qs-dialog" role="dialog" aria-modal="true">
+          <button type="button" class="v54-qs-close" onclick="v54CloseQuickShop()" aria-label="Đóng">✕</button>
+
+          <div class="v54-qs-media-col">
+            <div class="v54-qs-main-stage">
+              ${media.length > 1 && !v54QuickShopState.showSizeChart ? `
+                <button type="button" class="v54-qs-nav-arr prev" onclick="v54SetQsMedia(${mIdx - 1})">‹</button>
+                <button type="button" class="v54-qs-nav-arr next" onclick="v54SetQsMedia(${mIdx + 1})">›</button>
+              ` : ""}
+              ${stageMediaHtml}
+            </div>
+            ${thumbsHtml}
+          </div>
+
+          <div class="v54-qs-info-col">
+            <div class="v54-qs-sku-row">
+              <span class="v54-qs-sku-tag">#${v54EscHtml(code)}</span>
+              <span class="v54-qs-promo-tag">🎁 ${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
+            </div>
+
+            <h2 class="v54-qs-name">${v54EscHtml(p.name || code)}</h2>
+
+            <div class="v54-qs-price-box">
+              <span class="v54-qs-price-sale">${v44FmtVnd(saleP)}</span>
+              ${origP > saleP ? `<span class="v54-qs-price-orig">${v44FmtVnd(origP)}</span>` : ""}
+            </div>
+
+            <div>
+              <div class="v54-qs-sec-lbl">
+                <span>${en ? "Select Color / Size:" : "Chọn Màu / Size:"}</span>
+                ${p.sizeChart ? `<button type="button" style="border:none;background:none;color:#0F766E;font-weight:800;font-size:11.5px;cursor:pointer;text-decoration:underline;" onclick="v54ToggleQsSizeChart()">${v54QuickShopState.showSizeChart ? "← Xem ảnh giày" : "📏 Bảng size"}</button>` : ""}
+              </div>
+              <div class="v54-qs-sizes">${sizesHtml}</div>
+            </div>
+
+            <div class="v54-qs-qty-row">
+              <span style="font-size:12px;font-weight:800;color:#335C59;">${en ? "Quantity:" : "Số lượng:"}</span>
+              <div class="v54-qs-stepper">
+                <button type="button" onclick="v54StepQsQty(-1)">−</button>
+                <span>${v54QuickShopState.qty}</span>
+                <button type="button" onclick="v54StepQsQty(1)">+</button>
+              </div>
+            </div>
+
+            <div class="v54-qs-actions">
+              <button type="button" class="v54-qs-add-btn" onclick="v54ConfirmAddToCart()">
+                🧺 ${en ? `Add to Basket • ${v44FmtVnd(saleP * v54QuickShopState.qty)}` : `Thả vào Rổ Giày (${v54EscHtml(sz)}) • ${v44FmtVnd(saleP * v54QuickShopState.qty)}`}
+              </button>
+              <div class="v54-qs-sub-btns">
+                <button type="button" class="v54-qs-sec-btn" onclick="v54CloseQuickShop(); v48OpenTryOn('${code}', event)">
+                  🧦 ${en ? "Try-On Socks" : "Phối Tất & Thử Chân"}
+                </button>
+                <button type="button" class="v54-qs-sec-btn" onclick="v48ToggleFav('${code}', event)">
+                  ${isFav ? "♥ Đã Yêu Thích" : "♡ Lưu Yêu Thích"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      md.classList.add("open");
+    };
+
+    // Strip ALL stock numbers & warehouse breakdown boxes from any card HTML string (kept for Admin mode fallback)
     const v51StripStockFromCardHtml = (rawHtml) => {
       const box = document.createElement("div");
       box.innerHTML = rawHtml;
@@ -2521,11 +3704,6 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
         const hasWhList = /Phan\s*Châu\s*Trinh|Hồ\s*Phi\s*Tích|HAVANA\s*ONLINE|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt);
         if ((isStockHeader || hasWhList) && !el.querySelector("img") && !el.querySelector("button")) {
           el.remove();
-        }
-      });
-      Array.from(box.querySelectorAll("button, span")).forEach((el) => {
-        if (!el.children.length && /\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/i.test(el.textContent || "")) {
-          el.textContent = el.textContent.replace(/\s*\(\s*(?:Còn|SL|Tồn)\s*:?\s*\d+\s*\)/gi, "").trim();
         }
       });
       return box.innerHTML;
@@ -2544,37 +3722,8 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
 
     const _preV48BuildCard = buildCardInnerHtml;
     buildCardInnerHtml = function(p, idxInList) {
-      let html = _preV48BuildCard(p, idxInList);
-      html = v51StripStockFromCardHtml(html);
-      const code = String(p.sku || "").trim().toUpperCase();
-      const isFav = v48FavSkus.has(code);
-      const globalIdx = (Array.isArray(filteredProductsCache) ? filteredProductsCache.indexOf(p) : -1);
-      const dispNum = globalIdx >= 0 ? (globalIdx + 1) : ((Number(idxInList) || 0) + 1);
-      const idxStr = String(dispNum).padStart(2, "0");
-      const topBadges = `
-        <span class="v48-card-idx-tag">( ${idxStr} )</span>
-        <button type="button" class="v48-card-fav-btn ${isFav ? "is-fav" : ""}" data-sku="${code}" onclick="v48ToggleFav('${code}', event)" aria-label="Yêu thích">${isFav ? "♥" : "♡"}</button>
-      `;
-      html = topBadges + html.replace(
-        `<span class="v44-card-pk-tag">🎁 Mua 2 Tặng 1</span>`,
-        `<span class="v44-card-pk-tag">🎁 Mua 2 Tặng 1</span> <button type="button" class="v48-card-tryon-chip" onclick="v48OpenTryOn('${code}', event)">🧦 Phối tất</button>`
-      );
-      return html;
+      return v51StripStockFromCardHtml(_preV48BuildCard(p, idxInList));
     };
-
-    document.addEventListener("click", () => {
-      setTimeout(() => {
-        document.querySelectorAll("#productGrid > *").forEach((card) => {
-          Array.from(card.querySelectorAll("div, section, ul")).forEach((el) => {
-            if (!el.parentNode) return;
-            const txt = (el.textContent || "").trim();
-            if ((/^(Tồn\s*\d*\s*kho|Stock\s*\()/i.test(txt) || (/Phan\s*Châu\s*Trinh|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt))) && !el.querySelector("img") && !el.querySelector("button")) {
-              el.remove();
-            }
-          });
-        });
-      }, 0);
-    }, true);
 
     const v53BuildStandardPagerHtml = (curPage, totalPages) => {
       if (totalPages <= 1) return "";
@@ -2600,6 +3749,42 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
           Sau →
         </button>
       `;
+    };
+
+    // Build Pure PKFU Minimalist Capsule Card DOM for Public Storefront
+    const v54BuildPkfuCardNode = (p) => {
+      const code = String(p.sku || "").trim().toUpperCase();
+      const isFav = v48FavSkus.has(code);
+      const imgUrl = v48GetPrimaryImg(p);
+      const saleP = getProductSalePrice(p);
+      const origP = Math.max(Number(p.origPrice || 0), saleP);
+      const inCartQty = (cart || []).filter((c) => c.sku === p.sku).reduce((s, c) => s + Math.max(0, Number(c.qty) || 0), 0);
+      const en = currentLang === "EN";
+
+      const article = document.createElement("article");
+      article.className = "v54-pkfu-card";
+      article.setAttribute("data-sku", code);
+      article.onclick = (ev) => window.v54OpenQuickShop(p.sku, ev);
+
+      article.innerHTML = `
+        <div class="v54-pkfu-media">
+          ${inCartQty > 0 ? `<span class="v54-in-cart-pill">${en ? `In basket: ${inCartQty}` : `Đã chọn ${inCartQty}`}</span>` : ""}
+          ${p.video ? `<span class="v54-video-dot">▶ Video</span>` : ""}
+          <img src="${v54EscHtml(imgUrl)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name || code)}">
+          <span class="v54-hover-cta">${en ? "Select Size" : "Chọn màu • size"}</span>
+        </div>
+        <div class="v54-pkfu-foot">
+          <div class="v54-pkfu-title" title="${v54EscHtml(p.name || code)}">${v54EscHtml(v54FormatCardTitle(p))}</div>
+          <div class="v54-pkfu-price-row">
+            <span class="v54-pkfu-price">${v44FmtVnd(saleP)}</span>
+            ${origP > saleP ? `<span class="v54-pkfu-orig">${v44FmtVnd(origP)}</span>` : ""}
+          </div>
+          <button type="button" class="v54-pkfu-heart ${isFav ? "is-fav" : ""}" data-sku="${v54EscHtml(code)}" onclick="v48ToggleFav('${v54EscHtml(code)}', event)" aria-label="Yêu thích">
+            ${v54HeartSvg(isFav)}
+          </button>
+        </div>
+      `;
+      return article;
     };
 
     const v53RenderPageGrid = (scrollToTop = false) => {
@@ -2646,34 +3831,32 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
       const pageSlice = fullCacheBackup.slice(startIdx, startIdx + V53_ITEMS_PER_PAGE);
 
       grid.innerHTML = "";
-      try {
-        filteredProductsCache = pageSlice;
-        renderedCount = 0;
-        if (typeof appendNextBatch === "function") appendNextBatch();
-      } finally {
-        filteredProductsCache = fullCacheBackup;
+      if (document.body.classList.contains("is-admin")) {
+        // Keep native admin cards in ?admin=1 mode so photo/video upload controls work seamlessly
+        try {
+          filteredProductsCache = pageSlice;
+          renderedCount = 0;
+          if (typeof appendNextBatch === "function") appendNextBatch();
+        } finally {
+          filteredProductsCache = fullCacheBackup;
+          renderedCount = fullCacheBackup.length;
+        }
+      } else {
+        const frag = document.createDocumentFragment();
+        pageSlice.forEach((p) => frag.appendChild(v54BuildPkfuCardNode(p)));
+        grid.appendChild(frag);
         renderedCount = fullCacheBackup.length;
       }
 
-      Array.from(grid.children).forEach((card) => {
-        Array.from(card.querySelectorAll("div, section, ul")).forEach((el) => {
-          if (!el.parentNode) return;
-          const txt = (el.textContent || "").trim();
-          if ((/^(Tồn\s*\d*\s*kho|Stock\s*\()/i.test(txt) || (/Phan\s*Châu\s*Trinh|Âu\s*Cơ|Lê\s*Duẩn/i.test(txt) && /Còn\s*tồn|Hết/i.test(txt))) && !el.querySelector("img") && !el.querySelector("button")) {
-            el.remove();
-          }
-        });
-      });
-
       const pagerInner = v53BuildStandardPagerHtml(v51CurrentPage, totalPages);
-      topPager.style.display = totalPages > 1 ? "flex" : "none";
+      // In PKFU clean gallery mode, show ONLY the bottom pager (or top+bottom if > 1 page; bottom-only keeps the top intro ultra-clean like image_d7545e.jpg!)
+      topPager.style.display = "none";
       botPager.style.display = totalPages > 1 ? "flex" : "none";
-      topPager.innerHTML = pagerInner;
       botPager.innerHTML = pagerInner;
 
       if (scrollToTop) {
-        const anchor = document.querySelector("main .toolbar") || topPager || grid;
-        const y = anchor.getBoundingClientRect().top + window.scrollY - 70;
+        const anchor = document.getElementById("v54EditorialIntro") || grid;
+        const y = anchor.getBoundingClientRect().top + window.scrollY - 76;
         window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
       }
     };
@@ -2689,7 +3872,7 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
 
     ensureScrollObserver = function() {};
 
-    // Unified renderCatalog with Silent 5-Warehouse Stock > 3 (>= 4) & Standard Clean Pagination
+    // Unified renderCatalog with PKFU Havana Capsule Cards & Silent 5-Warehouse Stock > 3 (>= 4)
     renderCatalog = function() {
       if (typeof purgeExcludedSkusEverywhere === "function") purgeExcludedSkusEverywhere();
       v44Enforce();
@@ -2700,6 +3883,7 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
       stripSapoImagesFromProducts(PRODUCTS);
       updateAdminMediaStats();
       v48RenderZineHeaderAndNav();
+      v54RenderPkfuChrome();
 
       const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
       const grid = document.getElementById("productGrid");
@@ -2727,16 +3911,14 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
       if (!filteredProductsCache.length) {
         document.getElementById("v51BookPagerTop")?.style.setProperty("display", "none");
         document.getElementById("v51BookPagerBottom")?.style.setProperty("display", "none");
-        const badgeCnt = document.getElementById("countResultBadge");
-        if (badgeCnt) badgeCnt.textContent = "0 mẫu";
         if (v48ActiveZineTab === "FAV") {
-          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:42px 16px;color:#475569;">
-            <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Chưa có đôi giày nào trong mục ♥ Yêu thích</div>
-            <div style="font-size:13px;margin-bottom:14px;">Hãy bấm biểu tượng <strong>♡</strong> ở góc trên bên phải mỗi mẫu giày để lưu lại đôi bạn ưng ý nha!</div>
-            <button type="button" class="v48-znav-btn active" onclick="v48SetZineTab('ALL')">✨ Xem tất cả Giày Dép ngay</button>
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 18px;background:rgba(255,255,255,0.88);border-radius:24px;color:#0F3F3C;max-width:480px;margin:0 auto;">
+            <div style="font-size:15px;font-weight:800;margin-bottom:8px;">Chưa có mẫu giày nào trong Yêu thích</div>
+            <div style="font-size:12.5px;margin-bottom:14px;color:#285956;">Hãy chạm biểu tượng <strong>♡</strong> ở góc dưới mỗi thẻ sản phẩm để lưu lại đôi bạn ưng ý.</div>
+            <button type="button" class="v53-pg-btn" onclick="v48SetZineTab('ALL')">← Xem tất cả Giày Dép</button>
           </div>`;
         } else {
-          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-muted);">Không tìm thấy mẫu Giày Dép (PK) nào khớp từ khóa tìm kiếm.</div>`;
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 18px;background:rgba(255,255,255,0.88);border-radius:24px;color:#0F3F3C;">Không tìm thấy mẫu Giày Dép (PK) nào khớp từ khóa tìm kiếm.</div>`;
         }
         v48RenderVisualBasketDock();
         return;
@@ -2759,6 +3941,7 @@ V44_INDEX_JS_ADDON = r"""/* === v53: HAVANA FOOTWEAR WEEK + STANDARD CLEAN PAGIN
       }
       v48LastCartSnapshotQty = st.totalQty;
       v48RenderZineHeaderAndNav();
+      v54RenderPkfuChrome();
       v48RenderVisualBasketDock();
     };
 
@@ -3235,7 +4418,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v53 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v54 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -3245,7 +4428,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v53 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v54 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -3451,4 +4634,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V53 ===
+# === HET FILE V54 ===
