@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v63 - TRON BO 5 NANG CAP THUC CHIEN: LOC SIZE 35-40 • TU KHOP ANH THEO MAU & VUOT SWIPE • TIM KIEM KHONG DAU • ZALO OG PREVIEW & WEBVIEW COPY)
+# AUTO_SYNC_SAPO.PY (v64 - KHOA CHONG XE DICH NGANG TUYET DOI TREN APP/WEBVIEW ZALO-TIKTOK-IOS • CHUAN HOA KHUNG PHIEU DON TAM KHONG TRAN VIEN)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -206,7 +206,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHOE SIZE FILTER + AUTO COLOR PHOTO MATCH + SWIPE + ACCENT-FREE SEARCH + ZALO WEBVIEW SAFE === */
+V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL DRIFT LOCK FOR IN-APP WEBVIEWS (ZALO/IOS/TIKTOK) + RESPONSIVE BILL MODAL === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -1294,15 +1294,49 @@ V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHO
       }
       const billMd = document.getElementById("billModal");
       if (billMd) {
+        billMd.scrollLeft = 0;
+        if (billMd.firstElementChild) billMd.firstElementChild.scrollLeft = 0;
+
+        // Normalize Copy & Save-Image utility buttons so they NEVER overflow the right card edge on 375px phones!
+        let utilCopyBtn = null, utilImgBtn = null;
         Array.from(billMd.querySelectorAll("button")).forEach((b) => {
-          if (/Sao chép|Copy/i.test(b.textContent || "") && !b.dataset.v63CopyBound) {
-            b.dataset.v63CopyBound = "1";
-            b.addEventListener("click", () => {
-              if (typeof window.v63SafeCopyText === "function" && typeof buildFormattedBillText === "function") {
-                window.v63SafeCopyText(buildFormattedBillText());
-                window.v63ShowToast(currentLang === "EN" ? "✅ Order details copied to clipboard!" : "✅ Đã sao chép nội dung Đơn tạm!");
-              }
-            });
+          const t = (b.textContent || "").trim();
+          if (/Sao chép|Copy/i.test(t)) {
+            utilCopyBtn = b;
+            if (!b.dataset.v63CopyBound) {
+              b.dataset.v63CopyBound = "1";
+              b.addEventListener("click", () => {
+                if (typeof window.v63SafeCopyText === "function" && typeof buildFormattedBillText === "function") {
+                  window.v63SafeCopyText(buildFormattedBillText());
+                  window.v63ShowToast(currentLang === "EN" ? "✅ Order details copied to clipboard!" : "✅ Đã sao chép nội dung Đơn tạm!");
+                }
+              });
+            }
+          } else if (/Tải ảnh|Save Image|Download/i.test(t)) {
+            utilImgBtn = b;
+            if (currentLang !== "EN" && t.length > 20) {
+              b.textContent = "🖼️ Tải ảnh Đơn tạm";
+            }
+          }
+        });
+        if (utilCopyBtn && utilImgBtn && utilCopyBtn.parentElement === utilImgBtn.parentElement) {
+          const uRow = utilCopyBtn.parentElement;
+          uRow.classList.add("v64-bill-util-grid");
+          [utilCopyBtn, utilImgBtn].forEach((ub) => ub.classList.add("v64-bill-util-btn"));
+        }
+
+        // Prevent iOS WebView auto-zoom & horizontal drift on Bill inputs
+        Array.from(billMd.querySelectorAll("input, textarea, select")).forEach((inp) => {
+          if (!inp.dataset.v64BlurGuard) {
+            inp.dataset.v64BlurGuard = "1";
+            inp.addEventListener("blur", () => {
+              setTimeout(() => {
+                document.documentElement.scrollLeft = 0;
+                document.body.scrollLeft = 0;
+                billMd.scrollLeft = 0;
+                if (billMd.firstElementChild) billMd.firstElementChild.scrollLeft = 0;
+              }, 60);
+            }, { passive: true });
           }
         });
       }
@@ -2195,9 +2229,18 @@ V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHO
     };
 
     const v48SyncModalOverlayState = () => {
+      const anyOpen = v48IsAnyModalOpen();
+      document.body.classList.toggle("modal-open", anyOpen);
+      document.documentElement.classList.toggle("v64-modal-locked", anyOpen);
       const dock = document.getElementById("v48BasketDock");
-      if (!dock) return;
-      dock.classList.toggle("v49-modal-hidden", v48IsAnyModalOpen());
+      if (dock) dock.classList.toggle("v49-modal-hidden", anyOpen);
+      if (anyOpen) {
+        const bMd = document.getElementById("billModal");
+        if (bMd) {
+          bMd.scrollLeft = 0;
+          if (bMd.firstElementChild) bMd.firstElementChild.scrollLeft = 0;
+        }
+      }
     };
 
     if (!window._v49ModalObserverBound) {
@@ -2509,15 +2552,170 @@ V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHO
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v63LuxuryFinalStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle", "v61LuxuryRotationStyle", "v62LuxuryFinalStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v64LuxuryFinalStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle", "v58LuxuryRotationStyle", "v59LuxuryRotationStyle", "v61LuxuryRotationStyle", "v62LuxuryFinalStyle", "v63LuxuryFinalStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v63LuxuryFinalStyle";
+      ps.id = "v64LuxuryFinalStyle";
       ps.textContent = `
-        /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS & TOUCH UX ====== */
-        html { -webkit-tap-highlight-color: transparent; }
+        /* ====== 1. NATIVE APP ZERO-HORIZONTAL-DRIFT LOCK (ZALO / TIKTOK / MESSENGER / IOS WEBVIEW) ====== */
+        html {
+          -webkit-tap-highlight-color: transparent;
+          -webkit-text-size-adjust: 100%;
+          text-size-adjust: 100%;
+          width: 100% !important;
+          max-width: 100vw !important;
+          overflow-x: clip !important;
+          overscroll-behavior-x: none !important;
+        }
+        body {
+          width: 100% !important;
+          max-width: 100vw !important;
+          margin: 0 !important;
+          overflow-x: clip !important;
+          overscroll-behavior-x: none !important;
+          position: relative;
+        }
+        html.v64-modal-locked,
+        body.modal-open {
+          overflow: hidden !important;
+          overscroll-behavior: none !important;
+        }
         button, a, .v54-pkfu-card { touch-action: manipulation; }
-        body.modal-open { overflow: hidden !important; }
+
+        /* Prevent iOS Safari & In-App WebView auto-zoom (<16px font triggers zoom & horizontal wobble!) */
+        input, select, textarea, .bill-input, #custNameInput, #custPhoneInput, #searchInput {
+          font-size: 16px !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+
+        /* ====== 1B. HARD HORIZONTAL CONTAINMENT FOR #billModal ("PHIẾU LÊN ĐƠN TẠM") & ALL POPUPS ====== */
+        #billModal,
+        #v54QuickShopModal,
+        #v44PosterModal {
+          left: 0 !important;
+          right: 0 !important;
+          width: 100% !important;
+          max-width: 100vw !important;
+          overflow-x: hidden !important;
+          overscroll-behavior: contain !important;
+          box-sizing: border-box !important;
+          touch-action: pan-y !important;
+        }
+        #billModal > div,
+        #billModal .bill-dialog,
+        #billModal .bill-modal,
+        #billModal .modal-box,
+        #billModal .modal-content {
+          width: 100% !important;
+          max-width: min(520px, calc(100vw - 16px)) !important;
+          margin-left: auto !important;
+          margin-right: auto !important;
+          overflow-x: hidden !important;
+          overscroll-behavior: contain !important;
+          box-sizing: border-box !important;
+          touch-action: pan-y !important;
+          -webkit-overflow-scrolling: touch;
+        }
+        #billModal *,
+        #billModal *::before,
+        #billModal *::after {
+          box-sizing: border-box !important;
+          max-width: 100% !important;
+        }
+        #billModal div,
+        #billModal span,
+        #billModal p,
+        #billModal strong,
+        #billModal h2,
+        #billModal h3,
+        #billModal button,
+        #billModal a {
+          min-width: 0;
+        }
+        #billModal .bill-head-badge {
+          display: inline-block !important;
+          white-space: normal !important;
+          word-break: break-word !important;
+          line-height: 1.35 !important;
+          max-width: calc(100% - 42px) !important;
+        }
+        #billItemsList,
+        #billItemsList > * {
+          width: 100% !important;
+          max-width: 100% !important;
+          overflow-x: hidden !important;
+          word-break: break-word !important;
+          overflow-wrap: anywhere !important;
+        }
+        #billModal .v49-gift-item-badge {
+          display: flex !important;
+          width: fit-content !important;
+          max-width: 100% !important;
+          white-space: normal !important;
+          word-break: break-word !important;
+        }
+        #billSummaryBox .v44-bill-combo-box > div {
+          gap: 8px !important;
+          align-items: flex-start !important;
+          flex-wrap: nowrap !important;
+        }
+        #billSummaryBox .v44-bill-combo-box > div > span:first-child {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+          white-space: normal !important;
+          word-break: break-word !important;
+        }
+        #billSummaryBox .v44-bill-combo-box > div > strong:last-child {
+          flex: 0 0 auto !important;
+          text-align: right !important;
+          white-space: nowrap !important;
+          font-variant-numeric: tabular-nums !important;
+        }
+        .v64-bill-util-grid {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+          gap: 8px !important;
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+        .v64-bill-util-btn {
+          width: 100% !important;
+          min-width: 0 !important;
+          white-space: normal !important;
+          text-align: center !important;
+          justify-content: center !important;
+          line-height: 1.25 !important;
+          padding: 10px 8px !important;
+          font-size: 12.5px !important;
+        }
+        @media (max-width: 640px) {
+          #billModal {
+            padding: 8px !important;
+          }
+          #billModal > div,
+          #billModal .bill-dialog,
+          #billModal .bill-modal,
+          #billModal .modal-box,
+          #billModal .modal-content {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: 13px !important;
+            padding-right: 13px !important;
+            border-radius: 22px !important;
+          }
+          #billItemsList > * div {
+            flex-wrap: wrap;
+          }
+        }
+
+        /* Explicit horizontal swipe permission ONLY on dedicated pill carousels */
+        .v63-size-filter-bar,
+        .v54-nav-group,
+        .v62-own-thumbs-row {
+          touch-action: pan-x pan-y !important;
+          overscroll-behavior-x: contain !important;
+        }
 
         body:not(.is-admin) {
           background-color: #CAD6D5 !important;
@@ -3340,6 +3538,45 @@ V44_INDEX_JS_ADDON = r"""/* === v63: HAVANA LUXURY BOUTIQUE FULL UPGRADE — SHO
       });
     };
     v63EnforceSeoAndOgMeta();
+
+    // v64 Native App Viewport & Zero Horizontal Scroll-Drift Guard (iOS Zalo / TikTok / Messenger WebView)
+    const v64EnforceAppViewportAndDriftLock = () => {
+      const vpContent = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover";
+      let vp = document.head.querySelector('meta[name="viewport"]');
+      if (!vp) {
+        vp = document.createElement("meta");
+        vp.setAttribute("name", "viewport");
+        document.head.insertBefore(vp, document.head.firstChild);
+      }
+      if (vp.getAttribute("content") !== vpContent) {
+        vp.setAttribute("content", vpContent);
+      }
+
+      if (!window._v64DriftGuardBound) {
+        window._v64DriftGuardBound = true;
+        const clampX = () => {
+          if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLeft = 0;
+          if (document.body && document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
+          if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+          const bMd = document.getElementById("billModal");
+          if (bMd) {
+            if (bMd.scrollLeft !== 0) bMd.scrollLeft = 0;
+            if (bMd.firstElementChild && bMd.firstElementChild.scrollLeft !== 0) bMd.firstElementChild.scrollLeft = 0;
+          }
+          const qsMd = document.getElementById("v54QuickShopModal");
+          if (qsMd && qsMd.scrollLeft !== 0) qsMd.scrollLeft = 0;
+        };
+        window.addEventListener("scroll", clampX, { passive: true });
+        document.addEventListener("scroll", (ev) => {
+          const t = ev && ev.target;
+          if (t && t.nodeType === 1) {
+            if (t.matches && t.matches(".v63-size-filter-bar, .v54-nav-group, .v62-own-thumbs-row, .v48-zine-nav, .v48-shoe-strip")) return;
+            if (t.scrollLeft !== 0) t.scrollLeft = 0;
+          }
+        }, { capture: true, passive: true });
+      }
+    };
+    v64EnforceAppViewportAndDriftLock();
 
     // Keyboard UX: Close QuickShop or Campaign Poster cleanly on Escape key, and navigate own photos with Left/Right arrows!
     if (!window._v62KeyHandlerBound) {
@@ -4785,6 +5022,12 @@ def upgrade_repo_files_v42():
     if os.path.exists("index.html"):
         with open("index.html", "r", encoding="utf-8") as f: orig = f.read()
         html = unicodedata.normalize("NFC", orig)
+        vp_locked = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
+        vp_rx = re.compile(r'(<meta\b[^>]*\bname=["\']viewport["\'][^>]*\bcontent=["\'])[^"\']*(["\'])', re.I)
+        if vp_rx.search(html):
+            html = vp_rx.sub(lambda m: f"{m.group(1)}{vp_locked}{m.group(2)}", html)
+        elif "<head>" in html:
+            html = html.replace("<head>", f'<head>\n  <meta name="viewport" content="{vp_locked}">', 1)
         vi_font_tag = '<link id="havanaViFontHead" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap">'
         if "Playfair+Display" not in html and "</head>" in html:
             html = html.replace("</head>", f"  {vi_font_tag}\n</head>", 1)
@@ -4812,7 +5055,7 @@ def upgrade_repo_files_v42():
         html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA • TUẦN LỄ GIÀY DÉP (10–13/12 • TOÀN HỆ THỐNG)\2', html, count=1)
         html = re.sub(r'(<h2 id="billModalTitle"[^>]*>)[^<]*(</h2>)', r'\1Phiếu Lên Đơn Tạm\2', html, count=1)
         html = re.sub(r'(<input type="text" class="bill-input" id="custNoteInput" placeholder=")[^"]*(")', r'\1Địa chỉ nhận ship &amp; Ghi chú đơn hàng...\2', html, count=1)
-        html = html.replace('📋 Sao chép nội dung Bill', '📋 Sao chép Đơn tạm').replace('🖼️ Tải ảnh Bill gửi Zalo', '🖼️ Tải ảnh Đơn tạm gửi Zalo')
+        html = html.replace('📋 Sao chép nội dung Bill', '📋 Sao chép Đơn tạm').replace('🖼️ Tải ảnh Bill gửi Zalo', '🖼️ Tải ảnh Đơn tạm').replace('🖼️ Tải ảnh Đơn tạm gửi Zalo', '🖼️ Tải ảnh Đơn tạm')
         end_m = html.rfind("/* [BLOCK:APP_LOGIC_END] */")
         if end_m != -1:
             markers = tuple(f"/* === v{i}:" for i in range(22, 99))
@@ -4926,7 +5169,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v63 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v64 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4936,7 +5179,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v63 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v64 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5142,4 +5385,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V63 ===
+# === HET FILE V64 ===
