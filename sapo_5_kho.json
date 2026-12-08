@@ -1848,9 +1848,9 @@
       "origPrice": 150000,
       "salePrice": 150000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/43f47873-d04a-45c9-99bf-610c9f58e950.jpg",
+      "image": "./images/PK1143.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/43f47873-d04a-45c9-99bf-610c9f58e950.jpg"
+        "./images/PK1143.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/43f47873-d04a-45c9-99bf-610c9f58e950.jpg"
@@ -1925,8 +1925,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1143.jpg"
+      ]
     },
     {
       "sku": "PK1142",
@@ -1937,9 +1939,9 @@
       "origPrice": 199000,
       "salePrice": 199000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/22d97080-1ac5-41ea-816c-d0c6129ad424.jpg",
+      "image": "./images/PK1142_1_NAU.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/22d97080-1ac5-41ea-816c-d0c6129ad424.jpg"
+        "./images/PK1142_1_NAU.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/22d97080-1ac5-41ea-816c-d0c6129ad424.jpg"
@@ -2113,8 +2115,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1142_1_NAU.jpg"
+      ]
     },
     {
       "sku": "PK1141",
@@ -2125,9 +2129,9 @@
       "origPrice": 189000,
       "salePrice": 189000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/c169a3ec-3bc3-4db8-9b92-d30054f2d653.jpg",
+      "image": "./images/PK1141_1_NAU.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/c169a3ec-3bc3-4db8-9b92-d30054f2d653.jpg"
+        "./images/PK1141_1_NAU.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/c169a3ec-3bc3-4db8-9b92-d30054f2d653.jpg"
@@ -2246,8 +2250,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1141_1_NAU.jpg"
+      ]
     },
     {
       "sku": "PK1140",
@@ -2258,10 +2264,9 @@
       "origPrice": 199000,
       "salePrice": 199000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/22174162-3311-4e41-b057-245c168a52a3.jpg",
+      "image": "./images/PK1140.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/22174162-3311-4e41-b057-245c168a52a3.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/8014c589-9a65-48fb-ac4b-75189db0238d.jpg"
+        "./images/PK1140.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/22174162-3311-4e41-b057-245c168a52a3.jpg",
@@ -2381,8 +2386,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1140.jpg"
+      ]
     },
     {
       "sku": "PK1139",
@@ -2493,9 +2500,9 @@
       "origPrice": 179000,
       "salePrice": 179000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/1fefdbb2-b983-4c79-8fe3-90e1a04247c3.jpg",
+      "image": "./images/PK1138.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1fefdbb2-b983-4c79-8fe3-90e1a04247c3.jpg"
+        "./images/PK1138.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/1fefdbb2-b983-4c79-8fe3-90e1a04247c3.jpg"
@@ -2559,8 +2566,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1138.jpg"
+      ]
     },
     {
       "sku": "PK1137",
@@ -3095,10 +3104,9 @@
       "origPrice": 155000,
       "salePrice": 155000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/9109731f-f3bf-4dcf-ae2c-0d8abadeb989.jpg",
+      "image": "./images/PK1125.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/9109731f-f3bf-4dcf-ae2c-0d8abadeb989.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/58eec413-13dc-40c4-a357-607f1345daa8.jpg"
+        "./images/PK1125.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/9109731f-f3bf-4dcf-ae2c-0d8abadeb989.jpg",
@@ -3174,8 +3182,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1125.jpg"
+      ]
     },
     {
       "sku": "PK1123",
@@ -3186,9 +3196,9 @@
       "origPrice": 149000,
       "salePrice": 149000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/7dd7143a-8ae8-42dc-9d32-22af7806a7ce.jpg",
+      "image": "./images/PK1123.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/7dd7143a-8ae8-42dc-9d32-22af7806a7ce.jpg"
+        "./images/PK1123.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/7dd7143a-8ae8-42dc-9d32-22af7806a7ce.jpg"
@@ -3351,8 +3361,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1123.jpg"
+      ]
     },
     {
       "sku": "PK1122",
@@ -3497,9 +3509,9 @@
       "origPrice": 155000,
       "salePrice": 155000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/988d74ab-e50c-4f99-9924-042137a1808a.jpg",
+      "image": "./images/PK1120.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/988d74ab-e50c-4f99-9924-042137a1808a.jpg"
+        "./images/PK1120.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/988d74ab-e50c-4f99-9924-042137a1808a.jpg"
@@ -3541,8 +3553,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1120.jpg"
+      ]
     },
     {
       "sku": "PK1119",
@@ -3553,9 +3567,9 @@
       "origPrice": 149000,
       "salePrice": 149000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/89828909-801e-4b56-9cec-5583c25a0be4.jpg",
+      "image": "./images/PK1119.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/89828909-801e-4b56-9cec-5583c25a0be4.jpg"
+        "./images/PK1119.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/89828909-801e-4b56-9cec-5583c25a0be4.jpg"
@@ -3652,8 +3666,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1119.jpg"
+      ]
     },
     {
       "sku": "PK1110",
@@ -3787,9 +3803,9 @@
       "origPrice": 193000,
       "salePrice": 193000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/1794972780406_255692518879503012_5755801234914312904_dcfe50aee195cdea01850aea1a2a152a-1794973260626.jpg",
+      "image": "./images/PK1108.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1794972780406_255692518879503012_5755801234914312904_dcfe50aee195cdea01850aea1a2a152a-1794973260626.jpg"
+        "./images/PK1108.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/1794972780406_255692518879503012_5755801234914312904_dcfe50aee195cdea01850aea1a2a152a-1794973260626.jpg"
@@ -3897,8 +3913,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1108.jpg"
+      ]
     },
     {
       "sku": "PK1107",
@@ -4253,9 +4271,9 @@
       "origPrice": 129000,
       "salePrice": 129000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/1794968592131_255692518879503012_5755801234914312904_8b39504c8f71a6fb298706962786500d-1794968743091.jpg",
+      "image": "./images/PK1104.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/1794968592131_255692518879503012_5755801234914312904_8b39504c8f71a6fb298706962786500d-1794968743091.jpg"
+        "./images/PK1104.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/1794968592131_255692518879503012_5755801234914312904_8b39504c8f71a6fb298706962786500d-1794968743091.jpg"
@@ -4374,8 +4392,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1104.jpg"
+      ]
     },
     {
       "sku": "PK1097",
@@ -4386,9 +4406,9 @@
       "origPrice": 155000,
       "salePrice": 155000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/769b25f4-e225-4141-b0cb-4a31effdaee7.jpg",
+      "image": "./images/PK1097.jpg",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/769b25f4-e225-4141-b0cb-4a31effdaee7.jpg"
+        "./images/PK1097.jpg"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/769b25f4-e225-4141-b0cb-4a31effdaee7.jpg"
@@ -4507,8 +4527,10 @@
           }
         }
       ],
-      "hasCustomMedia": false,
-      "customImages": []
+      "hasCustomMedia": true,
+      "customImages": [
+        "./images/PK1097.jpg"
+      ]
     },
     {
       "sku": "PK1089",
