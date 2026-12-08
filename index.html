@@ -5098,7 +5098,8 @@
     updateCartBar();
     refreshLiveSapoStock(true);
 
-    /* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO + AUTO AI TRY-ON ROTATION STAGE ON LOCKED REFERENCE PHOTO === */
+    /* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE LITERAL + AUTO AI TRY-ON ROTATION STAGE ON LOCKED REFERENCE PHOTO === */
+    (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
@@ -7343,7 +7344,7 @@
         return m ? { mimeType: m[1], data: m[2] } : { mimeType: "image/webp", data: u };
       };
       const rPart = strip(refUri), sPart = strip(shoeUri);
-      const models = ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"];
+      const models = ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image-preview", "gemini-2.0-flash-exp-image-generation"];
       let lastErr = "";
       for (const mName of models) {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -7380,10 +7381,10 @@
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v57LuxuryRotationStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v58LuxuryRotationStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v57LuxuryRotationStyle";
+      ps.id = "v58LuxuryRotationStyle";
       ps.textContent = `
         /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS ====== */
         body:not(.is-admin) {
@@ -7779,7 +7780,7 @@
         }
         .v54-qs-close:hover { background: rgba(20, 46, 44, 0.18); }
 
-        /* Left Column: Exact Video Stage (`#EFEFED` Canvas, Top-Left Editorial Title, Center Model, Lower-Right Color Circles, Bottom Folder Cards) */
+        /* Left Column: Exact Video Stage (#EFEFED Canvas, Top-Left Editorial Title, Center Model, Lower-Right Color Circles, Bottom Folder Cards) */
         .v57-rot-stage-col {
           position: relative;
           background: #EFEFED;
@@ -9124,6 +9125,7 @@
     setInterval(() => { if (document.visibilityState === "visible") refreshLiveSapoStock(true); }, 45000);
     window.addEventListener("focus", () => refreshLiveSapoStock(true), { passive: true });
     refreshLiveSapoStock(true);
+    })();
     /* [BLOCK:APP_LOGIC_END] */
   </script>
 </body>

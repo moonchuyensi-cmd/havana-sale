@@ -69,6 +69,8 @@ export async function onRequestPost(context) {
 
     const candidateModels = [
       "gemini-2.5-flash-image",
+      "gemini-2.5-flash-image-preview",
+      "gemini-3-pro-image-preview",
       "gemini-2.0-flash-exp-image-generation"
     ];
 
