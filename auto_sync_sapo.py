@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v55 - LUXURY EDITORIAL BOUTIQUE HAVANA • DESATURATED SAGE-MIST + APPLE GLASS BAG DOCK)
+# AUTO_SYNC_SAPO.PY (v56 - HOTFIX CONST REASSIGNMENT CRASH • KHOI PHUC THANH HEADER CAPSULE & GIAO DIEN LUXURY BOUTIQUE)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -197,7 +197,7 @@ export async function onRequestGet(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFINED) + MUTED SAGE-MIST + GLASS BAG DOCK + SILENT 5-WH STOCK > 3 === */
+V44_INDEX_JS_ADDON = r"""/* === v56: HAVANA LUXURY EDITORIAL BOUTIQUE (FIXED HEADER RENDER) + MUTED SAGE-MIST + GLASS BAG DOCK + SILENT 5-WH STOCK > 3 === */
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
@@ -904,7 +904,7 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
       if (fav.href !== HAVANA_PK_LOGO_URI) fav.href = HAVANA_PK_LOGO_URI;
     };
 
-    const v44RenderPromoBanner = () => {
+    let v44RenderPromoBanner = () => {
       const toolbarEl = document.querySelector("main .toolbar");
       if (!toolbarEl) return;
       document.getElementById("v43PromoBanner")?.remove();
@@ -2131,7 +2131,7 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
     };
 
     // Render Compact Zine Navigation Tabs (Removed redundant Zine Hero title block)
-    const v48RenderZineHeaderAndNav = () => {
+    let v48RenderZineHeaderAndNav = () => {
       const mainEl = document.querySelector("main");
       if (!mainEl) return;
       document.getElementById("v48ZineHero")?.remove();
@@ -2174,7 +2174,7 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
     };
 
     // Render Tactile Mint Woven Basket (#8AD2D1 ONLY — Kraft Bag Removed)
-    const v48RenderVisualBasketDock = () => {
+    let v48RenderVisualBasketDock = () => {
       let dock = document.getElementById("v48BasketDock");
       if (!dock) {
         dock = document.createElement("div");
@@ -2464,10 +2464,10 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v55LuxuryBoutiqueStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v56LuxuryBoutiqueStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v55LuxuryBoutiqueStyle";
+      ps.id = "v56LuxuryBoutiqueStyle";
       ps.textContent = `
         /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS (LOW-SATURATION HIGH-FASHION TONE) ====== */
         body:not(.is-admin) {
@@ -2483,11 +2483,11 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
         body:not(.is-admin) #v49BottomClearanceSpacer {
           height: 86px !important;
         }
-        body:not(.is-admin) > header,
-        body:not(.is-admin) .topbar,
-        body:not(.is-admin) .site-header,
-        body:not(.is-admin) #v44PromoBanner,
-        body:not(.is-admin) #v48ZineNav,
+        body.v56-chrome-ready:not(.is-admin) > header,
+        body.v56-chrome-ready:not(.is-admin) .topbar,
+        body.v56-chrome-ready:not(.is-admin) .site-header,
+        body.v56-chrome-ready:not(.is-admin) #v44PromoBanner,
+        body.v56-chrome-ready:not(.is-admin) #v48ZineNav,
         body:not(.is-admin) #v48ZineHero {
           display: none !important;
         }
@@ -3603,6 +3603,7 @@ V44_INDEX_JS_ADDON = r"""/* === v55: HAVANA LUXURY EDITORIAL BOUTIQUE (PKFU REFI
         hdrWrap.className = "v54-pill-header-wrap";
         mainEl.parentNode.insertBefore(hdrWrap, mainEl);
       }
+      document.body.classList.add("v56-chrome-ready");
       hdrWrap.innerHTML = `
         <div class="v54-pill-header">
           <div class="v54-nav-group left">
@@ -4669,7 +4670,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v55 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v56 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4679,7 +4680,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v55 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v56 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -4885,4 +4886,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V55 ===
+# === HET FILE V56 ===
