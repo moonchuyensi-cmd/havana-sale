@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v59 - HIEU UNG BUNG DUY NHAT 1 LAN KHI MO SAN PHAM • CHON SIZE/MAU/SO LUONG MUOT TUYET DOI KHONG NHAY RUNG)
+# AUTO_SYNC_SAPO.PY (v60 - FIX MODEL GEMINI 3.1/2.5 IMAGE 2026 + TU DONG LISTMODELS & CHAN DOAN TRANG THAI API KEY TRUC TIEP)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -198,18 +198,43 @@ export async function onRequestGet(context) {
 """
 
 
-CF_TRYON_JS_V57 = r"""// Cloudflare Pages Function: /api/tryon (v57 AI Footwear Virtual Try-On onto Locked Reference Photo)
-// Uses GEMINI_API_KEY configured in Cloudflare Pages Environment Variables (or optional client-supplied key)
-// Preserves 100% of product shoe details (silhouette, straps, bows, stitching, sole height, color, texture) without distortion.
+CF_TRYON_JS_V57 = r"""// Cloudflare Pages Function: /api/tryon (v60 AI Footwear Virtual Try-On + Auto ListModels + API Key Diagnostic)
+// Uses GEMINI_API_KEY configured in Cloudflare Pages Variables & Secrets (or optional X-Gemini-Api-Key header)
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, X-Gemini-Api-Key"
 };
 
+const PREFERRED_IMAGE_MODELS_2026 = [
+  "gemini-3.1-flash-lite-image",
+  "gemini-3.1-flash-image",
+  "gemini-3.1-flash-image-preview",
+  "gemini-2.5-flash-image",
+  "gemini-3-pro-image-preview",
+  "gemini-2.5-flash-image-preview"
+];
+
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
+function cleanApiKey(raw) {
+  return String(raw || "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
+function resolveApiKey(request, env) {
+  const headerKey = cleanApiKey(request.headers.get("X-Gemini-Api-Key"));
+  if (headerKey) return { apiKey: headerKey, source: "BROWSER_KEY" };
+  const envKey = cleanApiKey(env && (env.GEMINI_API_KEY || env.GOOGLE_API_KEY));
+  if (envKey) return { apiKey: envKey, source: "CLOUDFLARE_ENV" };
+  return { apiKey: "", source: "NONE" };
+}
+
+function maskKey(k) {
+  if (!k || k.length < 10) return "Chưa có";
+  return `${k.slice(0, 6)}...${k.slice(-4)} (${k.length} ký tự)`;
 }
 
 function stripDataUri(dataUri) {
@@ -219,18 +244,161 @@ function stripDataUri(dataUri) {
   return { mimeType: "image/webp", data: s };
 }
 
+function formatFriendlyGeminiError(status, rawText, modelName) {
+  const txt = String(rawText || "");
+  if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(txt)) {
+    return {
+      code: "INVALID_API_KEY",
+      friendly: "Mã GEMINI_API_KEY không hợp lệ hoặc bị cop dư khoảng trắng/ký tự lạ. Hãy tạo lại key AIza... trên Google AI Studio."
+    };
+  }
+  if (status === 403 || /PERMISSION_DENIED|API_KEY_SERVICE_BLOCKED|referer|ip address/i.test(txt)) {
+    return {
+      code: "PERMISSION_DENIED",
+      friendly: `API Key bị chặn quyền truy cập (${status}). Hãy kiểm tra trên Google Cloud/AI Studio xem key có bị giới hạn domain/IP hoặc tắt Generative Language API không.`
+    };
+  }
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(txt)) {
+    if (/FreeTier|limit:\s*0\b|billing/i.test(txt)) {
+      return {
+        code: "FREE_TIER_ZERO_IMAGE_QUOTA",
+        friendly: "API Key hợp lệ & đã kết nối thành công, nhưng Project trên Google AI Studio đang ở gói Free Tier (Google khóa hạn mức tạo ảnh API = 0 với key miễn phí). Cách mở: vào aistudio.google.com/apikey -> bấm 'Set up Billing' (nâng lên Tier 1) cho Project chứa key này."
+      };
+    }
+    return {
+      code: "RATE_LIMITED",
+      friendly: `Vượt giới hạn tốc độ gọi ảnh tạm thời trên model ${modelName} (429). Vui lòng đợi 10-15 giây rồi bấm Thử lại.`
+    };
+  }
+  return {
+    code: `HTTP_${status}`,
+    friendly: `${modelName} (${status}): ${txt.slice(0, 220)}`
+  };
+}
+
+async function discoverImageModelsForKey(apiKey) {
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, { method: "GET" });
+    const txt = await res.text();
+    if (!res.ok) {
+      const diag = formatFriendlyGeminiError(res.status, txt, "ListModels");
+      return { ok: false, status: res.status, error: diag.friendly, code: diag.code, models: [] };
+    }
+    const data = JSON.parse(txt);
+    const allModels = Array.isArray(data && data.models) ? data.models : [];
+    const genModels = allModels
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter(Boolean);
+
+    // Filter image-capable Gemini models (excluding retired 2.0-exp if not returned, keeping all *-image* or *banana* models)
+    const discoveredImg = genModels.filter((id) => /image|banana/i.test(id) && !/2\.0-flash-exp/i.test(id));
+
+    // Order by PREFERRED_IMAGE_MODELS_2026 first, then any newly released image models from ListModels
+    const ordered = [];
+    for (const pref of PREFERRED_IMAGE_MODELS_2026) {
+      if (genModels.includes(pref) && !ordered.includes(pref)) ordered.push(pref);
+    }
+    for (const d of discoveredImg) {
+      if (!ordered.includes(d)) ordered.push(d);
+    }
+    if (!ordered.length) {
+      for (const pref of PREFERRED_IMAGE_MODELS_2026) {
+        if (!ordered.includes(pref)) ordered.push(pref);
+      }
+    }
+    return { ok: true, status: 200, models: ordered, totalModels: genModels.length };
+  } catch (err) {
+    return {
+      ok: true,
+      status: 200,
+      models: PREFERRED_IMAGE_MODELS_2026.slice(),
+      totalModels: 0,
+      note: String((err && err.message) || err)
+    };
+  }
+}
+
+// GET /api/tryon -> Live API Key & Model Availability Diagnostic
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const { apiKey, source } = resolveApiKey(request, env);
+  if (!apiKey) {
+    return new Response(JSON.stringify({
+      ok: false,
+      code: "MISSING_API_KEY",
+      keySource: source,
+      maskedKey: "Chưa cấu hình",
+      message: "Cloudflare chưa nhận được biến GEMINI_API_KEY (hoặc bạn chưa Retry deployment sau khi lưu biến). Bạn cũng có thể dán trực tiếp API Key vào ô bên dưới để dùng ngay."
+    }), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
+    });
+  }
+
+  const disc = await discoverImageModelsForKey(apiKey);
+  if (!disc.ok) {
+    return new Response(JSON.stringify({
+      ok: false,
+      code: disc.code || "KEY_CHECK_FAILED",
+      keySource: source,
+      maskedKey: maskKey(apiKey),
+      message: disc.error
+    }), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
+    });
+  }
+
+  // Probe the top image model with a lightweight text+image-modality ping to verify whether image quota is unlocked (Tier 1) or locked at FreeTier limit=0
+  const probeModel = disc.models[0] || "gemini-3.1-flash-lite-image";
+  let probeStatus = "READY";
+  let probeDetail = `API Key hợp lệ (${maskKey(apiKey)} • Nguồn: ${source === "CLOUDFLARE_ENV" ? "Cloudflare Variables" : "Trình duyệt"}). Đã mở ${disc.models.length} model tạo ảnh: ${disc.models.slice(0, 4).join(", ")}.`;
+
+  try {
+    const pUrl = `https://generativelanguage.googleapis.com/v1beta/models/${probeModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const pRes = await fetch(pUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: "Generate a tiny 16x16 plain white square icon." }] }],
+        generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+      })
+    });
+    if (!pRes.ok) {
+      const pTxt = await pRes.text();
+      const diag = formatFriendlyGeminiError(pRes.status, pTxt, probeModel);
+      probeStatus = diag.code;
+      probeDetail = diag.friendly;
+    }
+  } catch (_) {}
+
+  return new Response(JSON.stringify({
+    ok: probeStatus === "READY",
+    code: probeStatus,
+    keySource: source,
+    maskedKey: maskKey(apiKey),
+    imageModels: disc.models,
+    testedModel: probeModel,
+    message: probeDetail
+  }), {
+    status: 200,
+    headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
+  });
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   try {
     const body = await request.json();
-    const headerKey = (request.headers.get("X-Gemini-Api-Key") || "").trim();
-    const apiKey = headerKey || String((env && (env.GEMINI_API_KEY || env.GOOGLE_API_KEY)) || "").trim();
+    const { apiKey, source } = resolveApiKey(request, env);
 
     if (!apiKey) {
       return new Response(JSON.stringify({
         ok: false,
         code: "MISSING_API_KEY",
-        error: "Chưa cấu hình GEMINI_API_KEY trên Cloudflare Pages (Settings -> Environment variables) hoặc trong nút ⚙ API Key."
+        error: "Chưa cấu hình GEMINI_API_KEY trên Cloudflare Pages (Settings -> Variables and secrets) hoặc trong tab Prompt 1:1."
       }), {
         status: 200,
         headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
@@ -267,14 +435,23 @@ export async function onRequestPost(context) {
       "4. Render realistic contact shadows under the soles on the beige ribbed carpet and natural sock-into-shoe fit."
     ].join("\n");
 
-    const candidateModels = [
-      "gemini-2.5-flash-image",
-      "gemini-2.5-flash-image-preview",
-      "gemini-3-pro-image-preview",
-      "gemini-2.0-flash-exp-image-generation"
-    ];
+    const disc = await discoverImageModelsForKey(apiKey);
+    if (!disc.ok) {
+      return new Response(JSON.stringify({
+        ok: false,
+        code: disc.code || "INVALID_API_KEY",
+        keySource: source,
+        error: disc.error
+      }), {
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
+      });
+    }
 
-    let lastErr = "";
+    const candidateModels = disc.models;
+    let primaryError = null;
+    let fallback404Error = "";
+
     for (const modelName of candidateModels) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const payload = {
@@ -298,7 +475,22 @@ export async function onRequestPost(context) {
 
       if (!res.ok) {
         const errTxt = await res.text();
-        lastErr = `${modelName} (${res.status}): ${errTxt.slice(0, 260)}`;
+        const diag = formatFriendlyGeminiError(res.status, errTxt, modelName);
+        if (diag.code === "INVALID_API_KEY" || diag.code === "PERMISSION_DENIED") {
+          return new Response(JSON.stringify({
+            ok: false,
+            code: diag.code,
+            error: diag.friendly
+          }), {
+            status: 200,
+            headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
+          });
+        }
+        if (res.status === 404) {
+          fallback404Error = diag.friendly;
+        } else if (!primaryError) {
+          primaryError = diag;
+        }
         continue;
       }
 
@@ -316,13 +508,19 @@ export async function onRequestPost(context) {
           headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
         });
       }
-      lastErr = `${modelName}: Model không trả về dữ liệu ảnh.`;
+      if (!primaryError) {
+        primaryError = { code: "NO_IMAGE_PART", friendly: `${modelName}: Model không trả về dữ liệu ảnh.` };
+      }
     }
+
+    const finalErr = primaryError ? primaryError.friendly : (fallback404Error || "Không tìm thấy model tạo ảnh khả dụng trên API Key này.");
+    const finalCode = primaryError ? primaryError.code : "MODEL_NOT_AVAILABLE";
 
     return new Response(JSON.stringify({
       ok: false,
-      code: "GENERATION_FAILED",
-      error: lastErr || "Không tạo được ảnh Try-On."
+      code: finalCode,
+      testedModels: candidateModels,
+      error: finalErr
     }), {
       status: 200,
       headers: { ...CORS_HEADERS, "content-type": "application/json; charset=utf-8" }
@@ -340,7 +538,7 @@ export async function onRequestPost(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMATION ONLY + ZERO FLICKER IN-PLACE SIZE/COLOR SELECTION === */
+V44_INDEX_JS_ADDON = r"""/* === v60: HAVANA LUXURY BOUTIQUE + GEMINI 3.1/2.5 IMAGE AUTO-DISCOVERY + LIVE API KEY DIAGNOSTIC === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -2579,15 +2777,61 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
       });
     };
 
-    // Direct client Gemini API call fallback if user pasted API key in browser settings
-    const v57DirectClientGeminiTryOn = async (apiKey, promptTxt, refUri, shoeUri) => {
+    const v60TranslateGeminiErr = (status, rawTxt, mName) => {
+      const t = String(rawTxt || "");
+      if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(t)) {
+        return "Mã GEMINI_API_KEY không hợp lệ hoặc bị dư khoảng trắng. Hãy kiểm tra lại mã AIza... trên Google AI Studio.";
+      }
+      if (status === 403 || /PERMISSION_DENIED/i.test(t)) {
+        return "API Key đang bị chặn quyền (403). Kiểm tra giới hạn domain/IP của key trên Google Cloud/AI Studio.";
+      }
+      if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(t)) {
+        if (/FreeTier|limit:\s*0\b|billing/i.test(t)) {
+          return "API Key hợp lệ & đã kết nối, nhưng Project trên Google AI Studio đang ở gói Free Tier (Google khóa hạn mức tạo ảnh API = 0 với key miễn phí). Vào aistudio.google.com/apikey -> bấm 'Set up Billing' (Tier 1) cho key này là tự ướm ảnh chạy ngay!";
+        }
+        return `Đang vượt giới hạn tốc độ gọi ảnh tạm thời trên ${mName} (429). Đợi 10 giây rồi bấm Thử lại.`;
+      }
+      return `${mName} (${status}): ${t.slice(0, 200)}`;
+    };
+
+    // Direct client Gemini API call fallback (auto-discovers 2026 image models via ListModels)
+    const v57DirectClientGeminiTryOn = async (rawKey, promptTxt, refUri, shoeUri) => {
+      const apiKey = String(rawKey || "").trim().replace(/^["']+|["']+$/g, "").trim();
       const strip = (u) => {
         const m = String(u || "").match(/^data:([^;]+);base64,(.+)$/s);
         return m ? { mimeType: m[1], data: m[2] } : { mimeType: "image/webp", data: u };
       };
       const rPart = strip(refUri), sPart = strip(shoeUri);
-      const models = ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image-preview", "gemini-2.0-flash-exp-image-generation"];
-      let lastErr = "";
+      const preferred = [
+        "gemini-3.1-flash-lite-image",
+        "gemini-3.1-flash-image",
+        "gemini-3.1-flash-image-preview",
+        "gemini-2.5-flash-image",
+        "gemini-3-pro-image-preview",
+        "gemini-2.5-flash-image-preview"
+      ];
+      let models = preferred.slice();
+      try {
+        const lm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
+        if (!lm.ok) {
+          const lt = await lm.text();
+          throw new Error(v60TranslateGeminiErr(lm.status, lt, "ListModels"));
+        }
+        const lj = await lm.json();
+        const avail = (lj.models || [])
+          .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map((m) => String(m.name || "").replace(/^models\//, ""));
+        const imgAvail = avail.filter((id) => /image|banana/i.test(id) && !/2\.0-flash-exp/i.test(id));
+        const ordered = [];
+        preferred.forEach((p) => { if (avail.includes(p) && !ordered.includes(p)) ordered.push(p); });
+        imgAvail.forEach((d) => { if (!ordered.includes(d)) ordered.push(d); });
+        if (ordered.length) models = ordered;
+      } catch (e) {
+        if (e && e.message && /không hợp lệ|chặn quyền/.test(e.message)) throw e;
+      }
+
+      let primaryErr = "";
+      let err404 = "";
       for (const mName of models) {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: "POST",
@@ -2604,7 +2848,10 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
           })
         });
         if (!res.ok) {
-          lastErr = `${mName} (${res.status})`;
+          const et = await res.text();
+          const msg = v60TranslateGeminiErr(res.status, et, mName);
+          if (res.status === 404) err404 = msg;
+          else if (!primaryErr) primaryErr = msg;
           continue;
         }
         const data = await res.json();
@@ -2612,7 +2859,7 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
         const im = parts.find((pt) => pt.inlineData && pt.inlineData.data);
         if (im) return `data:${im.inlineData.mimeType || "image/png"};base64,${im.inlineData.data}`;
       }
-      throw new Error(lastErr || "Không nhận được ảnh từ Gemini API.");
+      throw new Error(primaryErr || err404 || "Không nhận được ảnh từ Gemini API.");
     };
 
     if (!document.getElementById("v55LuxuryHavanaFonts")) {
@@ -3613,6 +3860,64 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
       return p.tryonMap.DEFAULT || "";
     };
 
+    let v60KeyDiagState = { busy: false, ok: null, msg: "" };
+
+    window.v60RunApiKeyDiagnostic = async function() {
+      const inp = document.getElementById("v57GeminiKeyInput");
+      let typedKey = inp ? (inp.value || "").trim() : "";
+      if (typedKey) {
+        try { localStorage.setItem("havana_gemini_api_key_v57", typedKey); } catch (_) {}
+      } else {
+        try { typedKey = (localStorage.getItem("havana_gemini_api_key_v57") || "").trim(); } catch (_) {}
+      }
+      v60KeyDiagState = { busy: true, ok: null, msg: "Đang kiểm tra kết nối API Key & danh sách model ảnh 2026..." };
+      if (v54QuickShopState.open) v54RenderQuickShopModal();
+
+      try {
+        const hdrs = {};
+        if (typedKey) hdrs["X-Gemini-Api-Key"] = typedKey;
+        const res = await fetch("./api/tryon?check=" + Date.now(), { method: "GET", headers: hdrs });
+        if (res.ok) {
+          const j = await res.json();
+          v60KeyDiagState = {
+            busy: false,
+            ok: Boolean(j && j.ok),
+            msg: (j && j.message) || "Đã kiểm tra xong."
+          };
+          if (v54QuickShopState.open) v54RenderQuickShopModal();
+          return;
+        }
+      } catch (_) {}
+
+      // Fallback direct browser check if `/api/tryon` GET not deployed yet
+      if (!typedKey) {
+        v60KeyDiagState = {
+          busy: false,
+          ok: false,
+          msg: "Chưa có key lưu trên trình duyệt và endpoint /api/tryon chưa cập nhật bản v60. Hãy dán mã AIza... vào ô trên rồi bấm Kiểm tra lại."
+        };
+      } else {
+        try {
+          const lm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(typedKey)}`);
+          const lt = await lm.text();
+          if (!lm.ok) {
+            v60KeyDiagState = { busy: false, ok: false, msg: v60TranslateGeminiErr(lm.status, lt, "ListModels") };
+          } else {
+            const lj = JSON.parse(lt);
+            const imgM = (lj.models || []).map((m) => String(m.name || "").replace(/^models\//, "")).filter((id) => /image|banana/i.test(id) && !/2\.0-flash-exp/i.test(id));
+            v60KeyDiagState = {
+              busy: false,
+              ok: true,
+              msg: `Key hợp lệ! Tìm thấy ${imgM.length} model ảnh khả dụng: ${imgM.slice(0, 4).join(", ") || "Mặc định"}. Bấm 'Lưu & Thử' để chạy ướm giày.`
+            };
+          }
+        } catch (e) {
+          v60KeyDiagState = { busy: false, ok: false, msg: String((e && e.message) || e) };
+        }
+      }
+      if (v54QuickShopState.open) v54RenderQuickShopModal();
+    };
+
     window.v57SaveClientGeminiKey = function() {
       const inp = document.getElementById("v57GeminiKeyInput");
       if (!inp) return;
@@ -3622,6 +3927,7 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
         else localStorage.removeItem("havana_gemini_api_key_v57");
       } catch (_) {}
       v57LastTryOnError = "";
+      v60KeyDiagState = { busy: false, ok: null, msg: "" };
       v54QuickShopState.viewMode = "TRYON";
       v57TriggerAutoTryOn(true);
     };
@@ -3984,21 +4290,28 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
       const centerSlot = dlg.querySelector("#v59CenterSlot");
       if (centerSlot) {
         if (v54QuickShopState.viewMode === "PROMPT") {
+          const diagBanner = v60KeyDiagState.msg
+            ? `<div style="margin-top:7px;padding:7px 9px;border-radius:9px;font-size:10.8px;line-height:1.45;background:${v60KeyDiagState.ok ? "#ECFDF5" : (v60KeyDiagState.busy ? "#F1F5F9" : "#FFF1F2")};border:1px solid ${v60KeyDiagState.ok ? "#A7F3D0" : (v60KeyDiagState.busy ? "#CBD5E1" : "#FECDD3")};color:${v60KeyDiagState.ok ? "#065F46" : (v60KeyDiagState.busy ? "#334155" : "#9F1239")};">
+                ${v60KeyDiagState.ok ? "✅ " : (v60KeyDiagState.busy ? "⏳ " : "⚠️ ")}${v54EscHtml(v60KeyDiagState.msg)}
+              </div>`
+            : "";
           centerSlot.innerHTML = `
             <div class="v57-prompt-box">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <strong style="font-size:12px;">🔒 Prompt AI Try-On (Khóa 1:1 chi tiết giày)</strong>
+                <strong style="font-size:12px;">🔒 Prompt AI Try-On &amp; Kiểm Tra API Key</strong>
                 <button type="button" class="v54-bf-chip" onclick="v57CopyTryOnPrompt(this)">Sao chép Prompt</button>
               </div>
-              <textarea class="v57-prompt-textarea" readonly>${v54EscHtml(strictPrompt)}</textarea>
+              <textarea class="v57-prompt-textarea" style="height:118px;" readonly>${v54EscHtml(strictPrompt)}</textarea>
               <div style="border-top:1px dashed #CBD5E1;padding-top:8px;">
-                <div style="font-size:10.5px;font-weight:700;color:#4F6664;margin-bottom:5px;">
-                  ⚙ Khóa Gemini API (Tự động render trực tiếp nếu Cloudflare chưa gắn GEMINI_API_KEY):
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                  <span style="font-size:10.5px;font-weight:700;color:#4F6664;">⚙ Khóa Gemini API (Cloudflare hoặc dán trực tiếp):</span>
+                  <button type="button" class="v54-bf-chip" style="padding:3px 9px;font-size:9.8px;" onclick="v60RunApiKeyDiagnostic()">🔍 Kiểm tra Key</button>
                 </div>
                 <div class="v57-key-row">
-                  <input type="password" id="v57GeminiKeyInput" class="v57-key-inp" placeholder="Dán AIzaSy... (Google AI Studio)" value="${v54EscHtml(savedClientKey)}">
+                  <input type="password" id="v57GeminiKeyInput" class="v57-key-inp" placeholder="Để trống = dùng Key Cloudflare, hoặc dán AIza..." value="${v54EscHtml(savedClientKey)}">
                   <button type="button" class="v54-bf-chip" style="background:#142E2C;color:#FAF9F6;height:34px;" onclick="v57SaveClientGeminiKey()">Lưu &amp; Thử</button>
                 </div>
+                ${diagBanner}
               </div>
             </div>
           `;
@@ -4150,8 +4463,12 @@ V44_INDEX_JS_ADDON = r"""/* === v59: HAVANA LUXURY BOUTIQUE + SINGLE OPEN ANIMAT
           </div>
 
           ${v57LastTryOnError && v57LastTryOnError !== "MISSING_API_KEY" && v54QuickShopState.viewMode === "TRYON" ? `
-            <div style="font-size:11px;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;padding:7px 10px;border-radius:10px;">
-              ⚠️ ${v54EscHtml(v57LastTryOnError)}
+            <div style="font-size:11.2px;line-height:1.48;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;padding:8px 11px;border-radius:12px;display:flex;flex-direction:column;gap:6px;">
+              <div>⚠️ ${v54EscHtml(v57LastTryOnError)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="v54-bf-chip" style="background:#FFFFFF;border-color:#FDA4AF;color:#9F1239;font-size:9.8px;padding:3.5px 9px;" onclick="v57SetViewMode('PROMPT');v60RunApiKeyDiagnostic();">🔍 Kiểm tra chi tiết API Key</button>
+                <button type="button" class="v54-bf-chip" style="background:#FFFFFF;border-color:#CBD5E1;color:#142E2C;font-size:9.8px;padding:3.5px 9px;" onclick="v57TriggerAutoTryOn(true)">↻ Thử lại</button>
+              </div>
             </div>
           ` : ""}
 
@@ -4925,7 +5242,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v59 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v60 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4935,7 +5252,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v59 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v60 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5141,4 +5458,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V59 ===
+# === HET FILE V60 ===
