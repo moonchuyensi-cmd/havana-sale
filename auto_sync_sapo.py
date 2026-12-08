@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v57 - BO PHOI TAT CU • THEM TINH NANG AI AUTO TRY-ON VAO ANH THAM CHIEU PHONG CACH VIDEO ROTATION)
+# AUTO_SYNC_SAPO.PY (v58 - FIX BACKTICK CSS COMMENT #EFEFED • KHOI PHUC 100% GIAO DIEN LUXURY BOUTIQUE & AI AUTO TRY-ON ROTATION)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -269,6 +269,8 @@ export async function onRequestPost(context) {
 
     const candidateModels = [
       "gemini-2.5-flash-image",
+      "gemini-2.5-flash-image-preview",
+      "gemini-3-pro-image-preview",
       "gemini-2.0-flash-exp-image-generation"
     ];
 
@@ -338,7 +340,8 @@ export async function onRequestPost(context) {
 }
 """
 
-V44_INDEX_JS_ADDON = r"""/* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO + AUTO AI TRY-ON ROTATION STAGE ON LOCKED REFERENCE PHOTO === */
+V44_INDEX_JS_ADDON = r"""/* === v58: HAVANA LUXURY BOUTIQUE + FIXED CSS TEMPLATE LITERAL + AUTO AI TRY-ON ROTATION STAGE ON LOCKED REFERENCE PHOTO === */
+    (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
@@ -2583,7 +2586,7 @@ V44_INDEX_JS_ADDON = r"""/* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO
         return m ? { mimeType: m[1], data: m[2] } : { mimeType: "image/webp", data: u };
       };
       const rPart = strip(refUri), sPart = strip(shoeUri);
-      const models = ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"];
+      const models = ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image-preview", "gemini-2.0-flash-exp-image-generation"];
       let lastErr = "";
       for (const mName of models) {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -2620,10 +2623,10 @@ V44_INDEX_JS_ADDON = r"""/* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO
       document.head.appendChild(fl);
     }
 
-    if (!document.getElementById("v57LuxuryRotationStyle")) {
-      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle"].forEach((id) => document.getElementById(id)?.remove());
+    if (!document.getElementById("v58LuxuryRotationStyle")) {
+      ["v51BookFlipStyle", "v52PaperSheetStyle", "v53StandardPagerStyle", "v54PkfuHavanaStyle", "v55LuxuryBoutiqueStyle", "v56LuxuryBoutiqueStyle", "v57LuxuryRotationStyle"].forEach((id) => document.getElementById(id)?.remove());
       const ps = document.createElement("style");
-      ps.id = "v57LuxuryRotationStyle";
+      ps.id = "v58LuxuryRotationStyle";
       ps.textContent = `
         /* ====== 1. LUXURY MUTED EUCALYPTUS / SAGE-MIST CANVAS ====== */
         body:not(.is-admin) {
@@ -3019,7 +3022,7 @@ V44_INDEX_JS_ADDON = r"""/* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO
         }
         .v54-qs-close:hover { background: rgba(20, 46, 44, 0.18); }
 
-        /* Left Column: Exact Video Stage (`#EFEFED` Canvas, Top-Left Editorial Title, Center Model, Lower-Right Color Circles, Bottom Folder Cards) */
+        /* Left Column: Exact Video Stage (#EFEFED Canvas, Top-Left Editorial Title, Center Model, Lower-Right Color Circles, Bottom Folder Cards) */
         .v57-rot-stage-col {
           position: relative;
           background: #EFEFED;
@@ -4363,7 +4366,8 @@ V44_INDEX_JS_ADDON = r"""/* === v57: HAVANA LUXURY BOUTIQUE + REMOVE SOCK STUDIO
 
     setInterval(() => { if (document.visibilityState === "visible") refreshLiveSapoStock(true); }, 45000);
     window.addEventListener("focus", () => refreshLiveSapoStock(true), { passive: true });
-    refreshLiveSapoStock(true);"""
+    refreshLiveSapoStock(true);
+    })();"""
 
 def vn_now_str():
     return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).strftime("%H:%M %d/%m")
@@ -4838,7 +4842,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v57 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v58 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -4848,7 +4852,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v57 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v58 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5054,4 +5058,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V57 ===
+# === HET FILE V58 ===
