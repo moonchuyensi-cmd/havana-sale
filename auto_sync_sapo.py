@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v64 - KHOA CHONG XE DICH NGANG TUYET DOI TREN APP/WEBVIEW ZALO-TIKTOK-IOS • CHUAN HOA KHUNG PHIEU DON TAM KHONG TRAN VIEN)
+# AUTO_SYNC_SAPO.PY (v65 - CHOT THONG DIEP MUA 2 TANG 1 CHON 3 DOI TINH TIEN 2 TOAN TRANG • GIU NGUYEN HERO & THIEP POPUP)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -206,7 +206,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL DRIFT LOCK FOR IN-APP WEBVIEWS (ZALO/IOS/TIKTOK) + RESPONSIVE BILL MODAL === */
+V44_INDEX_JS_ADDON = r"""/* === v65: HAVANA LUXURY BOUTIQUE — APPROVED BUY 2 GET 1 (TOTAL 3 ITEMS) MESSAGING UPGRADE === */
     (() => {
     const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -235,8 +235,8 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
       { id: "PK_GIAY_DEP", vi: "👠 Giày dép", en: "👠 Footwear" },
       { id: "PK_PHU_KIEN", vi: "🧢 Mũ & Phụ kiện", en: "🧢 Hats & Accessories" }
     ];
-    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Tuần Lễ Giày Dép được tặng miễn phí sản phẩm 0đ là sản phẩm có giá thấp nhất trong đơn. Số lượng mỗi mẫu có hạn nên có thể lệch so với tồn thực tế, nhắn tin lại cho sale bên dưới để được hỗ trợ đặt hàng sớm nhất!";
-    const BILL_NOTE_EN_V44 = "📌 Note: During Footwear Week, the free 0đ gift item is the lowest-priced item in your order. Quantities per style are limited and may vary from actual stock — please message our sales rep below for the fastest order support!";
+    const BILL_NOTE_VI_V44 = "📌 Lưu ý: Chương trình Mua 2 Tặng 1 là tổng 3 đôi (chọn đủ 3 sản phẩm vào giỏ sẽ tính tiền 2 và tặng miễn phí 0đ 1 sản phẩm giá thấp nhất). Số lượng mỗi mẫu có hạn nên có thể lệch so với tồn thực tế, nhắn tin lại cho sale bên dưới để được hỗ trợ đặt hàng sớm nhất!";
+    const BILL_NOTE_EN_V44 = "📌 Note: Buy 2 Get 1 means 3 pairs total in your bag (pay for 2, get the lowest-priced pair for 0đ). Quantities per style are limited and may vary from actual stock — please message our sales rep below for the fastest order support!";
     let v44SyncBusy = false;
     let v44ResolvedPosterUrl = HAVANA_PK_DEFAULT_POSTER_URI;
 
@@ -935,18 +935,23 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
         let pctFill = 0;
         if (st.mod3 === 1) {
           giftMsg = en
-            ? `🛍️ Add <strong>2 more</strong> for +1 Free pair ${st.freeCount > 0 ? `(Gifted ${st.freeCount})` : ""}`
-            : `🛍️ Chọn thêm <strong>2 đôi</strong> để tặng thêm 1 đôi 0đ ${st.freeCount > 0 ? `(Đã tặng ${st.freeCount} đôi)` : ""}`;
+            ? `🔥 Have ${st.totalQty} — Add <strong>2 more pairs (3 total)</strong> to pay for only 2!`
+            : (st.totalQty === 1
+                ? `🔥 Đã có 1 đôi — Chọn thêm 2 đôi (tổng 3 đôi) để chỉ tính tiền 2!`
+                : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 2 đôi (tổng ${st.totalQty + 2} đôi) để tặng thêm 1 đôi 0đ!`);
           pctFill = 38;
         } else if (st.mod3 === 2) {
           giftMsg = en
-            ? `🔥 Add <strong>1 more pair</strong> to get <strong>1 pair 0đ FREE</strong>!`
-            : `🔥 Chọn thêm <strong>1 đôi nữa</strong> để được <strong>tặng 0đ 1 đôi</strong>!`;
+            ? `🔥 Have ${st.totalQty} pairs — Add <strong>1 gift pair (${st.totalQty + 1} total)</strong> to pay for only ${st.totalQty}!`
+            : (st.totalQty === 2
+                ? `🔥 Đã có 2 đôi — Chọn thêm 1 đôi tặng (tổng 3 đôi) để chỉ tính tiền 2!`
+                : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 1 đôi tặng (tổng ${st.totalQty + 1} đôi) để chỉ tính tiền ${st.totalQty - st.freeCount}!`);
           pctFill = 76;
         } else {
+          const paidCnt = st.totalQty - st.freeCount;
           giftMsg = en
-            ? `🎉 Gifted <strong>${st.freeCount} pair(s) 0đ</strong> (-${v44FmtVnd(st.giftDiscount)})`
-            : `🎉 Đã tặng <strong>${st.freeCount} đôi 0đ</strong> (-${v44FmtVnd(st.giftDiscount)})`;
+            ? `🎉 ${st.totalQty} pairs complete (Pay for ${paidCnt}, get ${st.freeCount} pair(s) 0đ)`
+            : `🎉 Đủ ${st.totalQty} đôi (Tính tiền ${paidCnt}, tặng ${st.freeCount} đôi 0đ )`;
           pctFill = 100;
         }
         const shipShort = st.isFreeship
@@ -1055,11 +1060,15 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
       }
       if (sumSub && st.totalQty > 0) {
         if (st.mod3 === 2) {
-          sumSub.innerHTML = `🔥 <strong style="color:#fde047;">Chọn thêm 1 món nữa để được TẶNG MIỄN PHÍ 0đ!</strong>`;
-        } else if (st.freeCount > 0) {
-          sumSub.innerHTML = `🎁 Đã tặng <strong>${st.freeCount} món 0đ</strong> (-${v44FmtVnd(st.giftDiscount)}) ${st.isFreeship ? "• Đã được Freeship" : `• Thêm ${v44FmtVnd(st.shipNeed)} để Freeship`}`;
+          sumSub.innerHTML = st.totalQty === 2
+            ? `🔥 <strong style="color:#fde047;">Đã có 2 đôi — Chọn thêm 1 đôi tặng (tổng 3 đôi) để chỉ tính tiền 2!</strong>`
+            : `🔥 <strong style="color:#fde047;">Đã có ${st.totalQty} đôi — Chọn thêm 1 đôi tặng (tổng ${st.totalQty + 1} đôi) để chỉ tính tiền ${st.totalQty - st.freeCount}!</strong>`;
+        } else if (st.mod3 === 0 && st.freeCount > 0) {
+          sumSub.innerHTML = `🎉 <strong>Đủ ${st.totalQty} đôi (Tính tiền ${st.totalQty - st.freeCount}, tặng ${st.freeCount} đôi 0đ )</strong>`;
         } else {
-          sumSub.innerHTML = `🛍️ Chọn thêm <strong>${3 - st.mod3} món</strong> để mở khóa <strong>Mua 2 Tặng 1</strong>!`;
+          sumSub.innerHTML = st.totalQty === 1
+            ? `🔥 Đã có 1 đôi — Chọn thêm <strong>2 đôi (tổng 3 đôi)</strong> để chỉ tính tiền 2!`
+            : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm <strong>2 đôi (tổng ${st.totalQty + 2} đôi)</strong> để tặng thêm 1 đôi 0đ!`;
         }
       }
       v44ApplyBranding();
@@ -1264,14 +1273,25 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
         if (st.freeCount > 0) {
           comboHtml += `
             <div style="display:flex;justify-content:space-between;color:#be123c;margin-bottom:4px;gap:8px;">
-              <span>🎁 Quà tặng Mua ${st.freeCount * 2} Tặng ${st.freeCount} — Đôi thấp nhất (${freeNames}):</span>
+              <span>🎁 Mua ${st.freeCount * 2} Tặng ${st.freeCount} (Tổng ${st.freeCount * 3} đôi ) — ${freeNames}:</span>
               <strong style="white-space:nowrap;">-${v44FmtVnd(st.giftDiscount)}</strong>
             </div>
           `;
-        } else if (st.totalQty > 0) {
+        }
+        if (st.mod3 === 2) {
           comboHtml += `
             <div style="color:#b45309;font-weight:700;margin-bottom:4px;">
-              💡 Chọn thêm ${3 - st.mod3} đôi nữa để được tặng miễn phí 0đ 1 đôi (sản phẩm giá thấp nhất trong đơn)!
+              💡 ${st.totalQty === 2
+                ? "Mua 2 Tặng 1 là tổng 3 đôi: Bạn chọn thêm 1 đôi nữa vào giỏ để hệ thống tính 0đ nhé!"
+                : `Mua ${st.freeCount * 2 + 2} Tặng ${st.freeCount + 1} là tổng ${st.totalQty + 1} đôi: Bạn chọn thêm 1 đôi nữa vào giỏ để hệ thống tính 0đ nhé!`}
+            </div>
+          `;
+        } else if (st.mod3 === 1) {
+          comboHtml += `
+            <div style="color:#b45309;font-weight:700;margin-bottom:4px;">
+              💡 ${st.totalQty === 1
+                ? "Mua 2 Tặng 1 là tổng 3 đôi: Bạn chọn thêm 2 đôi nữa vào giỏ để được tặng 0đ 1 đôi nhé!"
+                : `Chọn thêm 2 đôi nữa (tổng ${st.totalQty + 2} đôi) để được tặng thêm 1 đôi 0đ nhé!`}
             </div>
           `;
         }
@@ -1355,7 +1375,7 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
       }
       const lines = [
         "🧾 PHIẾU LÊN ĐƠN TẠM — TUẦN LỄ GIÀY DÉP HAVANA (10–13/12)",
-        "🎁 Ưu đãi: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (Tặng 0đ sản phẩm giá thấp nhất) | Freeship từ 299K",
+        "🎁 Mua 2 Tặng 1 (Tổng 3 đôi: tính tiền 2, tặng 0đ đôi thấp nhất) | Freeship từ 299K",
         "--------------------------"
       ];
       if (custName || custPhone) {
@@ -1376,7 +1396,10 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
       lines.push(`• Tổng giá trị gốc (${st.totalQty} đôi): ${v44FmtVnd(st.rawSubtotal)}`);
       if (st.freeCount > 0) {
         const fList = st.freeItems.map((u) => `${u.sku} (${u.size}: -${v44FmtVnd(u.price)})`).join(", ");
-        lines.push(`• 🎁 Quà tặng (${st.freeCount} đôi giá thấp nhất — Miễn phí 0đ): -${v44FmtVnd(st.giftDiscount)} [${fList}]`);
+        lines.push(`• 🎁 Mua ${st.freeCount * 2} Tặng ${st.freeCount} (Tổng ${st.freeCount * 3} đôi ): -${v44FmtVnd(st.giftDiscount)} [${fList}]`);
+      }
+      if (st.mod3 === 2) {
+        lines.push(`• 💡 Ghi chú: Mua 2 Tặng 1 là tổng 3 đôi — chọn thêm 1 đôi nữa vào giỏ để hệ thống tính 0đ!`);
       }
       lines.push(`• 🚚 Phí ship: ${st.isFreeship ? "FREESHIP (Đơn ≥ 299K)" : "Theo biểu phí (Chưa đạt 299K)"}`);
       lines.push(`👉 TỔNG THANH TOÁN: ${v44FmtVnd(st.payable)}`);
@@ -2379,15 +2402,19 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
         </svg>`;
 
       let titleTxt = "Rổ giày đang trống (0 đôi)";
-      let subTxt = "🎁 Mua 2 Tặng 1: Miễn phí 0đ đôi thấp nhất trong đơn!";
+      let subTxt = "🎁 Mua 2 Tặng 1: Chọn 3 đôi tính tiền 2 (Freeship từ 299K)";
       if (st.totalQty > 0) {
         titleTxt = `Trong rổ: ${st.totalQty} đôi • ${v44FmtVnd(st.payable)}${st.isFreeship ? " • 🚚 Freeship" : ""}`;
         if (st.mod3 === 2) {
-          subTxt = "🔥 Thêm 1 đôi nữa — Đôi thấp nhất được TẶNG 0đ!";
-        } else if (st.freeCount > 0) {
-          subTxt = `🎁 Đã tặng ${st.freeCount} đôi thấp nhất (-${v44FmtVnd(st.giftDiscount)})`;
+          subTxt = st.totalQty === 2
+            ? "🔥 Đã có 2 đôi — Chọn thêm 1 đôi tặng (tổng 3 đôi) để chỉ tính tiền 2!"
+            : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 1 đôi tặng (tổng ${st.totalQty + 1} đôi) để chỉ tính tiền ${st.totalQty - st.freeCount}!`;
+        } else if (st.mod3 === 0 && st.freeCount > 0) {
+          subTxt = `🎉 Đủ ${st.totalQty} đôi (Tính tiền ${st.totalQty - st.freeCount}, tặng ${st.freeCount} đôi 0đ )`;
         } else {
-          subTxt = `🛍️ Thêm ${3 - st.mod3} đôi nữa để mở khóa Mua 2 Tặng 1`;
+          subTxt = st.totalQty === 1
+            ? "🔥 Đã có 1 đôi — Chọn thêm 2 đôi (tổng 3 đôi) để chỉ tính tiền 2!"
+            : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 2 đôi (tổng ${st.totalQty + 2} đôi) để tặng thêm 1 đôi 0đ!`;
         }
       }
 
@@ -3219,7 +3246,7 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
           font-size: 12.5px; font-weight: 700; color: #FAF9F6;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
         }
-        .v55-gb-sub { font-size: 10.8px; font-weight: 500; color: #B4D6D3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v55-gb-sub { font-size: 10.8px; font-weight: 600; color: #B4D6D3; white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .v55-gb-cta {
           flex-shrink: 0; background: #FAF9F6; color: #112624; border: none; border-radius: 999px;
           padding: 9px 16px; font-size: 11.2px; font-weight: 800; letter-spacing: 0.06em;
@@ -3630,13 +3657,21 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
         : `Giỏ đồ: ${st.totalQty} đôi • ${v44FmtVnd(st.payable)}`;
       let subTxt = "";
       if (st.mod3 === 2) {
-        subTxt = en ? "🔥 Add 1 more pair for 1 Free 0đ gift pair!" : "🔥 Chọn thêm 1 đôi nữa để được tặng 0đ 1 đôi!";
-      } else if (st.freeCount > 0) {
         subTxt = en
-          ? `🎁 Gifted ${st.freeCount} pair(s) (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Freeship" : ""}`
-          : `🎁 Đã tặng ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})${st.isFreeship ? " • Đã Freeship" : ""}`;
+          ? `🔥 Have ${st.totalQty} pairs — Add 1 gift pair (${st.totalQty + 1} total) to pay for ${st.totalQty - st.freeCount}!`
+          : (st.totalQty === 2
+              ? "🔥 Đã có 2 đôi — Chọn thêm 1 đôi tặng (tổng 3 đôi) để chỉ tính tiền 2!"
+              : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 1 đôi tặng (tổng ${st.totalQty + 1} đôi) để chỉ tính tiền ${st.totalQty - st.freeCount}!`);
+      } else if (st.mod3 === 0 && st.freeCount > 0) {
+        subTxt = en
+          ? `🎉 ${st.totalQty} pairs complete (Pay for ${st.totalQty - st.freeCount}, get ${st.freeCount} pair(s) 0đ)`
+          : `🎉 Đủ ${st.totalQty} đôi (Tính tiền ${st.totalQty - st.freeCount}, tặng ${st.freeCount} đôi 0đ )`;
       } else {
-        subTxt = en ? `Add ${3 - st.mod3} more pair(s) for Buy 2 Get 1` : `Thêm ${3 - st.mod3} đôi để nhận Mua 2 Tặng 1`;
+        subTxt = en
+          ? `🔥 Have ${st.totalQty} — Add 2 more pairs (${st.totalQty + 2} total) to get +1 pair 0đ!`
+          : (st.totalQty === 1
+              ? "🔥 Đã có 1 đôi — Chọn thêm 2 đôi (tổng 3 đôi) để chỉ tính tiền 2!"
+              : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 2 đôi (tổng ${st.totalQty + 2} đôi) để tặng thêm 1 đôi 0đ!`);
       }
 
       dock.innerHTML = `
@@ -3799,11 +3834,21 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
       if (st.totalQty > 0) {
         let gTxt = "";
         if (st.mod3 === 1) {
-          gTxt = en ? `Select 2 more pairs to unlock +1 Free 0đ pair` : `Chọn thêm 2 đôi để được tặng miễn phí 0đ 1 đôi`;
+          gTxt = en
+            ? `🔥 Have ${st.totalQty} — Add 2 more pairs (${st.totalQty + 2} total) to pay for only ${st.totalQty - st.freeCount + 1}!`
+            : (st.totalQty === 1
+                ? `🔥 Đã có 1 đôi — Chọn thêm 2 đôi (tổng 3 đôi) để chỉ tính tiền 2!`
+                : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 2 đôi (tổng ${st.totalQty + 2} đôi) để tặng thêm 1 đôi 0đ!`);
         } else if (st.mod3 === 2) {
-          gTxt = en ? `🔥 1 pair away — your lowest-priced pair becomes 0đ FREE!` : `🔥 Chọn thêm 1 đôi nữa — đôi giá thấp nhất sẽ được TẶNG 0Đ!`;
+          gTxt = en
+            ? `🔥 Have ${st.totalQty} pairs — Add 1 gift pair (${st.totalQty + 1} total) to pay for only ${st.totalQty - st.freeCount}!`
+            : (st.totalQty === 2
+                ? `🔥 Đã có 2 đôi — Chọn thêm 1 đôi tặng (tổng 3 đôi) để chỉ tính tiền 2!`
+                : `🔥 Đã có ${st.totalQty} đôi — Chọn thêm 1 đôi tặng (tổng ${st.totalQty + 1} đôi) để chỉ tính tiền ${st.totalQty - st.freeCount}!`);
         } else {
-          gTxt = en ? `🎉 Gifted ${st.freeCount} pair(s) 0đ (-${v44FmtVnd(st.giftDiscount)})` : `🎉 Đã tặng miễn phí ${st.freeCount} đôi 0đ (-${v44FmtVnd(st.giftDiscount)})`;
+          gTxt = en
+            ? `🎉 ${st.totalQty} pairs complete (Pay for ${st.totalQty - st.freeCount}, get ${st.freeCount} pair(s) 0đ)`
+            : `🎉 Đủ ${st.totalQty} đôi (Tính tiền ${st.totalQty - st.freeCount}, tặng ${st.freeCount} đôi 0đ )`;
         }
         const sTxt = st.isFreeship
           ? (en ? "🚚 Freeship unlocked" : "🚚 Đã miễn phí vận chuyển")
@@ -4347,7 +4392,7 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
         infoCol.innerHTML = `
           <div class="v54-qs-sku-row">
             <span class="v54-qs-sku-tag">${v54EscHtml(code)}</span>
-            <span class="v54-qs-promo-tag">🎁 ${en ? "Buy 2 Get 1 Free" : "Mua 2 Tặng 1"}</span>
+            <span class="v54-qs-promo-tag">🎁 ${en ? "Buy 2 Get 1 (Pick 3 Items)" : "Mua 2 Tặng 1 (Chọn 3 SP)"}</span>
             ${curColor !== "Mặc định" ? `<span class="v54-qs-sku-tag" style="background:#F2F5F4;">Màu: ${v54EscHtml(curColor)}</span>` : ""}
           </div>
 
@@ -4360,8 +4405,8 @@ V44_INDEX_JS_ADDON = r"""/* === v64: HAVANA LUXURY BOUTIQUE — ZERO HORIZONTAL 
 
           <div class="v62-qs-deal-callout">
             ${en
-              ? `✨ <strong>Buy 2 Get 1 · 4 Get 2 · 6 Get 3</strong> (0đ lowest-priced pair) &amp; <strong>Freeship from 299K</strong>.`
-              : `✨ Ưu đãi <strong>Mua 2 Tặng 1 · 4 Tặng 2 · 6 Tặng 3</strong> (tặng 0đ đôi thấp nhất) &amp; <strong>Freeship đơn từ 299K</strong>.`}
+              ? `✨ <strong>Buy 2 Get 1:</strong> Pick 3 pairs, pay for 2 (Freeship from 299K)`
+              : `✨ <strong>Mua 2 Tặng 1:</strong> Chọn 3 đôi tính tiền 2 ( Freeship từ 299K)`}
           </div>
 
           <div>
@@ -5169,7 +5214,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v64 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v65 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -5179,7 +5224,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v64 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v65 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5385,4 +5430,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V64 ===
+# === HET FILE V65 ===
