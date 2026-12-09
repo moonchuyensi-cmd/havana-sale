@@ -3,11 +3,11 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v65 - CHOT THONG DIEP MUA 2 TANG 1 CHON 3 DOI TINH TIEN 2 TOAN TRANG • GIU NGUYEN HERO & THIEP POPUP)
+# AUTO_SYNC_SAPO.PY (v66 - NANG CAP LOC TONG TON MA > 5 [>= 6] TAI 5 KHO • BO YEU CAU TON > 3 • GIU NGUYEN TOAN BO NANG CAP V65)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
-MIN_TOTAL_STOCK = 4  # Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
+MIN_TOTAL_STOCK = 6  # Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
 MIN_VARIANT_STOCK = 1
 VALID_5_WAREHOUSES = {'wh_havana', 'wh_online', 'wh_pct', 'wh_auco', 'wh_leduan'}
 COMMON_PK_DISCOUNT_PCT = 0  # Doi thanh 10, 15, 20... neu muon ap % giam chung toan bo PK
@@ -34,7 +34,7 @@ PK_KNOWN_SUBTYPES = {
 }
 
 CF_STOCK_JS_V42 = r"""// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 4; // Tong 5 kho > 3 (>= 4)
+const MIN_TOTAL_STOCK = 6; // Tong 5 kho > 5 (>= 6)
 const MIN_VARIANT_STOCK = 1;
 const VALID_5_WAREHOUSES = new Set(["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
@@ -206,9 +206,9 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v65: HAVANA LUXURY BOUTIQUE — APPROVED BUY 2 GET 1 (TOTAL 3 ITEMS) MESSAGING UPGRADE === */
+V44_INDEX_JS_ADDON = r"""/* === v66: HAVANA LUXURY BOUTIQUE — STRICT TOTAL STOCK > 5 (>= 6) FILTER ACROSS 5 WAREHOUSES === */
     (() => {
-    const MIN_STOCK_V44 = 4; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 3 (tuc >= 4)
+    const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
     const VALID_5_WAREHOUSES_V52 = ["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"];
     const FREESHIP_THRESHOLD_V44 = 299000;
@@ -1493,7 +1493,7 @@ V44_INDEX_JS_ADDON = r"""/* === v65: HAVANA LUXURY BOUTIQUE — APPROVED BUY 2 G
         p.category = classifyProduct(p);
         p.variants = v44Vars(p.variants);
         const tot3Stores = p.variants.reduce((s, v) => s + v51GetStore3Stock(v.stocks || {}), 0);
-        // Quy tắc bắt buộc: Tổng tồn 3 cửa hàng >= 3 thì giữ lại, < 3 tự động xóa khỏi link!
+        // Quy tắc bắt buộc: Tổng tồn thực tế 5 kho > 5 (>= 6) thì giữ lại, <= 5 tự động ẩn khỏi link!
         if (Number(p.salePrice) > 0 && p.variants.length > 0 && tot3Stores >= MIN_STOCK_V44) out.push(p);
       });
       return out;
@@ -5214,8 +5214,8 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v65 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
-        f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 3` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 3)*",
+        f"### ✅ Đồng bộ v66 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
         "| Mã PK | Phân loại | Tên Giày Dép trên Sapo | Giá gốc | Giá hiển thị | Tổng tồn |",
@@ -5224,7 +5224,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v65 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v66 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5430,4 +5430,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V65 ===
+# === HET FILE V66 ===
