@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
-const MIN_TOTAL_STOCK = 4; // Tong 5 kho > 3 (>= 4)
+const MIN_TOTAL_STOCK = 6; // Tong 5 kho > 5 (>= 6)
 const MIN_VARIANT_STOCK = 1;
 const VALID_5_WAREHOUSES = new Set(["wh_havana", "wh_online", "wh_pct", "wh_auco", "wh_leduan"]);
 const EXCLUDED_SKUS = new Set(["LEN374", "QJ358"]);
