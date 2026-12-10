@@ -2,8 +2,8 @@
   "min_stock_rule": 6,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "08:14 10/12",
-  "synced_epoch": 1796865245,
+  "synced_at": "08:18 10/12",
+  "synced_epoch": 1796865532,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -4863,17 +4863,6 @@
           }
         },
         {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
           "size": "Nâu - 35",
           "stocks": {
             "wh_havana": 0,
@@ -4943,7 +4932,7 @@
           "size": "Đen - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
