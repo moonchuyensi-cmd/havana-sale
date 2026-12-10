@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v69 - GO BO CHINH SACH MIEN PHI VAN CHUYEN THEO MOC DON TREN TOAN TRANG • GIU NGUYEN LICH TRUC ZALO & LOC TON > 5)
+# AUTO_SYNC_SAPO.PY (v70 - XOA ANH REPO TU DONG QUAY VE ANH SAPO NGAY LAP TUC • KHONG GIU CACHE preserved['custom'] • FALLBACK ONERROR 404)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -194,9 +194,11 @@ export async function onRequestGet(context) {
         p.images = p.customImages;
         p.image = p.customImages[0];
         p.hasCustomMedia = true;
-      } else if ((!p.image || String(p.image).startsWith("data:image/svg")) && Array.isArray(p.sapoImages) && p.sapoImages.length > 0) {
+      } else if (Array.isArray(p.sapoImages) && p.sapoImages.length > 0) {
+        p.customImages = [];
         p.images = p.sapoImages;
         p.image = p.sapoImages[0];
+        p.hasCustomMedia = false;
       }
       p.variants = filterVars(p.variants);
       return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
@@ -210,7 +212,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 1 CAMPAIGN (NO SHIPPING THRESHOLD) + ZALO SCHEDULE & STOCK > 5 === */
+V44_INDEX_JS_ADDON = r"""/* === v70: HAVANA LUXURY BOUTIQUE — INSTANT SAPO IMAGE FALLBACK WHEN REPO PHOTO IS DELETED (NO STALE CUSTOM CACHE + LIVE 404 ONERROR GUARD) === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -826,8 +828,17 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
       };
     };
 
-    try { ["havana_gh_tree_v13","havana_live_rel_v37","havana_live_rel_v38","havana_live_rel_v39","havana_live_rel_v41","havana_live_rel_v42"].forEach((k) => sessionStorage.removeItem(k)); } catch (_) {}
-    if (typeof MEDIA_CACHE_VERSION !== "undefined" && MEDIA_CACHE_VERSION < 44) MEDIA_CACHE_VERSION = 44;
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const k = sessionStorage.key(i) || "";
+        if (/havana_gh_tree|havana_live_rel|havana_repo_media|media_tree/i.test(k)) sessionStorage.removeItem(k);
+      }
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i) || "";
+        if (/havana_gh_tree|havana_repo_media|media_tree/i.test(k)) localStorage.removeItem(k);
+      }
+    } catch (_) {}
+    if (typeof MEDIA_CACHE_VERSION !== "undefined" && MEDIA_CACHE_VERSION < 70) MEDIA_CACHE_VERSION = 70;
 
     const v45IsFootwearItem = (p) => {
       if (!p) return false;
@@ -1528,6 +1539,10 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
             c.discountPct = expPct;
             adj = true;
           }
+          if (c.image && !v61IsSapoCdnUrl(c.image) && (!Array.isArray(mp.customImages) || !mp.customImages.includes(c.image))) {
+            c.image = v48GetPrimaryImg(mp);
+            adj = true;
+          }
           const mx = getMaxStockForSkuSize(c.sku, c.size);
           if (mx < MIN_VAR_STOCK_V51) { adj = true; return false; }
           if (c.qty > mx) { c.qty = mx; adj = true; }
@@ -1644,7 +1659,7 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
           if (badgeEl) { badgeEl.style.background = exp ? "var(--warn-bg)" : ""; badgeEl.style.color = exp ? "var(--warn-amber)" : ""; }
           if (dotEl) dotEl.style.background = exp ? "var(--warn-amber)" : "";
           lastSyncedStamp = data.synced_at || "";
-          if (typeof discoverRepoMediaLive === "function") discoverRepoMediaLive(!silent);
+          v70SyncLiveGithubMediaTree();
           renderCatalog();
           updateCartBar();
           return true;
@@ -2118,25 +2133,164 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
       return /(dktcdn\.net|mysapogo\.com|sapo\.vn|sapogo\.com|sapocdn\.net|bizwebmedia\.net|amazonaws\.com|cloudfront\.net)/i.test(s);
     };
 
+    const v70DeadCustomUrls = new Set();
+
     const v61GetProductImageBuckets = (p) => {
       const customImgs = [];
       const sapoImgs = [];
       if (!p) return { customImgs, sapoImgs };
+      const hasExplicitCustomField = Array.isArray(p.customImages);
       const pushClean = (u, forceSapo = false) => {
         const s = String(u || "").trim();
         if (!s || s.startsWith("data:image/svg") || s === HAVANA_PK_LOGO_URI) return;
         if (forceSapo || v61IsSapoCdnUrl(s)) {
           if (!sapoImgs.includes(s)) sapoImgs.push(s);
-        } else {
+        } else if (!v70DeadCustomUrls.has(s)) {
           if (!customImgs.includes(s)) customImgs.push(s);
         }
       };
-      if (Array.isArray(p.customImages)) p.customImages.forEach((u) => pushClean(u, false));
-      if (p.image) pushClean(p.image, false);
-      if (Array.isArray(p.images)) p.images.forEach((u) => pushClean(u, false));
+      if (hasExplicitCustomField) {
+        // Khi sapo_5_kho.json da co truong customImages chuan: neu customImages = [] (da xoa anh tren GitHub)
+        // thi TUYET DOI khong lay lai duong dan local cu con sot trong p.image / p.images!
+        p.customImages.forEach((u) => pushClean(u, false));
+        if (p.image && v61IsSapoCdnUrl(p.image)) pushClean(p.image, true);
+        if (Array.isArray(p.images)) p.images.forEach((u) => { if (v61IsSapoCdnUrl(u)) pushClean(u, true); });
+      } else {
+        if (p.image) pushClean(p.image, false);
+        if (Array.isArray(p.images)) p.images.forEach((u) => pushClean(u, false));
+      }
       if (Array.isArray(p.sapoImages)) p.sapoImages.forEach((u) => pushClean(u, true));
       return { customImgs, sapoImgs };
     };
+
+    // Neu user vua bam Delete anh tren GitHub ma Actions chua kip chay xong -> anh custom cu tra ve 404,
+    // ham nay tu dong loai bo anh 404 va chuyen ngay tuc khac sang anh Sapo goc cua ma do!
+    window.v70HandleImgError = function(imgEl, sku) {
+      if (!imgEl) return;
+      const failedAttr = String(imgEl.getAttribute("src") || "").trim();
+      const failedCur = String(imgEl.currentSrc || "").trim();
+      if (failedAttr && !v61IsSapoCdnUrl(failedAttr) && failedAttr !== HAVANA_PK_LOGO_URI) {
+        v70DeadCustomUrls.add(failedAttr);
+      }
+      if (failedCur && !v61IsSapoCdnUrl(failedCur) && failedCur !== HAVANA_PK_LOGO_URI) {
+        v70DeadCustomUrls.add(failedCur);
+      }
+      const code = String(sku || "").trim().toUpperCase();
+      const p = (PRODUCTS || []).find((x) => String((x && x.sku) || "").toUpperCase() === code);
+      if (p) {
+        if (Array.isArray(p.customImages)) {
+          p.customImages = p.customImages.filter((u) => !v70DeadCustomUrls.has(String(u || "").trim()));
+        }
+        const { customImgs, sapoImgs } = v61GetProductImageBuckets(p);
+        const nextUrl = customImgs[0] || sapoImgs[0] || HAVANA_PK_LOGO_URI;
+        p.images = customImgs.length ? customImgs : sapoImgs;
+        p.image = nextUrl;
+        p.hasCustomMedia = customImgs.length > 0;
+        if (imgEl.getAttribute("src") !== nextUrl) {
+          imgEl.setAttribute("data-src", nextUrl);
+          imgEl.src = nextUrl;
+          return;
+        }
+      }
+      if (imgEl.getAttribute("src") !== HAVANA_PK_LOGO_URI) {
+        imgEl.src = HAVANA_PK_LOGO_URI;
+      }
+    };
+
+    let v70TreeSyncBusy = false;
+    const v70SyncLiveGithubMediaTree = async () => {
+      if (v70TreeSyncBusy || !Array.isArray(PRODUCTS) || !PRODUCTS.length) return;
+      v70TreeSyncBusy = true;
+      try {
+        const res = await fetch("https://api.github.com/repos/moonchuyensi-cmd/havana-sale/git/trees/main?recursive=1&t=" + Date.now(), {
+          cache: "no-store",
+          headers: { "Accept": "application/vnd.github+json" }
+        });
+        if (!res.ok) return;
+        const treeData = await res.json();
+        if (!treeData || !Array.isArray(treeData.tree) || treeData.truncated) return;
+
+        const imgExts = /\.(jpe?g|png|webp|jfif|avif|gif|bmp)$/i;
+        const vidExts = /\.(mp4|mov|webm|m4v)$/i;
+        const mediaFiles = treeData.tree
+          .filter((n) => n && n.type === "blob" && n.path && !n.path.startsWith(".") && !/poster|tryon|keep\.txt|readme/i.test(n.path) && (imgExts.test(n.path) || vidExts.test(n.path)))
+          .map((n) => String(n.path))
+          .sort((a, b) => {
+            const pa = /^(images|videos|sizes)\//i.test(a) ? 0 : 1;
+            const pb = /^(images|videos|sizes)\//i.test(b) ? 0 : 1;
+            return (pa - pb) || a.localeCompare(b, undefined, { sensitivity: "base" });
+          });
+
+        const skuMatchers = PRODUCTS.map((p) => {
+          const code = String((p && p.sku) || "").trim().toUpperCase();
+          const m = code.match(/^([A-Z]+)(\d+)$/);
+          const rx = m
+            ? new RegExp(`(^|[^A-Z0-9])${m[1]}[\\s_\\-]*${m[2]}([^0-9]|$)`, "i")
+            : new RegExp(`(^|[^A-Z0-9])${code}([^A-Z0-9]|$)`, "i");
+          return { code, len: code.length, rx };
+        }).sort((a, b) => b.len - a.len);
+
+        const liveMap = {};
+        for (const rel of mediaFiles) {
+          const normRel = rel.replace(/(^|\/)PK[\s_\-\/]+(\d+)/gi, "$1PK$2");
+          const parts = normRel.split("/");
+          const fn = parts[parts.length - 1] || "";
+          const dir = parts.slice(0, -1).join("/");
+          let hit = "";
+          for (const sm of skuMatchers) {
+            if (sm.rx.test(fn)) { hit = sm.code; break; }
+          }
+          if (!hit && dir) {
+            for (const sm of skuMatchers) {
+              if (sm.rx.test(dir)) { hit = sm.code; break; }
+            }
+          }
+          if (!hit) continue;
+          const enc = "./" + rel.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+          if (!liveMap[hit]) liveMap[hit] = { images: [], video: "", sizeChart: "" };
+          if (vidExts.test(rel)) {
+            if (!liveMap[hit].video) liveMap[hit].video = enc;
+          } else if (/^sizes\//i.test(rel) || /size|bangsize/i.test(fn)) {
+            if (!liveMap[hit].sizeChart) liveMap[hit].sizeChart = enc;
+          } else if (!liveMap[hit].images.includes(enc)) {
+            liveMap[hit].images.push(enc);
+          }
+        }
+
+        let changed = false;
+        const syncList = (arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((p) => {
+            if (!p || !p.sku) return;
+            const code = String(p.sku).trim().toUpperCase();
+            const found = liveMap[code] || { images: [], video: "", sizeChart: "" };
+            const prevCustom = Array.isArray(p.customImages) ? p.customImages.join("|") : "__UNSET__";
+            const nextCustom = found.images.join("|");
+            const sapoArr = Array.isArray(p.sapoImages) ? p.sapoImages : [];
+            if (prevCustom !== nextCustom || (found.images.length === 0 && p.image && !v61IsSapoCdnUrl(p.image) && sapoArr.length > 0)) {
+              p.customImages = found.images.slice();
+              p.images = found.images.length > 0 ? found.images.slice() : sapoArr.slice();
+              p.image = p.images[0] || "";
+              p.hasCustomMedia = Boolean(found.images.length > 0 || found.video);
+              changed = true;
+            }
+            if (p.video !== found.video) { p.video = found.video; changed = true; }
+            if (p.sizeChart !== found.sizeChart) { p.sizeChart = found.sizeChart; changed = true; }
+          });
+        };
+        syncList(PRODUCTS);
+        syncList(BASELINE_PRODUCTS);
+        if (changed) {
+          renderCatalog();
+          updateCartBar();
+        }
+      } catch (_) {} finally {
+        v70TreeSyncBusy = false;
+      }
+    };
+    if (typeof discoverRepoMediaLive !== "undefined") {
+      discoverRepoMediaLive = v70SyncLiveGithubMediaTree;
+    }
 
     // Priority 1: Hình ảnh sản phẩm user up lên | Priority 2: Hình Sapo nếu chưa up ảnh sản phẩm
     const v48GetPrimaryImg = (p) => {
@@ -4298,11 +4452,14 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
         } else {
           const curImg = mediaHolder.querySelector("img#v59MainStageImg");
           if (!curImg) {
-            mediaHolder.innerHTML = `<img id="v59MainStageImg" data-src="${v54EscHtml(targetUrl)}" src="${v54EscHtml(targetUrl)}" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name || code)}">`;
-          } else if (curImg.getAttribute("data-src") !== targetUrl) {
-            curImg.setAttribute("data-src", targetUrl);
-            curImg.src = targetUrl;
-            curImg.alt = p.name || code;
+            mediaHolder.innerHTML = `<img id="v59MainStageImg" data-src="${v54EscHtml(targetUrl)}" src="${v54EscHtml(targetUrl)}" referrerpolicy="no-referrer" onerror="v70HandleImgError(this, '${v54EscHtml(code)}')" alt="${v54EscHtml(p.name || code)}">`;
+          } else {
+            curImg.setAttribute("onerror", `v70HandleImgError(this, '${code.replace(/'/g, "")}')`);
+            if (curImg.getAttribute("data-src") !== targetUrl) {
+              curImg.setAttribute("data-src", targetUrl);
+              curImg.src = targetUrl;
+              curImg.alt = p.name || code;
+            }
           }
         }
       }
@@ -4329,7 +4486,7 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
           ownThumbsEl.classList.remove("v62-own-Types-empty");
           ownThumbsEl.innerHTML = media.map((mItem, idx) => `
             <button type="button" class="v62-own-thumb ${idx === mIdx && v54QuickShopState.viewMode !== "SIZE" ? "active" : ""}" onclick="v54SetQsMedia(${idx})" aria-label="Góc ảnh ${idx + 1}">
-              <img src="${v54EscHtml(mItem.thumb || mItem.url)}" referrerpolicy="no-referrer" alt="${v54EscHtml(code)}">
+              <img src="${v54EscHtml(mItem.thumb || mItem.url)}" referrerpolicy="no-referrer" onerror="v70HandleImgError(this, '${v54EscHtml(code)}')" alt="${v54EscHtml(code)}">
             </button>
           `).join("");
         } else {
@@ -4508,7 +4665,7 @@ V44_INDEX_JS_ADDON = r"""/* === v69: HAVANA LUXURY BOUTIQUE — CLEAN BUY 2 GET 
       article.innerHTML = `
         <div class="v54-pkfu-media">
           ${inCartQty > 0 ? `<span class="v54-in-cart-pill">${en ? `In Bag · ${inCartQty}` : `Đã chọn · ${inCartQty}`}</span>` : ""}
-          <img src="${v54EscHtml(imgUrl)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${v54EscHtml(p.name || code)}">
+          <img src="${v54EscHtml(imgUrl)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="v70HandleImgError(this, '${v54EscHtml(code)}')" alt="${v54EscHtml(p.name || code)}">
           <span class="v54-hover-cta">${en ? "Select Color & Size" : "Xem Chi Tiết & Chọn Size"}</span>
         </div>
         <div class="v54-pkfu-foot">
@@ -5013,18 +5170,34 @@ def scan_repo_media(codes):
             ent["images"].append(enc)
     return media_map
 
+def _existing_repo_asset(url_str):
+    s = str(url_str or "").strip()
+    if not s:
+        return ""
+    if s.startswith(("http://", "https://", "data:", "blob:")):
+        return "" if "raw.githubusercontent.com/moonchuyensi-cmd/havana-sale" in s else s
+    rel = urllib.parse.unquote(s.split("?", 1)[0]).lstrip("./").lstrip("/")
+    return s if (rel and os.path.isfile(rel)) else ""
+
 def apply_media_to_products(prods_list, repo_media, preserved):
     for p in prods_list:
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
         rm, pr = repo_media.get(c, {}), preserved.get(c, {})
         _, cur_sapo, cur_vid, cur_sz = split_custom_and_sapo_media(p)
-        c_imgs = rm.get("images") or pr.get("custom") or []
-        s_imgs = cur_sapo if cur_sapo else (pr.get("sapo") or [])
+        # CHUAN V70: Chi lay anh custom DANG TON TAI THUC TE trong repo (rm.get("images")).
+        # Khi user xoa anh trong images/ tren GitHub, c_imgs = [] -> lap tuc dong bo ve anh Sapo (s_imgs)!
+        c_imgs = list(rm.get("images") or [])
+        s_imgs = cur_sapo if cur_sapo else list(pr.get("sapo") or [])
         fin = c_imgs if c_imgs else s_imgs
+        vid_alive = rm.get("video") or _existing_repo_asset(cur_vid) or _existing_repo_asset(pr.get("vid")) or ""
+        sz_alive = rm.get("sizeChart") or _existing_repo_asset(cur_sz) or _existing_repo_asset(pr.get("sz")) or ""
         p["customImages"] = c_imgs
-        p["sapoImages"], p["hasCustomMedia"], p["images"], p["image"] = s_imgs, bool(c_imgs or rm.get("video")), fin, (fin[0] if fin else "")
-        p["video"] = rm.get("video") or pr.get("vid") or cur_vid or ""
-        p["sizeChart"] = rm.get("sizeChart") or pr.get("sz") or cur_sz or ""
+        p["sapoImages"] = s_imgs
+        p["hasCustomMedia"] = bool(c_imgs or vid_alive)
+        p["images"] = fin
+        p["image"] = fin[0] if fin else ""
+        p["video"] = vid_alive
+        p["sizeChart"] = sz_alive
         p.pop("tryonMap", None)
 
 def find_custom_poster_in_repo():
@@ -5203,7 +5376,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v69 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v70 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note}",
         "",
@@ -5213,7 +5386,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v69 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v70 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5419,4 +5592,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V69 ===
+# === HET FILE V70 ===
