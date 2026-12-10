@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v66 - NANG CAP LOC TONG TON MA > 5 [>= 6] TAI 5 KHO • BO YEU CAU TON > 3 • GIU NGUYEN TOAN BO NANG CAP V65)
+# AUTO_SYNC_SAPO.PY (v67 - CHAN TUYET DOI TUI XACH / MU / PHU KIEN KHAC LOT VAO GIAY DEP [FIX PK1248 KHI TEN CO CHU BUP BE / TONG / BOOT] • LOC TON > 5)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -30,7 +30,7 @@ SKIP_DIRS = {".git", ".github", "functions", "__pycache__", "node_modules"}
 PK_KNOWN_SUBTYPES = {
     "PK822": "Mũ", "PK887": "Túi xách", "PK893": "Mũ", "PK894": "Mũ",
     "PK897": "Phụ kiện", "PK898": "Túi xách", "PK976": "Túi xách", "PK995": "Túi xách",
-    "PK997": "Túi xách", "PK999": "Túi xách", "PK1006": "Giày", "PK1027": "Túi xách", "PK1032": "Giày",
+    "PK997": "Túi xách", "PK999": "Túi xách", "PK1006": "Giày", "PK1027": "Túi xách", "PK1032": "Giày", "PK1248": "Túi xách",
 }
 
 CF_STOCK_JS_V42 = r"""// Cloudflare Pages Function: /api/stock (v42 ONLY PK Accessories 10-13/12)
@@ -46,11 +46,15 @@ function isPkSku(code) {
 
 function classifyPkSub(name, sub, variants) {
   const szJoin = Array.isArray(variants) ? variants.map((v) => String((v && v.size) || "")).join(" ") : "";
-  const h = (String(sub || "") + " " + String(name || "")).toLowerCase();
-  const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)/i.test(h);
-  const hasBagHatWord = /(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)/i.test(h);
+  const nm = String(name || "").toLowerCase();
+  const h = (String(sub || "") + " " + nm).toLowerCase();
+  const hasBagHatWord = /(túi\b|tui\s*xach|tui\s*da|tui\s*deo|\bví\b|balo|ba\s*lô|clutch|tote|đeo\s*chéo|đeo\s*vai|kẹp\s*nách|cầm\s*tay|xách\s*tay|cardholder|\bmũ\b|\bnón\b|kẹp\s*tóc|cột\s*tóc|băng\s*đô|khăn|thắt\s*lưng|dây\s*nịt|\btất\b|\bvớ\b|mắt\s*kính|\bkính\b|vòng\s*tay|lắc\s*tay|\bnhẫn\b|bông\s*tai|khuyên\s*tai|dây\s*chuyền|cài\s*áo|móc\s*khóa|móc\s*treo|\bcharm\b)/i.test(nm)
+    || /(túi\s*xách|balo|\bví\b|\bmũ\b|\bnón\b|kẹp\s*tóc|trang\s*sức|thắt\s*lưng|mắt\s*kính)/i.test(String(sub || "").toLowerCase());
+  const startsWithExplicitShoe = /^\s*(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|boot|bốt|sneaker|loafer|mary\s*jane|oxford)\b/i.test(nm);
+  if (hasBagHatWord && !startsWithExplicitShoe) return ["OTHER_PK", "Khác"];
+  const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|giày\s*sục|dép\s*sục|boot|bốt|cao\s*gót|giày\s*búp\s*bê|giay\s*bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|dép\s*tông|xỏ\s*ngón|lê\s*nơ|dép\s*quai|quai\s*hậu|đế\s*bệt|đế\s*xuồng|đế\s*cao|mũi\s*vuông|mũi\s*nhọn)/i.test(h);
   const hasShoeSize = /(^|\D)(35|36|37|38|39|40)(\D|$)/.test(szJoin);
-  if (hasShoeWord || (!hasBagHatWord && hasShoeSize)) return ["PK_GIAY_DEP", "Giày dép"];
+  if (hasShoeWord || hasShoeSize) return ["PK_GIAY_DEP", "Giày dép"];
   return ["OTHER_PK", "Khác"];
 }
 
@@ -206,7 +210,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v66: HAVANA LUXURY BOUTIQUE — STRICT TOTAL STOCK > 5 (>= 6) FILTER ACROSS 5 WAREHOUSES === */
+V44_INDEX_JS_ADDON = r"""/* === v67: HAVANA LUXURY BOUTIQUE — STRICT BAG/ACCESSORY EXCLUSION GUARD (BLOCKS BAGS WITH DOLL CHARMS LIKE PK1248) + STOCK > 5 === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -840,13 +844,18 @@ V44_INDEX_JS_ADDON = r"""/* === v66: HAVANA LUXURY BOUTIQUE — STRICT TOTAL STO
       if (!p) return false;
       const code = normalizeBaseCode(String(p.sku || "").split("-")[0]);
       if (!/^PK\d{1,5}$/i.test(code) || EXCLUDED_SKUS_V44.has(code.toUpperCase())) return false;
-      const hint = (String(p.subType || "") + " " + String(p.name || "")).toLowerCase();
-      const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)/i.test(hint);
-      const hasBagHatWord = /(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)/i.test(hint);
+      const nm = String(p.name || "").toLowerCase();
+      const sub = String(p.subType || "").toLowerCase();
+      const hint = (sub + " " + nm).trim();
+      const hasBagHatWord = /(túi\b|tui\s*xach|tui\s*da|tui\s*deo|\bví\b|balo|ba\s*lô|clutch|tote|đeo\s*chéo|đeo\s*vai|kẹp\s*nách|cầm\s*tay|xách\s*tay|cardholder|\bmũ\b|\bnón\b|kẹp\s*tóc|cột\s*tóc|băng\s*đô|khăn|thắt\s*lưng|dây\s*nịt|\btất\b|\bvớ\b|mắt\s*kính|\bkính\b|vòng\s*tay|lắc\s*tay|\bnhẫn\b|bông\s*tai|khuyên\s*tai|dây\s*chuyền|cài\s*áo|móc\s*khóa|móc\s*treo|\bcharm\b)/i.test(nm)
+        || /(túi\s*xách|balo|\bví\b|\bmũ\b|\bnón\b|kẹp\s*tóc|trang\s*sức|thắt\s*lưng|mắt\s*kính)/i.test(sub);
+      const startsWithExplicitShoe = /^\s*(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|boot|bốt|sneaker|loafer|mary\s*jane|oxford)\b/i.test(nm);
+      if (hasBagHatWord && !startsWithExplicitShoe) return false;
+      const hasShoeWord = /(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|giày\s*sục|dép\s*sục|boot|bốt|cao\s*gót|giày\s*búp\s*bê|giay\s*bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|dép\s*tông|xỏ\s*ngón|lê\s*nơ|dép\s*quai|quai\s*hậu|đế\s*bệt|đế\s*xuồng|đế\s*cao|mũi\s*vuông|mũi\s*nhọn)/i.test(hint);
       const szJoin = Array.isArray(p.variants) ? p.variants.map((v) => String((v && v.size) || "")).join(" ") : "";
       const hasShoeSize = /(^|\D)(35|36|37|38|39|40)(\D|$)/.test(szJoin);
-      if (p.category === "PK_GIAY_DEP" && !hasBagHatWord) return true;
-      return Boolean(hasShoeWord || (!hasBagHatWord && hasShoeSize));
+      if (p.category === "PK_GIAY_DEP") return true;
+      return Boolean(hasShoeWord || hasShoeSize);
     };
     const v44IsPkItem = v45IsFootwearItem;
 
@@ -4827,15 +4836,21 @@ def parse_pct(val):
 def classify_pk_item(code, pname, sub_type="", variants=None):
     up = str(code or "").upper()
     known = PK_KNOWN_SUBTYPES.get(up, "")
-    hint = f"{known} {norm_nfc(sub_type)} {norm_nfc(pname)}".lower()
-    has_shoe_word = bool(re.search(r"(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục|suc|boot|bốt|cao\s*gót|búp\s*bê|bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|tông|lê\s*nơ|quai\s*ngang|quai\s*hậu|đế\s*bệt|mũi\s*vuông|mũi\s*nhọn)", hint))
-    has_bag_hat_word = bool(re.search(r"(túi|\bví\b|balo|ba lô|clutch|tote|đeo chéo|kẹp nách|cầm tay|cardholder|\bmũ\b|\bnón\b|kẹp tóc|băng đô|khăn|thắt lưng|\btất\b|\bvớ\b|kính|vòng|nhẫn|bông tai|dây chuyền|cài áo)", hint))
+    nm_low = norm_nfc(pname).lower()
+    sub_low = f"{known} {norm_nfc(sub_type)}".lower()
+    hint = f"{sub_low} {nm_low}".strip()
+    has_bag_hat_word = bool(
+        re.search(r"(túi\b|tui\s*xach|tui\s*da|tui\s*deo|\bví\b|balo|ba\s*lô|clutch|tote|đeo\s*chéo|đeo\s*vai|kẹp\s*nách|cầm\s*tay|xách\s*tay|cardholder|\bmũ\b|\bnón\b|kẹp\s*tóc|cột\s*tóc|băng\s*đô|khăn|thắt\s*lưng|dây\s*nịt|\btất\b|\bvớ\b|mắt\s*kính|\bkính\b|vòng\s*tay|lắc\s*tay|\bnhẫn\b|bông\s*tai|khuyên\s*tai|dây\s*chuyền|cài\s*áo|móc\s*khóa|móc\s*treo|\bcharm\b)", nm_low)
+        or re.search(r"(túi\s*xách|balo|\bví\b|\bmũ\b|\bnón\b|kẹp\s*tóc|trang\s*sức|thắt\s*lưng|mắt\s*kính)", sub_low)
+    )
+    starts_with_explicit_shoe = bool(re.search(r"^\s*(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|boot|bốt|sneaker|loafer|mary\s*jane|oxford)\b", nm_low))
+    if has_bag_hat_word and not starts_with_explicit_shoe:
+        return "OTHER_PK", "Túi / Phụ kiện khác"
+    has_shoe_word = bool(re.search(r"(giày|giay|dép|dep|guốc|guoc|sandal|xăng\s*đan|sục\b|giày\s*sục|dép\s*sục|boot|bốt|cao\s*gót|giày\s*búp\s*bê|giay\s*bup\s*be|sneaker|loafer|mary\s*jane|oxford|mule|slip[\s\-]*on|slingback|dép\s*tông|xỏ\s*ngón|lê\s*nơ|dép\s*quai|quai\s*hậu|đế\s*bệt|đế\s*xuồng|đế\s*cao|mũi\s*vuông|mũi\s*nhọn)", hint))
     sz_join = " ".join(str((v or {}).get("size") or "") for v in (variants or []))
     has_shoe_size = bool(re.search(r"(^|\D)(35|36|37|38|39|40)(\D|$)", sz_join))
-    if has_shoe_word or (not has_bag_hat_word and has_shoe_size):
+    if has_shoe_word or has_shoe_size:
         return "PK_GIAY_DEP", "Giày dép"
-    if has_bag_hat_word:
-        return "OTHER_PK", "Túi / Phụ kiện khác"
     return "OTHER_PK", "Phụ kiện khác"
 
 def calc_3_stores_qty(stocks_dict):
@@ -5214,7 +5229,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v66 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v67 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note} • Freeship từ 299K",
         "",
@@ -5224,7 +5239,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v66 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v67 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5430,4 +5445,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V66 ===
+# === HET FILE V67 ===
