@@ -1,35 +1,21 @@
 {
-  "PK1265": {
-    "origPrice": 179000,
-    "salePrice": 179000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1264": {
-    "origPrice": 189000,
-    "salePrice": 189000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1263": {
+  "PK1260": {
     "origPrice": 199000,
     "salePrice": 199000,
     "discountPct": 0,
     "subType": "Giày dép",
     "section": "PK"
   },
-  "PK1261": {
-    "origPrice": 169000,
-    "salePrice": 169000,
+  "PK1258": {
+    "origPrice": 199000,
+    "salePrice": 199000,
     "discountPct": 0,
     "subType": "Giày dép",
     "section": "PK"
   },
-  "PK1259": {
-    "origPrice": 179000,
-    "salePrice": 179000,
+  "PK1257": {
+    "origPrice": 189000,
+    "salePrice": 189000,
     "discountPct": 0,
     "subType": "Giày dép",
     "section": "PK"
@@ -273,13 +259,6 @@
     "section": "PK"
   },
   "PK1145": {
-    "origPrice": 159000,
-    "salePrice": 159000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1144": {
     "origPrice": 159000,
     "salePrice": 159000,
     "discountPct": 0,
