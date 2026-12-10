@@ -159,9 +159,11 @@ export async function onRequestGet(context) {
         p.images = p.customImages;
         p.image = p.customImages[0];
         p.hasCustomMedia = true;
-      } else if ((!p.image || String(p.image).startsWith("data:image/svg")) && Array.isArray(p.sapoImages) && p.sapoImages.length > 0) {
+      } else if (Array.isArray(p.sapoImages) && p.sapoImages.length > 0) {
+        p.customImages = [];
         p.images = p.sapoImages;
         p.image = p.sapoImages[0];
+        p.hasCustomMedia = false;
       }
       p.variants = filterVars(p.variants);
       return p.salePrice > 0 && p.variants.length > 0 && calcTot(p) >= MIN_TOTAL_STOCK;
