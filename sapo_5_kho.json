@@ -4,7 +4,7 @@
   "only_pk": true,
   "synced_at": "20:08 11/12",
   "synced_epoch": 1796994512,
-  "sapo_cookie_expired": false,
+  "sapo_cookie_expired": true,
   "warehouses": [
     {
       "id": "wh_havana",
