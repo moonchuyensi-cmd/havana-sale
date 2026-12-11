@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v71 - CAP NHAT LICH TRUC ZALO SALE MOI: 11/12 NGUYET • 12/12 THAO • 13/12 CHAU • GIU NGUYEN DONG BO ANH SAPO & TON > 5)
+# AUTO_SYNC_SAPO.PY (v72 - CAP NHAT LICH TRUC ZALO SALE: HOM NAY 11/12 CHAU • NGAY MAI 12/12 THAO • NGAY MOT 13/12 CHAU • GIU NGUYEN V71)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -212,7 +212,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v71: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SALE SCHEDULE (11/12 NGUYET • 12/12 THAO • 13/12 CHAU) + INSTANT SAPO IMAGE FALLBACK & STOCK > 5 === */
+V44_INDEX_JS_ADDON = r"""/* === v72: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SALE SCHEDULE (11/12 CHAU • 12/12 THAO • 13/12 CHAU) + INSTANT SAPO IMAGE FALLBACK & STOCK > 5 === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -1147,12 +1147,12 @@ V44_INDEX_JS_ADDON = r"""/* === v71: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SAL
       });
     };
 
-    // === v71: LỊCH TRỰC ZALO SALE TỰ ĐỘNG THEO NGÀY GIỜ VIỆT NAM (UTC+7) ===
-    // Ngày 11/12: Nguyệt (0792437961) | Ngày 12/12: Thảo (0867451967) | Ngày 13/12: Châu (0563229549)
+    // === v72: LỊCH TRỰC ZALO SALE TỰ ĐỘNG THEO NGÀY GIỜ VIỆT NAM (UTC+7) ===
+    // Ngày 11/12: Châu (0563229549) | Ngày 12/12: Thảo (0867451967) | Ngày 13/12: Châu (0563229549)
     const V50_SALES_REPS = {
-      NGUYET: { key: "NGUYET", name: "Nguyệt", phoneDigits: "0792437961", phoneFmt: "0792 437 961" },
+      CHAU:   { key: "CHAU",   name: "Châu",   phoneDigits: "0563229549", phoneFmt: "0563 229 549" },
       THAO:   { key: "THAO",   name: "Thảo",   phoneDigits: "0867451967", phoneFmt: "0867 451 967" },
-      CHAU:   { key: "CHAU",   name: "Châu",   phoneDigits: "0563229549", phoneFmt: "0563 229 549" }
+      NGUYET: { key: "NGUYET", name: "Nguyệt", phoneDigits: "0792437961", phoneFmt: "0792 437 961" }
     };
 
     const v50GetDutySaleRep = () => {
@@ -1164,12 +1164,11 @@ V44_INDEX_JS_ADDON = r"""/* === v71: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SAL
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000);
       const m = vnDate.getUTCMonth() + 1;
       const d = vnDate.getUTCDate();
-      if (m === 12 && d <= 10) return V50_SALES_REPS.THAO;
-      if (m === 12 && d === 11) return V50_SALES_REPS.NGUYET;
+      if (m === 12 && d === 11) return V50_SALES_REPS.CHAU;
       if (m === 12 && d === 12) return V50_SALES_REPS.THAO;
       if (m === 12 && d >= 13) return V50_SALES_REPS.CHAU;
-      // Dự phòng mặc định: Nguyệt
-      return V50_SALES_REPS.NGUYET;
+      // Dự phòng mặc định: Châu
+      return V50_SALES_REPS.CHAU;
     };
 
     const v50ApplyBillFormAndSingleSale = () => {
@@ -1186,7 +1185,7 @@ V44_INDEX_JS_ADDON = r"""/* === v71: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SAL
         }
       }
 
-      // 2. Chỉ hiển thị DUY NHẤT 1 bạn Sale trực đúng ngày (11/12: Nguyệt | 12/12: Thảo | 13/12: Châu)
+      // 2. Chỉ hiển thị DUY NHẤT 1 bạn Sale trực đúng ngày (11/12: Châu | 12/12: Thảo | 13/12: Châu)
       const activeRep = v50GetDutySaleRep();
       const saleBtns = Array.from(billMd.querySelectorAll("button, a")).filter((el) => {
         const raw = (el.textContent || "").replace(/\s+/g, "");
@@ -5377,7 +5376,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v71 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v72 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note}",
         "",
@@ -5387,7 +5386,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v71 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v72 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5593,4 +5592,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V71 ===
+# === HET FILE V72 ===
