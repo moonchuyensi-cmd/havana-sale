@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v73 - CAP NHAT LICH TRUC ZALO SALE: HOM NAY 11/12 NGUYET • NGAY MAI 12/12 THAO • NGAY MOT 13/12 CHAU • GIU NGUYEN V72)
+# AUTO_SYNC_SAPO.PY (v74 - QUET SACH 100% META OG/TWITTER/ITEMPROP CU & CHONG CACHE PREVIEW FB/IG/ZALO • GIU NGUYEN V73)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -212,7 +212,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v73: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SALE SCHEDULE (11/12 NGUYET • 12/12 THAO • 13/12 CHAU) + INSTANT SAPO IMAGE FALLBACK & STOCK > 5 === */
+V44_INDEX_JS_ADDON = r"""/* === v74: HAVANA LUXURY BOUTIQUE — CLEAN OG/META LINK PREVIEW + ZALO SCHEDULE (11/12 NGUYET • 12/12 THAO • 13/12 CHAU) & STOCK > 5 === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -3684,26 +3684,40 @@ V44_INDEX_JS_ADDON = r"""/* === v73: HAVANA LUXURY BOUTIQUE — UPDATED ZALO SAL
       document.head.appendChild(ps);
     }
 
-    // Upgrade #4 (Client-side enforcement): Sync <meta property="og:title">, og:description, description & twitter tags
+    // Upgrade #4 (Client-side enforcement): Sync <meta property="og:title">, og:description, og:url, itemprop & twitter tags
     const v63EnforceSeoAndOgMeta = () => {
       const ogTitle = "HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Toàn Hệ Thống)";
       const ogDesc = "Tiệc Sale Giày & Dép Nữ Havana 10.12 – 13.12: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (chọn 3 đôi tính tiền 2 — tặng miễn phí 0đ đôi giá thấp nhất).";
+      document.title = ogTitle;
       const pairs = [
         ["property", "og:title", ogTitle],
         ["property", "og:description", ogDesc],
         ["property", "og:site_name", "HAVANA"],
+        ["property", "og:type", "website"],
+        ["property", "og:url", "https://havana-sale.pages.dev/"],
+        ["name", "title", ogTitle],
         ["name", "description", ogDesc],
         ["name", "twitter:title", ogTitle],
-        ["name", "twitter:description", ogDesc]
+        ["name", "twitter:description", ogDesc],
+        ["itemprop", "name", ogTitle],
+        ["itemprop", "description", ogDesc]
       ];
       pairs.forEach(([attr, key, val]) => {
-        let el = document.head.querySelector(`meta[${attr}="${key}"]`);
-        if (!el) {
-          el = document.createElement("meta");
+        const allMatches = Array.from(document.head.querySelectorAll(`meta[${attr}="${key}"]`));
+        if (!allMatches.length) {
+          const el = document.createElement("meta");
           el.setAttribute(attr, key);
+          el.setAttribute("content", val);
           document.head.appendChild(el);
+        } else {
+          allMatches.forEach((el, idx) => {
+            if (idx === 0) {
+              if (el.getAttribute("content") !== val) el.setAttribute("content", val);
+            } else {
+              el.remove();
+            }
+          });
         }
-        if (el.getAttribute("content") !== val) el.setAttribute("content", val);
       });
     };
     v63EnforceSeoAndOgMeta();
@@ -5240,23 +5254,35 @@ def upgrade_repo_files_v42():
             html = html.replace("</head>", f"  {vi_font_tag}\n</head>", 1)
         og_title_val = "HAVANA — Tuần Lễ Giày Dép 10–13/12 (Mua 2 Tặng 1 • Toàn Hệ Thống)"
         og_desc_val = "Tiệc Sale Giày & Dép Nữ Havana 10.12 – 13.12: Mua 2 Tặng 1 • 4 Tặng 2 • 6 Tặng 3 (chọn 3 đôi tính tiền 2 — tặng miễn phí 0đ đôi giá thấp nhất)."
-        html = re.sub(r"(<title>)[^<]*(</title>)", lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html, count=1)
-        for m_attr, m_key, m_val in (
+        og_url_val = "https://havana-sale.pages.dev/"
+        html = re.sub(r"(<title\b[^>]*>).*?(</title>)", lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html, flags=re.I | re.S)
+        target_meta_keys = (
             ("property", "og:title", og_title_val),
             ("property", "og:description", og_desc_val),
+            ("property", "og:site_name", "HAVANA"),
+            ("property", "og:type", "website"),
+            ("property", "og:url", og_url_val),
+            ("name", "title", og_title_val),
             ("name", "description", og_desc_val),
             ("name", "twitter:title", og_title_val),
             ("name", "twitter:description", og_desc_val),
-        ):
-            pat1 = re.compile(r"(<meta\b[^>]*\b" + re.escape(m_attr) + r"""=["']""" + re.escape(m_key) + r"""["'][^>]*\bcontent=["'])[^"']*(["'])""", re.I)
-            pat2 = re.compile(r"""(<meta\b[^>]*\bcontent=["'])[^"']*(["'][^>]*\b""" + re.escape(m_attr) + r"""=["']""" + re.escape(m_key) + r"""["'])""", re.I)
-            if pat1.search(html):
-                html = pat1.sub(lambda m, v=m_val: f"{m.group(1)}{v}{m.group(2)}", html)
-            elif pat2.search(html):
-                html = pat2.sub(lambda m, v=m_val: f"{m.group(1)}{v}{m.group(2)}", html)
-            elif "</head>" in html:
-                html = html.replace("</head>", f'  <meta {m_attr}="{m_key}" content="{m_val}">\n</head>', 1)
-        html = re.sub(r'(<meta\s+[^>]*content=")[^"]*(?:Black\s*Friday|Áo\s*Thun\s*Nữ\s*ATH)[^"]*(")', lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html, flags=re.I)
+            ("itemprop", "name", og_title_val),
+            ("itemprop", "description", og_desc_val),
+        )
+        for m_attr, m_key, _ in target_meta_keys:
+            rm_pat = re.compile(r"\s*<meta\b[^>]*\b" + re.escape(m_attr) + r"\s*=\s*[\"']" + re.escape(m_key) + r"[\"'][^>]*>", re.I | re.S)
+            html = rm_pat.sub("", html)
+        ship_kw = r"(?:free\s*ship|miễn\s*phí\s*(?:ship|vận\s*chuyển)|299\s*k|299\.000|black\s*friday|áo\s*thun\s*nữ\s*ath)"
+        stale_ship_rx = re.compile(r"(<meta\b[^>]*\bcontent\s*=\s*[\"'])[^\"']*" + ship_kw + r"[^\"']*([\"'])", re.I | re.S)
+        html = stale_ship_rx.sub(lambda m: f"{m.group(1)}{og_title_val}{m.group(2)}", html)
+        if "</head>" in html:
+            fresh_metas = "\n".join(f'  <meta {a}="{k}" content="{v}">' for a, k, v in target_meta_keys)
+            html = html.replace("</head>", f"{fresh_metas}\n</head>", 1)
+        cf_headers_content = "/*\n  Cache-Control: public, max-age=0, must-revalidate\n/index.html\n  Cache-Control: no-cache, no-store, must-revalidate\n/\n  Cache-Control: no-cache, no-store, must-revalidate\n"
+        old_hdrs = open("_headers", "r", encoding="utf-8").read() if os.path.exists("_headers") else ""
+        if old_hdrs != cf_headers_content:
+            with open("_headers", "w", encoding="utf-8", newline="\n") as hf:
+                hf.write(cf_headers_content)
         html = re.sub(r'(<div class="brand-title" id="mainBrandTitle">)[^<]*(</div>)', r'\1👠 TUẦN LỄ GIÀY DÉP HAVANA\2', html, count=1)
         html = re.sub(r'(<span id="subBrandText">)[^<]*(</span>)', r'\1(10–13/12 • Toàn hệ thống • Mua 2 Tặng 1)\2', html, count=1)
         html = re.sub(r'(<span class="bill-head-badge">)[^<]*(</span>)', r'\1HAVANA • TUẦN LỄ GIÀY DÉP (10–13/12 • TOÀN HỆ THỐNG)\2', html, count=1)
@@ -5376,7 +5402,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v73 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v74 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note}",
         "",
@@ -5386,7 +5412,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v73 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v74 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5592,4 +5618,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V73 ===
+# === HET FILE V74 ===
