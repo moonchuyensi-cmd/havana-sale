@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v74 - QUET SACH 100% META OG/TWITTER/ITEMPROP CU & CHONG CACHE PREVIEW FB/IG/ZALO • GIU NGUYEN V73)
+# AUTO_SYNC_SAPO.PY (v75 - GIU DU CA 2 ANH TRUNG TEN + KHOA THU TU ANH TAI LEN TRUOC LAM ANH DAU TIEN THEO LICH SU UPLOAD GIT • GIU NGUYEN V74)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -212,7 +212,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v74: HAVANA LUXURY BOUTIQUE — CLEAN OG/META LINK PREVIEW + ZALO SCHEDULE (11/12 NGUYET • 12/12 THAO • 13/12 CHAU) & STOCK > 5 === */
+V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MULTI-PHOTO PRIORITY (FIRST UPLOADED = COVER PHOTO) + CLEAN OG/META & ZALO SCHEDULE === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -2197,6 +2197,26 @@ V44_INDEX_JS_ADDON = r"""/* === v74: HAVANA LUXURY BOUTIQUE — CLEAN OG/META LI
       }
     };
 
+    const v75NaturalMediaStemCmp = (pathA, pathB) => {
+      const clean = (p) => {
+        const s = decodeURIComponent(String(p || "")).replace(/^\.\//, "");
+        const prio = /^(images|videos|sizes)\//i.test(s) ? 0 : 1;
+        const fn = s.split("/").pop() || "";
+        const dot = fn.lastIndexOf(".");
+        const stem = dot > 0 ? fn.slice(0, dot) : fn;
+        const ext = dot > 0 ? fn.slice(dot + 1).toLowerCase() : "";
+        const isCopy = /(\(\d+\)|copy|[\s_\-]\d+)$/i.test(stem) ? 1 : 0;
+        return { s, prio, stem, ext, isCopy };
+      };
+      const a = clean(pathA), b = clean(pathB);
+      if (a.prio !== b.prio) return a.prio - b.prio;
+      if (a.isCopy !== b.isCopy) return a.isCopy - b.isCopy;
+      const stCmp = a.stem.localeCompare(b.stem, undefined, { numeric: true, sensitivity: "base" });
+      if (stCmp !== 0) return stCmp;
+      const exCmp = a.ext.localeCompare(b.ext);
+      return exCmp !== 0 ? exCmp : (a.s < b.s ? -1 : (a.s > b.s ? 1 : 0));
+    };
+
     let v70TreeSyncBusy = false;
     const v70SyncLiveGithubMediaTree = async () => {
       if (v70TreeSyncBusy || !Array.isArray(PRODUCTS) || !PRODUCTS.length) return;
@@ -2215,11 +2235,7 @@ V44_INDEX_JS_ADDON = r"""/* === v74: HAVANA LUXURY BOUTIQUE — CLEAN OG/META LI
         const mediaFiles = treeData.tree
           .filter((n) => n && n.type === "blob" && n.path && !n.path.startsWith(".") && !/poster|tryon|keep\.txt|readme/i.test(n.path) && (imgExts.test(n.path) || vidExts.test(n.path)))
           .map((n) => String(n.path))
-          .sort((a, b) => {
-            const pa = /^(images|videos|sizes)\//i.test(a) ? 0 : 1;
-            const pb = /^(images|videos|sizes)\//i.test(b) ? 0 : 1;
-            return (pa - pb) || a.localeCompare(b, undefined, { sensitivity: "base" });
-          });
+          .sort(v75NaturalMediaStemCmp);
 
         const skuMatchers = PRODUCTS.map((p) => {
           const code = String((p && p.sku) || "").trim().toUpperCase();
@@ -2264,14 +2280,22 @@ V44_INDEX_JS_ADDON = r"""/* === v74: HAVANA LUXURY BOUTIQUE — CLEAN OG/META LI
             if (!p || !p.sku) return;
             const code = String(p.sku).trim().toUpperCase();
             const found = liveMap[code] || { images: [], video: "", sizeChart: "" };
+            const liveSet = new Set(found.images);
+            // GIU NGUYEN THU TU ANH TAI LEN TRUOC (tu sapo_5_kho.json), anh moi up sau se noi tiep vao cuoi danh sach!
+            const existingOrdered = Array.isArray(p.customImages)
+              ? p.customImages.filter((u) => liveSet.has(u))
+              : [];
+            const appendedNew = found.images.filter((u) => !existingOrdered.includes(u));
+            const mergedImgs = existingOrdered.concat(appendedNew);
+
             const prevCustom = Array.isArray(p.customImages) ? p.customImages.join("|") : "__UNSET__";
-            const nextCustom = found.images.join("|");
+            const nextCustom = mergedImgs.join("|");
             const sapoArr = Array.isArray(p.sapoImages) ? p.sapoImages : [];
-            if (prevCustom !== nextCustom || (found.images.length === 0 && p.image && !v61IsSapoCdnUrl(p.image) && sapoArr.length > 0)) {
-              p.customImages = found.images.slice();
-              p.images = found.images.length > 0 ? found.images.slice() : sapoArr.slice();
+            if (prevCustom !== nextCustom || (mergedImgs.length === 0 && p.image && !v61IsSapoCdnUrl(p.image) && sapoArr.length > 0)) {
+              p.customImages = mergedImgs.slice();
+              p.images = mergedImgs.length > 0 ? mergedImgs.slice() : sapoArr.slice();
               p.image = p.images[0] || "";
-              p.hasCustomMedia = Boolean(found.images.length > 0 || found.video);
+              p.hasCustomMedia = Boolean(mergedImgs.length > 0 || found.video);
               changed = true;
             }
             if (p.video !== found.video) { p.video = found.video; changed = true; }
@@ -5051,15 +5075,29 @@ def unpack_any_zip_archives():
             sku_pfx = clean_base_code(folder_hint) if folder_hint.startswith("PK") else ""
             for fn in sorted(files):
                 if fn.startswith(".") or fn.lower() == "keep.txt": continue
-                src, low = os.path.join(root, fn), fn.lower()
+                src_p, low = os.path.join(root, fn), fn.lower()
                 tname = f"{sku_pfx}_{fn}" if (sku_pfx and sku_pfx not in re.sub(r"[\s_\-]+", "", fn.upper())) else fn
                 dest_dir = "videos" if low.endswith(VID_EXTS) else ("sizes" if ("size" in low or "bangsize" in low) else ("images" if low.endswith(IMG_EXTS) else ""))
                 if dest_dir:
                     dest_p = os.path.join(dest_dir, tname)
-                    if os.path.exists(dest_p) and os.path.getsize(dest_p) != os.path.getsize(src):
-                        b, ex = os.path.splitext(tname)
-                        dest_p = os.path.join(dest_dir, f"{b}_{abs(hash(root)) % 1000}{ex}")
-                    shutil.copy2(src, dest_p); os.remove(src)
+                    if os.path.exists(dest_p):
+                        same_bytes = False
+                        try:
+                            if os.path.getsize(dest_p) == os.path.getsize(src_p):
+                                same_bytes = (open(dest_p, "rb").read() == open(src_p, "rb").read())
+                        except Exception:
+                            pass
+                        if not same_bytes:
+                            b, ex = os.path.splitext(tname)
+                            seq = 2
+                            while os.path.exists(os.path.join(dest_dir, f"{b}_{seq}{ex}")):
+                                seq += 1
+                            dest_p = os.path.join(dest_dir, f"{b}_{seq}{ex}")
+                            shutil.copy2(src_p, dest_p)
+                    else:
+                        shutil.copy2(src_p, dest_p)
+                    try: os.remove(src_p)
+                    except Exception: pass
         for entry in os.listdir("media"):
             fe = os.path.join("media", entry)
             if os.path.isdir(fe): shutil.rmtree(fe, ignore_errors=True)
@@ -5149,39 +5187,116 @@ def load_optional_pk_excel_discounts():
             break
     return pk_discount_rules, used_files
 
-def scan_repo_media(codes):
+def _get_git_first_upload_Order():
+    """Lay thu tu thoi gian tai len dau tien (FIFO) cua tung file trong Git history chi bang 1 lenh git log nhanh."""
+    first_seen = {}
+    seq = 0
+    try:
+        out = subprocess.check_output(
+            ["git", "log", "--reverse", "--diff-filter=A", "--format=COMMIT_TS:%ct", "--name-only"],
+            stderr=subprocess.DEVNULL,
+            timeout=12,
+        ).decode("utf-8", errors="ignore")
+        cur_ts = 0
+        for raw_ln in out.splitlines():
+            ln = raw_ln.strip()
+            if not ln:
+                continue
+            if ln.startswith("COMMIT_TS:"):
+                try:
+                    cur_ts = int(ln.split(":", 1)[1].strip() or "0")
+                except Exception:
+                    cur_ts = 0
+            else:
+                rel = ln.replace("\\", "/").lstrip("./")
+                if rel not in first_seen:
+                    seq += 1
+                    first_seen[rel] = (cur_ts, seq)
+    except Exception:
+        pass
+    return first_seen
+
+def _natural_media_stem_key(rel_path):
+    """So sanh ten file KHONG tinh duoi (.jpg/.png) de 'PK1215.jpg' LUON dung truoc 'PK1215 (1).jpg', 'PK1215 - Copy.jpg', 'PK1215_2.jpg'."""
+    p = str(rel_path or "").replace("\\", "/").lstrip("./")
+    folder_prio = 0 if p.startswith(("images/", "videos/", "sizes/")) else 1
+    fn = os.path.basename(p)
+    stem, ext = os.path.splitext(fn)
+    # Ban goc khong co hau to (1), - Copy, _2 se co is_copy = 0 -> dung dau tien khi cung dot upload!
+    is_copy = 1 if re.search(r"(\(\d+\)|copy|[\s_\-]\d+)$", stem, re.I) else 0
+    parts = [int(tok) if tok.isdigit() else tok.lower() for tok in re.split(r"(\d+)", stem)]
+    return (folder_prio, is_copy, parts, ext.lower(), p)
+
+def scan_repo_media(codes, preserved=None):
     unpack_any_zip_archives()
+    git_first_seen = _get_git_first_upload_Order()
+    preserved = preserved or {}
+
     out_match = []
     for c in sorted(set(x.upper() for x in codes if x), key=len, reverse=True):
         m = re.match(r"^([A-Z]+)(\d+)$", c)
         rx = re.compile(rf"(^|[^A-Z0-9]){re.escape(m.group(1))}[\s_\-]*{re.escape(m.group(2))}([^0-9]|$)", re.I) if m else re.compile(rf"(^|[^A-Z0-9]){re.escape(c)}([^A-Z0-9]|$)", re.I)
         out_match.append((c, rx))
 
-    media_map, all_files = {}, []
+    all_files = []
     for root, dirs, files in os.walk("."):
         dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
         for fn in sorted(files):
             if not fn.startswith(".") and fn.lower() not in ("keep.txt", "readme.md") and "poster" not in fn.lower():
                 all_files.append(os.path.join(root, fn).replace("\\", "/").lstrip("./"))
-    all_files.sort(key=lambda p: (0 if p.startswith(("images/", "videos/", "sizes/")) else 1, p.lower()))
+
+    raw_buckets = {}
     for rel in all_files:
         low = rel.lower()
         if not low.endswith(IMG_EXTS + VID_EXTS): continue
+        if rel.startswith("images/tryon/") or "tryon" in low: continue
         norm_rel = re.sub(r"(?i)(^|/)PK[\s_\-/]+(\d+)", r"\1PK\2", rel)
         fn, pd = os.path.basename(norm_rel), os.path.dirname(norm_rel)
         hit = next((c for c, rx in out_match if rx.search(fn)), "") or (next((c for c, rx in out_match if rx.search(pd)), "") if pd else "")
         if not hit: continue
         enc = "./" + "/".join(urllib.parse.quote(x) for x in rel.split("/"))
-        if rel.startswith("images/tryon/") or "tryon" in rel.lower():
-            continue
-        ent = media_map.setdefault(hit, {"images": [], "video": "", "sizeChart": ""})
+        ent = raw_buckets.setdefault(hit, {"img_entries": [], "vid_entries": [], "sz_entries": []})
         fn_low = fn.lower()
         if low.endswith(VID_EXTS):
-            if not ent["video"]: ent["video"] = enc
+            ent["vid_entries"].append((rel, enc))
         elif rel.startswith("sizes/") or "size" in fn_low or "bangsize" in fn_low:
-            if not ent["sizeChart"]: ent["sizeChart"] = enc
-        elif enc not in ent["images"]:
-            ent["images"].append(enc)
+            ent["sz_entries"].append((rel, enc))
+        else:
+            ent["img_entries"].append((rel, enc))
+
+    media_map = {}
+    for hit, bkt in raw_buckets.items():
+        # Thu tu uu tien 1: Thu tu da luu trong sapo_5_kho.json tu lan dong bo truoc (anh da up truoc luon giu nguyen vi tri #1)
+        prev_custom = list((preserved.get(hit) or {}).get("custom") or [])
+        prev_idx_map = {str(u).strip(): idx for idx, u in enumerate(prev_custom) if u}
+
+        def _upload_fifo_sort_key(item):
+            rel_p, enc_u = item
+            # Neu anh da co san tu dot truoc -> giu nguyen thu tu cu (0, 1, ...)
+            p_rank = prev_idx_map.get(enc_u, 10**6)
+            # Neu la anh moi hoac cung chua co trong preserved -> xep theo thoi gian commit dau tien tren GitHub (up truoc dung truoc!)
+            if rel_p in git_first_seen:
+                g_ts, g_seq = git_first_seen[rel_p]
+            else:
+                try:
+                    g_ts = int(os.path.getmtime(rel_p))
+                except Exception:
+                    g_ts = 2 * 10**9
+                g_seq = 10**9
+            return (0 if p_rank < 10**6 else 1, p_rank, g_ts, g_seq, _natural_media_stem_key(rel_p))
+
+        imgs_sorted = []
+        for _, enc_u in sorted(bkt["img_entries"], key=_upload_fifo_sort_key):
+            if enc_u not in imgs_sorted:
+                imgs_sorted.append(enc_u)
+        vids_sorted = [enc_u for _, enc_u in sorted(bkt["vid_entries"], key=_upload_fifo_sort_key)]
+        szs_sorted = [enc_u for _, enc_u in sorted(bkt["sz_entries"], key=_upload_fifo_sort_key)]
+
+        media_map[hit] = {
+            "images": imgs_sorted,
+            "video": vids_sorted[0] if vids_sorted else "",
+            "sizeChart": szs_sorted[0] if szs_sorted else "",
+        }
     return media_map
 
 def _existing_repo_asset(url_str):
@@ -5198,8 +5313,6 @@ def apply_media_to_products(prods_list, repo_media, preserved):
         c = clean_base_code(str(p.get("sku") or "").split("-")[0])
         rm, pr = repo_media.get(c, {}), preserved.get(c, {})
         _, cur_sapo, cur_vid, cur_sz = split_custom_and_sapo_media(p)
-        # CHUAN V70: Chi lay anh custom DANG TON TAI THUC TE trong repo (rm.get("images")).
-        # Khi user xoa anh trong images/ tren GitHub, c_imgs = [] -> lap tuc dong bo ve anh Sapo (s_imgs)!
         c_imgs = list(rm.get("images") or [])
         s_imgs = cur_sapo if cur_sapo else list(pr.get("sapo") or [])
         fin = c_imgs if c_imgs else s_imgs
@@ -5402,7 +5515,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v74 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v75 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note}",
         "",
@@ -5412,7 +5525,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v74 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v75 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5490,7 +5603,7 @@ def main():
             ep.update({"section": "PK", "category": "PK_GIAY_DEP", "subType": "Giày dép", "origPrice": op, "salePrice": sp, "discountPct": dp})
             fallback_rules[c] = {"origPrice": op, "salePrice": sp, "discountPct": dp, "subType": sub_lbl, "section": "PK"}
             fallback_pk.append(ep)
-        repo_media = scan_repo_media([x["sku"] for x in fallback_pk])
+        repo_media = scan_repo_media([x["sku"] for x in fallback_pk], preserved)
         apply_media_to_products(fallback_pk, repo_media, preserved)
         wh_out = old_wh or [{"id": "wh_havana", "name": "HAVANA (93-95 Hồ Phi Tích)"}, {"id": "wh_online", "name": "HAVANA ONLINE"}, {"id": "wh_pct", "name": "261 - 263 Phan Châu Trinh"}, {"id": "wh_auco", "name": "101 Âu Cơ"}, {"id": "wh_leduan", "name": "240 Lê Duẩn"}]
         publish_live_release(wh_out, fallback_pk, old_stamp, old_epoch, expired=True)
@@ -5603,7 +5716,7 @@ def main():
             sale_rules[base]["varPrices"] = vp_map
 
     prods_all = list(grouped.values())
-    repo_media = scan_repo_media(list(grouped.keys()))
+    repo_media = scan_repo_media(list(grouped.keys()), preserved)
     apply_media_to_products(prods_all, repo_media, preserved)
     wh_sorted = [{k: v for k, v in it.items() if k != "order"} for it in sorted(loc_meta.values(), key=lambda x: x["order"])]
     if not wh_sorted:
@@ -5618,4 +5731,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V74 ===
+# === HET FILE V75 ===
