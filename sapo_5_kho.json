@@ -2,8 +2,8 @@
   "min_stock_rule": 6,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "11:52 12/12",
-  "synced_epoch": 1797051126,
+  "synced_at": "11:55 12/12",
+  "synced_epoch": 1797051301,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -207,7 +207,7 @@
             "wh_havana": 0,
             "wh_pct": 4,
             "wh_auco": 2,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -466,7 +466,7 @@
             "wh_havana": 0,
             "wh_pct": 4,
             "wh_auco": 1,
-            "wh_leduan": 1,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -778,7 +778,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 5,
             "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -2950,7 +2950,7 @@
           "size": "Nâu - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 5,
             "wh_auco": 3,
             "wh_leduan": 5,
             "wh_online": 0,
@@ -4131,7 +4131,7 @@
           "size": "Nâu Đậm - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 11,
+            "wh_pct": 10,
             "wh_auco": 3,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -7414,17 +7414,6 @@
       "video": "",
       "sizeChart": "",
       "variants": [
-        {
-          "size": "Nâu - 36",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
         {
           "size": "Nâu - 37",
           "stocks": {
