@@ -1,9 +1,9 @@
-import os, re, sys, glob, json, shutil, datetime, concurrent.futures, subprocess, unicodedata
+import os, re, sys, glob, json, hashlib, shutil, datetime, concurrent.futures, subprocess, unicodedata
 import urllib.error, urllib.parse, urllib.request
 import zipfile as zf_mod
 
 # ==============================================================================
-# AUTO_SYNC_SAPO.PY (v75 - GIU DU CA 2 ANH TRUNG TEN + KHOA THU TU ANH TAI LEN TRUOC LAM ANH DAU TIEN THEO LICH SU UPLOAD GIT • GIU NGUYEN V74)
+# AUTO_SYNC_SAPO.PY (v76 - TU NHAN BIET THOI GIAN UPLOAD TREN GITHUB + TU KHOI PHUC ANH TAI DE CUNG TEN MA KHONG CAN DANH SO THU TU • GIU NGUYEN V75)
 # Chi loc & hien thi duy nhat ma PK Giay Dep tren Sapo • An thanh danh muc thua
 # ==============================================================================
 
@@ -212,7 +212,7 @@ export async function onRequestGet(context) {
 """
 
 
-V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MULTI-PHOTO PRIORITY (FIRST UPLOADED = COVER PHOTO) + CLEAN OG/META & ZALO SCHEDULE === */
+V44_INDEX_JS_ADDON = r"""/* === v76: HAVANA LUXURY BOUTIQUE — GITHUB COMMIT-TIME PHOTO ORDERING & OVERWRITE RECOVERY (NO NUMBERING NEEDED) + CLEAN OG/META & ZALO SCHEDULE === */
     (() => {
     const MIN_STOCK_V44 = 6; // Tong ton thuc te tai 5 kho (3 cua hang + Kho tong Havana + Kho Havana Online) > 5 (tuc >= 6)
     const MIN_VAR_STOCK_V51 = 1; // Moi mau/size hien thi cho khach chon phai con ton thuc te >= 1 tai 5 kho
@@ -1539,7 +1539,7 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
             c.discountPct = expPct;
             adj = true;
           }
-          if (c.image && !v61IsSapoCdnUrl(c.image) && (!Array.isArray(mp.customImages) || !mp.customImages.includes(c.image))) {
+          if (c.image && !v61IsSapoCdnUrl(c.image) && (!Array.isArray(mp.customImages) || !mp.customImages.some((u) => v76StripQuery(u) === v76StripQuery(c.image)))) {
             c.image = v48GetPrimaryImg(mp);
             adj = true;
           }
@@ -2197,24 +2197,93 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
       }
     };
 
+    const v76StripQuery = (u) => String(u || "").split("?")[0].trim();
+
+    const v76ExtractParentLocalRel = (u) => {
+      const s = v76StripQuery(u);
+      const mRaw = s.match(/^https?:\/\/raw\.githubusercontent\.com\/moonchuyensi-cmd\/havana-sale\/[0-9a-f]{7,40}\/(.+)$/i);
+      if (mRaw) return "./" + mRaw[1];
+      return s;
+    };
+
     const v75NaturalMediaStemCmp = (pathA, pathB) => {
       const clean = (p) => {
-        const s = decodeURIComponent(String(p || "")).replace(/^\.\//, "");
+        const s = decodeURIComponent(v76StripQuery(p)).replace(/^\.\//, "");
         const prio = /^(images|videos|sizes)\//i.test(s) ? 0 : 1;
         const fn = s.split("/").pop() || "";
         const dot = fn.lastIndexOf(".");
         const stem = dot > 0 ? fn.slice(0, dot) : fn;
         const ext = dot > 0 ? fn.slice(dot + 1).toLowerCase() : "";
+        const isPrev = /__prev_[0-9a-f]{6,10}$/i.test(stem) ? -1 : 0;
         const isCopy = /(\(\d+\)|copy|[\s_\-]\d+)$/i.test(stem) ? 1 : 0;
-        return { s, prio, stem, ext, isCopy };
+        return { s, prio, stem, ext, isPrev, isCopy };
       };
       const a = clean(pathA), b = clean(pathB);
+      if (a.isPrev !== b.isPrev) return a.isPrev - b.isPrev;
       if (a.prio !== b.prio) return a.prio - b.prio;
       if (a.isCopy !== b.isCopy) return a.isCopy - b.isCopy;
       const stCmp = a.stem.localeCompare(b.stem, undefined, { numeric: true, sensitivity: "base" });
       if (stCmp !== 0) return stCmp;
       const exCmp = a.ext.localeCompare(b.ext);
       return exCmp !== 0 ? exCmp : (a.s < b.s ? -1 : (a.s > b.s ? 1 : 0));
+    };
+
+    const v76CommitTimeCache = {};
+    const v76ResolveLiveUploadOrder = async (encUrls) => {
+      if (!Array.isArray(encUrls) || encUrls.length === 0) return encUrls;
+      const enriched = await Promise.all(encUrls.map(async (encU, idx) => {
+        const cleanEnc = v76StripQuery(encU);
+        if (v76CommitTimeCache[cleanEnc]) return { encU, idx, info: v76CommitTimeCache[cleanEnc] };
+        const rawPath = decodeURIComponent(cleanEnc.replace(/^\.\//, ""));
+        let info = { ts: Number.MAX_SAFE_INTEGER, overwrittenOlderUrls: [] };
+        try {
+          const r = await fetch("https://api.github.com/repos/moonchuyensi-cmd/havana-sale/commits?path=" + encodeURIComponent(rawPath) + "&per_page=6", {
+            cache: "no-store",
+            headers: { "Accept": "application/vnd.github+json" }
+          });
+          if (r.ok) {
+            const commits = await r.json();
+            if (Array.isArray(commits) && commits.length > 0) {
+              const humanCommits = commits.filter((c) => {
+                const an = String((c && c.commit && c.commit.author && c.commit.author.name) || "").toLowerCase();
+                const msg = String((c && c.commit && c.commit.message) || "").toLowerCase();
+                return !an.includes("github-actions") && !/^(auto[-_\s]?sync|chore:|sync sapo|update sapo)/i.test(msg);
+              });
+              const useList = humanCommits.length > 0 ? humanCommits : commits;
+              const newest = useList[0];
+              const newestTs = Date.parse((newest && newest.commit && newest.commit.committer && newest.commit.committer.date) || "") || Number.MAX_SAFE_INTEGER;
+              info.ts = newestTs;
+              // Neu 1 file bi tai de (cung 1 ten file co >= 2 lan upload anh khac nhau), lay them ban upload truoc do dat len truoc!
+              if (humanCommits.length >= 2) {
+                const encRelNoDot = cleanEnc.replace(/^\.\//, "");
+                const older = humanCommits.slice(1).reverse(); // oldest -> newer
+                info.overwrittenOlderUrls = older
+                  .filter((c) => c && c.sha)
+                  .map((c) => ({
+                    url: `https://raw.githubusercontent.com/moonchuyensi-cmd/havana-sale/${c.sha}/${encRelNoDot}`,
+                    ts: Date.parse((c.commit && c.commit.committer && c.commit.committer.date) || "") || (newestTs - 1000)
+                  }));
+              }
+            }
+          }
+        } catch (_) {}
+        v76CommitTimeCache[cleanEnc] = info;
+        return { encU, idx, info };
+      }));
+
+      const expanded = [];
+      enriched.forEach(({ encU, idx, info }) => {
+        if (info.overwrittenOlderUrls && info.overwrittenOlderUrls.length > 0) {
+          info.overwrittenOlderUrls.forEach((oldIt, oIdx) => {
+            expanded.push({ url: oldIt.url, ts: oldIt.ts, subIdx: oIdx - 10, origIdx: idx });
+          });
+        }
+        expanded.push({ url: encU, ts: info.ts, subIdx: 0, origIdx: idx });
+      });
+      expanded.sort((a, b) => (a.ts - b.ts) || (a.subIdx - b.subIdx) || v75NaturalMediaStemCmp(a.url, b.url) || (a.origIdx - b.origIdx));
+      const dedup = [];
+      expanded.forEach((it) => { if (!dedup.includes(it.url)) dedup.push(it.url); });
+      return dedup;
     };
 
     let v70TreeSyncBusy = false;
@@ -2232,10 +2301,14 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
 
         const imgExts = /\.(jpe?g|png|webp|jfif|avif|gif|bmp)$/i;
         const vidExts = /\.(mp4|mov|webm|m4v)$/i;
-        const mediaFiles = treeData.tree
-          .filter((n) => n && n.type === "blob" && n.path && !n.path.startsWith(".") && !/poster|tryon|keep\.txt|readme/i.test(n.path) && (imgExts.test(n.path) || vidExts.test(n.path)))
-          .map((n) => String(n.path))
-          .sort(v75NaturalMediaStemCmp);
+        const mediaNodes = treeData.tree
+          .filter((n) => n && n.type === "blob" && n.path && !n.path.startsWith(".") && !/poster|tryon|keep\.txt|readme/i.test(n.path) && (imgExts.test(n.path) || vidExts.test(n.path)));
+        const shaByEncPath = {};
+        mediaNodes.forEach((n) => {
+          const encP = "./" + String(n.path).split("/").map((seg) => encodeURIComponent(seg)).join("/");
+          if (n.sha) shaByEncPath[encP] = String(n.sha).slice(0, 7);
+        });
+        const mediaFiles = mediaNodes.map((n) => String(n.path)).sort(v75NaturalMediaStemCmp);
 
         const skuMatchers = PRODUCTS.map((p) => {
           const code = String((p && p.sku) || "").trim().toUpperCase();
@@ -2273,6 +2346,33 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
           }
         }
 
+        // Neu co SKU nao vua duoc user upload/tai de anh moi tren GitHub ma Actions chua chay xong,
+        // tu dong hoi GitHub Commits API de xep dung thu tu thoi gian upload & lay ca anh bi tai de!
+        const resolvedNewByCode = {};
+        const pendingCodes = [];
+        PRODUCTS.forEach((p) => {
+          if (!p || !p.sku) return;
+          const code = String(p.sku).trim().toUpperCase();
+          const found = liveMap[code] || { images: [] };
+          if (!found.images.length) return;
+          const prevCleanSet = new Set((Array.isArray(p.customImages) ? p.customImages : []).map((u) => v76ExtractParentLocalRel(u)));
+          const hasBrandNewPath = found.images.some((u) => !prevCleanSet.has(v76StripQuery(u)));
+          const hasChangedBlobSha = (Array.isArray(p.customImages) ? p.customImages : []).some((u) => {
+            const base = v76StripQuery(u);
+            const qm = String(u || "").match(/[?&]v=([0-9a-f]{6,10})/i);
+            return qm && shaByEncPath[base] && qm[1].toLowerCase() !== shaByEncPath[base].toLowerCase();
+          });
+          if (hasBrandNewPath || hasChangedBlobSha) pendingCodes.push(code);
+        });
+        if (pendingCodes.length > 0 && pendingCodes.length <= 12) {
+          for (const code of pendingCodes) {
+            const found = liveMap[code];
+            if (found && found.images.length) {
+              resolvedNewByCode[code] = await v76ResolveLiveUploadOrder(found.images);
+            }
+          }
+        }
+
         let changed = false;
         const syncList = (arr) => {
           if (!Array.isArray(arr)) return;
@@ -2280,13 +2380,25 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
             if (!p || !p.sku) return;
             const code = String(p.sku).trim().toUpperCase();
             const found = liveMap[code] || { images: [], video: "", sizeChart: "" };
-            const liveSet = new Set(found.images);
-            // GIU NGUYEN THU TU ANH TAI LEN TRUOC (tu sapo_5_kho.json), anh moi up sau se noi tiep vao cuoi danh sach!
-            const existingOrdered = Array.isArray(p.customImages)
-              ? p.customImages.filter((u) => liveSet.has(u))
-              : [];
-            const appendedNew = found.images.filter((u) => !existingOrdered.includes(u));
-            const mergedImgs = existingOrdered.concat(appendedNew);
+            const liveBaseSet = new Set(found.images.map((u) => v76StripQuery(u)));
+
+            let mergedImgs = [];
+            if (resolvedNewByCode[code]) {
+              mergedImgs = resolvedNewByCode[code].map((u) => {
+                const base = v76StripQuery(u);
+                return (shaByEncPath[base] && base.startsWith("./")) ? `${base}?v=${shaByEncPath[base]}` : u;
+              });
+            } else {
+              // Giu nguyen 100% thu tu thoi gian upload da duoc Python sap xep trong sapo_5_kho.json (ke ca anh khôi phuc __prev_ hoac raw commit URL)
+              const existingOrdered = Array.isArray(p.customImages)
+                ? p.customImages.filter((u) => liveBaseSet.has(v76ExtractParentLocalRel(u)))
+                : [];
+              const coveredBases = new Set(existingOrdered.map((u) => v76ExtractParentLocalRel(u)));
+              const appendedNew = found.images
+                .filter((u) => !coveredBases.has(v76StripQuery(u)))
+                .map((u) => shaByEncPath[u] ? `${u}?v=${shaByEncPath[u]}` : u);
+              mergedImgs = existingOrdered.concat(appendedNew);
+            }
 
             const prevCustom = Array.isArray(p.customImages) ? p.customImages.join("|") : "__UNSET__";
             const nextCustom = mergedImgs.join("|");
@@ -4188,7 +4300,7 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
       const skuClean = v63StripVi(p && p.sku ? p.sku : "");
       for (let i = 0; i < media.length; i++) {
         if (media[i].type !== "image") continue;
-        const rawFn = (decodeURIComponent(String(media[i].url || "")).split("/").pop() || "").replace(/\.[a-z0-9]+$/i, "");
+        const rawFn = (decodeURIComponent(String(media[i].url || "").split("?")[0]).split("/").pop() || "").replace(/\.[a-z0-9]+$/i, "");
         let fnClean = v63StripVi(rawFn);
         if (skuClean) fnClean = fnClean.replace(skuClean, " ");
         if (tokenBoundaryRx.test(fnClean)) return i;
@@ -4208,8 +4320,15 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
         const im = cardEl.querySelector("img");
         if (im) v48LastClickedThumb = { img: im.currentSrc || im.src || "", rect: im.getBoundingClientRect() };
       }
-      const sel = v57SyncProductSelectionState(p, "");
-      const autoMatchedIdx = v61FindColorMatchedMediaIdx(p, sel.color);
+      // Luon mo Anh #1 (anh tai len truoc tien = anh bia) khi khach bam vao the san pham!
+      // Neu ten file Anh #1 khop voi 1 mau cua ma do thi dong bo cham mau theo Anh #1; khi khach bam cham mau khac van nhay anh theo mau.
+      let sel = v57SyncProductSelectionState(p, "");
+      if (v63SelectedShoeSize === "ALL") {
+        const pColors = v57ParseProductColors(p);
+        const firstImgColor = pColors.find((cObj) => v61FindColorMatchedMediaIdx(p, cObj.name) === 0);
+        if (firstImgColor) sel = v57SyncProductSelectionState(p, firstImgColor.name);
+      }
+      const sizeFilterMatchedIdx = v63SelectedShoeSize !== "ALL" ? v61FindColorMatchedMediaIdx(p, sel.color) : -1;
       v54QuickShopState = {
         open: true,
         sku: p.sku,
@@ -4217,7 +4336,7 @@ V44_INDEX_JS_ADDON = r"""/* === v75: HAVANA LUXURY BOUTIQUE — UPLOAD-ORDER MUL
         size: sel.size,
         qty: 1,
         viewMode: "PHOTO",
-        origMediaIdx: autoMatchedIdx >= 0 ? autoMatchedIdx : 0
+        origMediaIdx: sizeFilterMatchedIdx >= 0 ? sizeFilterMatchedIdx : 0
       };
       document.body.classList.add("modal-open");
       v54RenderQuickShopModal(true);
@@ -5187,50 +5306,213 @@ def load_optional_pk_excel_discounts():
             break
     return pk_discount_rules, used_files
 
-def _get_git_first_upload_Order():
-    """Lay thu tu thoi gian tai len dau tien (FIFO) cua tung file trong Git history chi bang 1 lenh git log nhanh."""
-    first_seen = {}
-    seq = 0
+def _git_blob_sha_bytes(data_bytes):
+    hdr = f"blob {len(data_bytes)}\0".encode("ascii")
+    return hashlib.sha1(hdr + data_bytes).hexdigest()
+
+def _is_valid_image_bytes(data_bytes):
+    if not data_bytes or len(data_bytes) < 256:
+        return False
+    if data_bytes.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a", b"BM")):
+        return True
+    if data_bytes[:4] == b"RIFF" and data_bytes[8:12] == b"WEBP":
+        return True
+    if len(data_bytes) > 16 and data_bytes[4:8] == b"ftyp":
+        return True
+    return False
+
+def _is_bot_commit_meta(author_name, committer_name, subject):
+    a = f"{author_name or ''} {committer_name or ''}".lower()
+    s = str(subject or "").strip().lower()
+    if "github-actions" in a or "havana-bot" in a:
+        return True
+    if re.match(r"^(auto[-_\s]?sync|chore:|sync\s+sapo|update\s+sapo|dong\s+bo\s+sapo)", s):
+        return True
+    return False
+
+def _workflow_commits_images_dir():
+    wf_files = glob.glob(".github/workflows/*.yml") + glob.glob(".github/workflows/*.yaml")
+    if not wf_files:
+        return True
+    for wf in wf_files:
+        try:
+            txt = open(wf, "r", encoding="utf-8", errors="ignore").read()
+            if re.search(r"git\s+add\s+(-A|--all|\.|[^\n]*\bimages\b)", txt):
+                return True
+        except Exception:
+            pass
+    return False
+
+def _ensure_unshallowed_git_repo():
+    """Tren GitHub Actions, actions/checkout mac dinh fetch-depth=1 (shallow) lam mat lich su thoi gian upload.
+    Ham nay tu dong mo khoa toan bo lich su commit de doc chinh xac thoi gian upload & anh bi tai de."""
+    if not os.path.isdir(".git"):
+        return False
+    try:
+        sh_out = subprocess.check_output(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            stderr=subprocess.DEVNULL, timeout=10
+        ).decode("utf-8", errors="ignore").strip().lower()
+        if sh_out == "true":
+            rc = subprocess.call(["git", "fetch", "--unshallow", "--quiet"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=35)
+            if rc != 0:
+                subprocess.call(["git", "fetch", "--depth=1000", "--quiet"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=35)
+        return True
+    except Exception:
+        return False
+
+def _analyze_git_media_history():
+    """Phan tich toan bo lich su Git (oldest -> newest) trong 1 lenh duy nhat:
+    - Lay chinh xac thoi diem upload dau tien cua tung blob anh (theo noi dung byte) va tung duong dan file.
+    - Phat hien cac file anh bi user tai de trung ten (cung 1 ten file nhu pk1120.jpg nhung duoc upload >= 2 anh khac nhau).
+    - Ghi nhan cac blob anh da bi user chu dong xoa (D) de khong bao gio khoi phuc nham anh da xoa."""
+    info = {
+        "has_git_history": False,
+        "blob_first_upload": {},      # blob_sha -> (ts, seq, commit_hash)
+        "path_last_upload": {},       # rel_path -> (ts, seq, commit_hash, blob_sha)
+        "path_active_blobs": {},      # rel_path -> [(blob_sha, ts, seq, commit_hash), ...] since last Delete
+        "deleted_blobs": set(),       # blob_shas explicitly deleted by user and not re-uploaded later
+        "deleted_parent_paths": set() # paths whose latest git event is 'D'
+    }
+    if not _ensure_unshallowed_git_repo():
+        return info
+
     try:
         out = subprocess.check_output(
-            ["git", "log", "--reverse", "--diff-filter=A", "--format=COMMIT_TS:%ct", "--name-only"],
+            ["git", "log", "--reverse", "--no-renames", "--raw", "--no-abbrev", "--format=COMMIT_META|%H|%ct|%an|%cn|%s"],
             stderr=subprocess.DEVNULL,
-            timeout=12,
+            timeout=20,
         ).decode("utf-8", errors="ignore")
-        cur_ts = 0
-        for raw_ln in out.splitlines():
-            ln = raw_ln.strip()
-            if not ln:
-                continue
-            if ln.startswith("COMMIT_TS:"):
-                try:
-                    cur_ts = int(ln.split(":", 1)[1].strip() or "0")
-                except Exception:
-                    cur_ts = 0
-            else:
-                rel = ln.replace("\\", "/").lstrip("./")
-                if rel not in first_seen:
-                    seq += 1
-                    first_seen[rel] = (cur_ts, seq)
     except Exception:
-        pass
-    return first_seen
+        return info
+
+    cur_hash, cur_ts, cur_bot = "", 0, False
+    seq = 0
+    commit_count = 0
+
+    for raw_ln in out.splitlines():
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+        if ln.startswith("COMMIT_META|"):
+            parts = ln.split("|", 5)
+            cur_hash = parts[1] if len(parts) > 1 else ""
+            try:
+                cur_ts = int(parts[2]) if len(parts) > 2 else 0
+            except Exception:
+                cur_ts = 0
+            an = parts[3] if len(parts) > 3 else ""
+            cn = parts[4] if len(parts) > 4 else ""
+            subj = parts[5] if len(parts) > 5 else ""
+            cur_bot = _is_bot_commit_meta(an, cn, subj)
+            commit_count += 1
+            continue
+
+        if not ln.startswith(":"):
+            continue
+        # Format: :<oldmode> <newmode> <oldsha> <newsha> <status>	<path>
+        tab_parts = ln.split("\t")
+        if len(tab_parts) < 2:
+            continue
+        meta_cols = tab_parts[0].split()
+        if len(meta_cols) < 5:
+            continue
+        old_sha, new_sha, status = meta_cols[2].lower(), meta_cols[3].lower(), meta_cols[4].upper()
+        rel_p = tab_parts[-1].replace("\\", "/").lstrip("./")
+        low_p = rel_p.lower()
+        if not low_p.endswith(IMG_EXTS + VID_EXTS):
+            continue
+
+        seq += 1
+        if status.startswith("D"):
+            info["path_active_blobs"][rel_p] = []
+            info["deleted_parent_paths"].add(rel_p)
+            if old_sha and not old_sha.startswith("0000000"):
+                info["deleted_blobs"].add(old_sha)
+        elif status[:1] in ("A", "M", "C", "T"):
+            info["deleted_parent_paths"].discard(rel_p)
+            if new_sha and not new_sha.startswith("0000000"):
+                if new_sha not in info["blob_first_upload"]:
+                    info["blob_first_upload"][new_sha] = (cur_ts, seq, cur_hash)
+                if not cur_bot:
+                    info["deleted_blobs"].discard(new_sha)
+                    info["path_last_upload"][rel_p] = (cur_ts, seq, cur_hash, new_sha)
+                    lst = info["path_active_blobs"].setdefault(rel_p, [])
+                    if not any(x[0] == new_sha for x in lst):
+                        lst.append((new_sha, cur_ts, seq, cur_hash))
+                elif rel_p not in info["path_last_upload"]:
+                    # Neu file do bot giai nen/khoi phuc, lay thoi gian goc cua blob_sha (neu co)
+                    b_ts, b_seq, b_h = info["blob_first_upload"].get(new_sha, (cur_ts, seq, cur_hash))
+                    info["path_last_upload"][rel_p] = (b_ts, b_seq, b_h, new_sha)
+
+    info["has_git_history"] = commit_count >= 1
+    return info
+
+def _read_git_blob_bytes(blob_sha):
+    try:
+        return subprocess.check_output(["git", "cat-file", "-p", blob_sha], stderr=subprocess.DEVNULL, timeout=10)
+    except Exception:
+        return b""
+
+def _fetch_github_api_path_commits(repo_slug, rel_path, gh_token=""):
+    """Fallback qua GitHub Commits API khi moi truong khong co .git day du."""
+    q_path = urllib.parse.quote(rel_path)
+    url = f"https://api.github.com/repos/{repo_slug}/commits?path={q_path}&per_page=10"
+    hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "havana-media-sync-v76"}
+    if gh_token:
+        hdrs["Authorization"] = f"Bearer {gh_token}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+def _parse_iso_to_epoch(iso_str):
+    s = str(iso_str or "").strip()
+    if not s:
+        return 2 * 10**9
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        return int(datetime.datetime.fromisoformat(s).timestamp())
+    except Exception:
+        return 2 * 10**9
 
 def _natural_media_stem_key(rel_path):
-    """So sanh ten file KHONG tinh duoi (.jpg/.png) de 'PK1215.jpg' LUON dung truoc 'PK1215 (1).jpg', 'PK1215 - Copy.jpg', 'PK1215_2.jpg'."""
-    p = str(rel_path or "").replace("\\", "/").lstrip("./")
+    """So sanh ten file KHONG tinh duoi (.jpg/.png) de khi 2 anh upload cung 1 giay commit thi ban goc dung truoc ban (1) / Copy / _2."""
+    p = str(rel_path or "").split("?")[0].replace("\\", "/").lstrip("./")
     folder_prio = 0 if p.startswith(("images/", "videos/", "sizes/")) else 1
     fn = os.path.basename(p)
     stem, ext = os.path.splitext(fn)
-    # Ban goc khong co hau to (1), - Copy, _2 se co is_copy = 0 -> dung dau tien khi cung dot upload!
+    is_prev = -1 if re.search(r"__prev_[0-9a-f]{6,10}$", stem, re.I) else 0
     is_copy = 1 if re.search(r"(\(\d+\)|copy|[\s_\-]\d+)$", stem, re.I) else 0
     parts = [int(tok) if tok.isdigit() else tok.lower() for tok in re.split(r"(\d+)", stem)]
-    return (folder_prio, is_copy, parts, ext.lower(), p)
+    return (is_prev, folder_prio, is_copy, parts, ext.lower(), p)
 
 def scan_repo_media(codes, preserved=None):
     unpack_any_zip_archives()
-    git_first_seen = _get_git_first_upload_Order()
-    preserved = preserved or {}
+    git_hist = _analyze_git_media_history()
+    can_commit_images = _workflow_commits_images_dir()
+    repo_slug = os.environ.get("GITHUB_REPOSITORY", "moonchuyensi-cmd/havana-sale").strip() or "moonchuyensi-cmd/havana-sale"
+    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+
+    # 0. Don dep cac file khoi phuc __prev_ mo coi neu user da xoa file anh goc tren GitHub
+    if os.path.isdir("images"):
+        for fn in list(os.listdir("images")):
+            m_prev = re.match(r"^(.+)__prev_[0-9a-f]{6,10}(\.[a-z0-9]+)$", fn, re.I)
+            if m_prev:
+                base_stem, base_ext = m_prev.group(1), m_prev.group(2)
+                # Kiem tra xem con file goc nao cung stem trong images/ khong
+                parent_candidates = [
+                    os.path.join("images", f"{base_stem}{ext_c}")
+                    for ext_c in (base_ext, base_ext.lower(), base_ext.upper())
+                ]
+                if not any(os.path.isfile(pc) for pc in parent_candidates):
+                    try:
+                        os.remove(os.path.join("images", fn))
+                    except Exception:
+                        pass
 
     out_match = []
     for c in sorted(set(x.upper() for x in codes if x), key=len, reverse=True):
@@ -5238,59 +5520,206 @@ def scan_repo_media(codes, preserved=None):
         rx = re.compile(rf"(^|[^A-Z0-9]){re.escape(m.group(1))}[\s_\-]*{re.escape(m.group(2))}([^0-9]|$)", re.I) if m else re.compile(rf"(^|[^A-Z0-9]){re.escape(c)}([^A-Z0-9]|$)", re.I)
         out_match.append((c, rx))
 
-    all_files = []
-    for root, dirs, files in os.walk("."):
-        dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
-        for fn in sorted(files):
-            if not fn.startswith(".") and fn.lower() not in ("keep.txt", "readme.md") and "poster" not in fn.lower():
-                all_files.append(os.path.join(root, fn).replace("\\", "/").lstrip("./"))
+    def _scan_disk_files():
+        found_files = []
+        for root, dirs, files in os.walk("."):
+            dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
+            for fn in sorted(files):
+                if not fn.startswith(".") and fn.lower() not in ("keep.txt", "readme.md") and "poster" not in fn.lower():
+                    found_files.append(os.path.join(root, fn).replace("\\", "/").lstrip("./"))
+        return found_files
 
-    raw_buckets = {}
+    all_files = _scan_disk_files()
+
+    # Map existing disk image blob SHAs per SKU so we never duplicate an already-present photo
+    disk_blob_sha_by_rel = {}
+    existing_blobs_by_sku = {}
+    matched_sku_by_rel = {}
     for rel in all_files:
         low = rel.lower()
-        if not low.endswith(IMG_EXTS + VID_EXTS): continue
-        if rel.startswith("images/tryon/") or "tryon" in low: continue
+        if not low.endswith(IMG_EXTS + VID_EXTS):
+            continue
+        if rel.startswith("images/tryon/") or "tryon" in low:
+            continue
         norm_rel = re.sub(r"(?i)(^|/)PK[\s_\-/]+(\d+)", r"\1PK\2", rel)
         fn, pd = os.path.basename(norm_rel), os.path.dirname(norm_rel)
         hit = next((c for c, rx in out_match if rx.search(fn)), "") or (next((c for c, rx in out_match if rx.search(pd)), "") if pd else "")
-        if not hit: continue
-        enc = "./" + "/".join(urllib.parse.quote(x) for x in rel.split("/"))
+        if not hit:
+            continue
+        matched_sku_by_rel[rel] = hit
+        if low.endswith(IMG_EXTS) and not rel.startswith("sizes/") and "size" not in fn.lower() and "bangsize" not in fn.lower():
+            try:
+                raw_b = open(rel, "rb").read()
+                b_sha = _git_blob_sha_bytes(raw_b)
+                disk_blob_sha_by_rel[rel] = b_sha
+                existing_blobs_by_sku.setdefault(hit, set()).add(b_sha)
+            except Exception:
+                pass
+
+    # 1. Tu dong phat hien & khoi phuc anh bi tai de cung ten (VD: pk1120.jpg duoc upload 2 lan voi 2 anh khac nhau!)
+    virtual_recovered_entries = {}  # hit -> list of (virtual_rel, full_url, ts, seq)
+    newly_written_any = False
+
+    for rel, hit in list(matched_sku_by_rel.items()):
+        if not rel.lower().endswith(IMG_EXTS) or "__prev_" in rel.lower():
+            continue
+        active_blobs = git_hist["path_active_blobs"].get(rel) or []
+        if len(active_blobs) >= 2:
+            cur_sha = disk_blob_sha_by_rel.get(rel, "")
+            stem_dir = os.path.dirname(rel) or "images"
+            fn_base = os.path.basename(rel)
+            stem_only, ext_only = os.path.splitext(fn_base)
+            for b_sha, b_ts, b_seq, b_commit in active_blobs:
+                if not b_sha or b_sha == cur_sha:
+                    continue
+                if b_sha in existing_blobs_by_sku.get(hit, set()):
+                    continue
+                if b_sha in git_hist["deleted_blobs"]:
+                    continue
+                old_bytes = _read_git_blob_bytes(b_sha)
+                if not _is_valid_image_bytes(old_bytes):
+                    continue
+                if can_commit_images:
+                    os.makedirs(stem_dir, exist_ok=True)
+                    rec_name = f"{stem_only}__prev_{b_sha[:7]}{ext_only}"
+                    rec_rel = f"{stem_dir}/{rec_name}".lstrip("./")
+                    if not os.path.exists(rec_rel):
+                        with open(rec_rel, "wb") as wf:
+                            wf.write(old_bytes)
+                        newly_written_any = True
+                    existing_blobs_by_sku.setdefault(hit, set()).add(b_sha)
+                    disk_blob_sha_by_rel[rec_rel] = b_sha
+                    git_hist["blob_first_upload"].setdefault(b_sha, (b_ts, b_seq, b_commit))
+                    git_hist["path_last_upload"][rec_rel] = (b_ts, b_seq, b_commit, b_sha)
+                elif b_commit:
+                    enc_rel = "/".join(urllib.parse.quote(x) for x in rel.split("/"))
+                    raw_url = f"https://raw.githubusercontent.com/{repo_slug}/{b_commit}/{enc_rel}"
+                    virtual_recovered_entries.setdefault(hit, []).append((rel, raw_url, b_ts, b_seq))
+                    existing_blobs_by_sku.setdefault(hit, set()).add(b_sha)
+
+    if newly_written_any:
+        all_files = _scan_disk_files()
+
+    # 2. Neu moi truong khong co lich su .git day du ( <= 1 commit ), hoi truc tiep GitHub Commits API cho cac file anh custom
+    api_upload_ts_by_rel = {}
+    unique_commits_seen = {v[2] for v in git_hist["blob_first_upload"].values() if v[2]}
+    need_api_lookup = (not git_hist["has_git_history"] or len(unique_commits_seen) <= 1) and bool(os.environ.get("GITHUB_ACTIONS"))
+    if need_api_lookup:
+        custom_img_rels = [
+            rel for rel in all_files
+            if rel.lower().endswith(IMG_EXTS) and not rel.startswith(("images/tryon/", "sizes/"))
+        ]
+        if custom_img_rels:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+                futs = {rel: pool.submit(_fetch_github_api_path_commits, repo_slug, rel, gh_token) for rel in custom_img_rels}
+                for rel, fut in futs.items():
+                    commits = fut.result() or []
+                    if not commits:
+                        continue
+                    human_c = [
+                        c for c in commits
+                        if not _is_bot_commit_meta(
+                            ((c.get("commit") or {}).get("author") or {}).get("name"),
+                            ((c.get("commit") or {}).get("committer") or {}).get("name"),
+                            (c.get("commit") or {}).get("message"),
+                        )
+                    ]
+                    use_c = human_c if human_c else commits
+                    newest_c = use_c[0]
+                    newest_ts = _parse_iso_to_epoch(((newest_c.get("commit") or {}).get("committer") or {}).get("date"))
+                    api_upload_ts_by_rel[rel] = newest_ts
+                    # Kiem tra neu file bi tai de >= 2 lan tren GitHub API
+                    norm_rel = re.sub(r"(?i)(^|/)PK[\s_\-/]+(\d+)", r"\1PK\2", rel)
+                    fn, pd = os.path.basename(norm_rel), os.path.dirname(norm_rel)
+                    hit = next((c for c, rx in out_match if rx.search(fn)), "") or (next((c for c, rx in out_match if rx.search(pd)), "") if pd else "")
+                    if hit and len(human_c) >= 2 and "__prev_" not in rel.lower():
+                        enc_rel = "/".join(urllib.parse.quote(x) for x in rel.split("/"))
+                        for idx_old, old_c in enumerate(reversed(human_c[1:])):
+                            c_sha = str(old_c.get("sha") or "").strip()
+                            if not c_sha:
+                                continue
+                            old_ts = _parse_iso_to_epoch(((old_c.get("commit") or {}).get("committer") or {}).get("date"))
+                            raw_url = f"https://raw.githubusercontent.com/{repo_slug}/{c_sha}/{enc_rel}"
+                            virtual_recovered_entries.setdefault(hit, []).append((rel, raw_url, old_ts, idx_old))
+
+    # 3. Gom nhom va sap xep 100% theo THOI GIAN UPLOAD THUC TE TREN GITHUB (Anh tai len truoc LUON dung #1, tai len sau dung #2!)
+    raw_buckets = {}
+    for rel in all_files:
+        low = rel.lower()
+        if not low.endswith(IMG_EXTS + VID_EXTS):
+            continue
+        if rel.startswith("images/tryon/") or "tryon" in low:
+            continue
+        norm_rel = re.sub(r"(?i)(^|/)PK[\s_\-/]+(\d+)", r"\1PK\2", rel)
+        fn, pd = os.path.basename(norm_rel), os.path.dirname(norm_rel)
+        hit = next((c for c, rx in out_match if rx.search(fn)), "") or (next((c for c, rx in out_match if rx.search(pd)), "") if pd else "")
+        if not hit:
+            continue
+
+        b_sha = disk_blob_sha_by_rel.get(rel, "")
+        if not b_sha and os.path.isfile(rel):
+            try:
+                b_sha = _git_blob_sha_bytes(open(rel, "rb").read())
+                disk_blob_sha_by_rel[rel] = b_sha
+            except Exception:
+                b_sha = ""
+
+        enc_base = "./" + "/".join(urllib.parse.quote(x) for x in rel.split("/"))
+        # Them ?v=<short_sha> cho anh custom de chong cache trinh duyet/Cloudflare khi file bi tai de cung ten!
+        enc_url = f"{enc_base}?v={b_sha[:7]}" if (b_sha and low.endswith(IMG_EXTS)) else enc_base
+
         ent = raw_buckets.setdefault(hit, {"img_entries": [], "vid_entries": [], "sz_entries": []})
         fn_low = fn.lower()
         if low.endswith(VID_EXTS):
-            ent["vid_entries"].append((rel, enc))
+            ent["vid_entries"].append((rel, enc_base, b_sha))
         elif rel.startswith("sizes/") or "size" in fn_low or "bangsize" in fn_low:
-            ent["sz_entries"].append((rel, enc))
+            ent["sz_entries"].append((rel, enc_base, b_sha))
         else:
-            ent["img_entries"].append((rel, enc))
+            ent["img_entries"].append((rel, enc_url, b_sha))
+
+    for hit, v_list in virtual_recovered_entries.items():
+        ent = raw_buckets.setdefault(hit, {"img_entries": [], "vid_entries": [], "sz_entries": []})
+        for v_rel, v_url, v_ts, v_seq in v_list:
+            ent["img_entries"].append((v_rel, v_url, f"__virtual__|{v_ts}|{v_seq}"))
 
     media_map = {}
     for hit, bkt in raw_buckets.items():
-        # Thu tu uu tien 1: Thu tu da luu trong sapo_5_kho.json tu lan dong bo truoc (anh da up truoc luon giu nguyen vi tri #1)
-        prev_custom = list((preserved.get(hit) or {}).get("custom") or [])
-        prev_idx_map = {str(u).strip(): idx for idx, u in enumerate(prev_custom) if u}
-
-        def _upload_fifo_sort_key(item):
-            rel_p, enc_u = item
-            # Neu anh da co san tu dot truoc -> giu nguyen thu tu cu (0, 1, ...)
-            p_rank = prev_idx_map.get(enc_u, 10**6)
-            # Neu la anh moi hoac cung chua co trong preserved -> xep theo thoi gian commit dau tien tren GitHub (up truoc dung truoc!)
-            if rel_p in git_first_seen:
-                g_ts, g_seq = git_first_seen[rel_p]
-            else:
-                try:
-                    g_ts = int(os.path.getmtime(rel_p))
-                except Exception:
-                    g_ts = 2 * 10**9
-                g_seq = 10**9
-            return (0 if p_rank < 10**6 else 1, p_rank, g_ts, g_seq, _natural_media_stem_key(rel_p))
+        def _strict_upload_time_key(item):
+            rel_p, url_u, sha_tag = item
+            if isinstance(sha_tag, str) and sha_tag.startswith("__virtual__|"):
+                _, vts, vseq = sha_tag.split("|", 2)
+                return (int(vts), int(vseq), -1, _natural_media_stem_key(rel_p))
+            # Uu tien 1: Thoi diem upload cua chinh noi dung anh (blob_sha) trong Git
+            if sha_tag and sha_tag in git_hist["blob_first_upload"]:
+                b_ts, b_seq, _ = git_hist["blob_first_upload"][sha_tag]
+                # Neu file hien tai tren dia duoc upload de sau (path_last_upload co ts moi hon va cung sha_tag), lay ts cua lan upload do
+                p_info = git_hist["path_last_upload"].get(rel_p)
+                if p_info and p_info[3] == sha_tag:
+                    return (p_info[0], p_info[1], 0, _natural_media_stem_key(rel_p))
+                return (b_ts, b_seq, 0, _natural_media_stem_key(rel_p))
+            # Uu tien 2: Thoi diem commit cua duong dan file trong Git hoac GitHub API
+            if rel_p in git_hist["path_last_upload"]:
+                p_ts, p_seq, _, _ = git_hist["path_last_upload"][rel_p]
+                return (p_ts, p_seq, 0, _natural_media_stem_key(rel_p))
+            if rel_p in api_upload_ts_by_rel:
+                return (api_upload_ts_by_rel[rel_p], 0, 0, _natural_media_stem_key(rel_p))
+            # Uu tien 3 (chay local khong co git): mtime cua file tren o dia
+            try:
+                m_ts = int(os.path.getmtime(rel_p))
+            except Exception:
+                m_ts = 2 * 10**9
+            return (m_ts, 10**9, 0, _natural_media_stem_key(rel_p))
 
         imgs_sorted = []
-        for _, enc_u in sorted(bkt["img_entries"], key=_upload_fifo_sort_key):
-            if enc_u not in imgs_sorted:
-                imgs_sorted.append(enc_u)
-        vids_sorted = [enc_u for _, enc_u in sorted(bkt["vid_entries"], key=_upload_fifo_sort_key)]
-        szs_sorted = [enc_u for _, enc_u in sorted(bkt["sz_entries"], key=_upload_fifo_sort_key)]
+        seen_blobs_in_sku = set()
+        for rel_p, url_u, sha_tag in sorted(bkt["img_entries"], key=_strict_upload_time_key):
+            dedup_key = sha_tag if (sha_tag and not sha_tag.startswith("__virtual__|")) else url_u
+            if dedup_key not in seen_blobs_in_sku and url_u not in imgs_sorted:
+                seen_blobs_in_sku.add(dedup_key)
+                imgs_sorted.append(url_u)
+
+        vids_sorted = [url_u for _, url_u, _ in sorted(bkt["vid_entries"], key=_strict_upload_time_key)]
+        szs_sorted = [url_u for _, url_u, _ in sorted(bkt["sz_entries"], key=_strict_upload_time_key)]
 
         media_map[hit] = {
             "images": imgs_sorted,
@@ -5515,7 +5944,7 @@ def write_outputs(wh_list, prods, synced_at, rules, epoch, expired):
 def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     src_note = f"File giảm giá: `{', '.join(used_xlsx)}`" if used_xlsx else (f"Giảm chung `{COMMON_PK_DISCOUNT_PCT}%` trên giá Sapo" if COMMON_PK_DISCOUNT_PCT > 0 else "Giá niêm yết trực tiếp từ Sapo • Ưu đãi Mua 2 Tặng 1")
     lines = [
-        f"### ✅ Đồng bộ v75 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
+        f"### ✅ Đồng bộ v76 — Chuyên trang Giày Dép PK 10–13/12 ({now_st})",
         f"- **👠 Tổng mẫu Giày Dép PK đủ tổng tồn 5 kho `> 5` (`≥ {MIN_TOTAL_STOCK}`):** `{len(kept_list)}` mẫu *(Đồng bộ ngầm 3 cửa hàng + Kho tổng Havana + Kho Havana Online, tự động xóa mẫu ≤ 5)*",
         f"- **Chính sách:** {src_note}",
         "",
@@ -5525,7 +5954,7 @@ def write_pk_audit_summary(kept_list, used_xlsx, now_st):
     for it in kept_list:
         tot_q = sum(calc_3_stores_qty(v["stocks"]) for v in (it.get("variants") or []))
         lines.append(f"| `{it.get('sku')}` | Giày dép | {it.get('name')} | {int(it.get('origPrice') or 0):,}đ | **{int(it.get('salePrice') or 0):,}đ** | {tot_q} |")
-    print(f"[+] Hoan tat v75 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
+    print(f"[+] Hoan tat v76 (ONLY PK GIAY DEP): {len(kept_list)} ma Giay Dep!")
     sp_sum = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if sp_sum:
         with open(sp_sum, "a", encoding="utf-8") as sf: sf.write("\n".join(lines) + "\n")
@@ -5731,4 +6160,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.exit(0)
-# === HET FILE V75 ===
+# === HET FILE V76 ===
