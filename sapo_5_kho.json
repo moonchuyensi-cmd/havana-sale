@@ -2,8 +2,8 @@
   "min_stock_rule": 6,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "13:29 12/12",
-  "synced_epoch": 1797056971,
+  "synced_at": "14:34 12/12",
+  "synced_epoch": 1797060884,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -38,6 +38,535 @@
     }
   ],
   "products": [
+    {
+      "sku": "PK1301",
+      "name": "Giày xin Jing PK1301",
+      "subType": "Giày dép",
+      "category": "PK_GIAY_DEP",
+      "section": "PK",
+      "origPrice": 209000,
+      "salePrice": 209000,
+      "discountPct": 0,
+      "image": "https://sapo.dktcdn.net/100/618/480/variants/a004fa55-9ed0-4bf8-aec4-9e1212bd983e.jpg",
+      "images": [
+        "https://sapo.dktcdn.net/100/618/480/variants/a004fa55-9ed0-4bf8-aec4-9e1212bd983e.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/daaec3a6-7b88-4483-8d57-97053a52324f.jpg"
+      ],
+      "sapoImages": [
+        "https://sapo.dktcdn.net/100/618/480/variants/a004fa55-9ed0-4bf8-aec4-9e1212bd983e.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/daaec3a6-7b88-4483-8d57-97053a52324f.jpg"
+      ],
+      "video": "",
+      "sizeChart": "",
+      "variants": [
+        {
+          "size": "Kem - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        }
+      ],
+      "customImages": [],
+      "hasCustomMedia": false
+    },
+    {
+      "sku": "PK1300",
+      "name": "Dép xin Ting PK1300",
+      "subType": "Giày dép",
+      "category": "PK_GIAY_DEP",
+      "section": "PK",
+      "origPrice": 159000,
+      "salePrice": 159000,
+      "discountPct": 0,
+      "image": "https://sapo.dktcdn.net/100/618/480/variants/4a187bd1-abc2-4926-87eb-dd23ed72bbac.jpg",
+      "images": [
+        "https://sapo.dktcdn.net/100/618/480/variants/4a187bd1-abc2-4926-87eb-dd23ed72bbac.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/bf145d4e-129d-47bd-a283-7f8ffb02b58f.jpg"
+      ],
+      "sapoImages": [
+        "https://sapo.dktcdn.net/100/618/480/variants/4a187bd1-abc2-4926-87eb-dd23ed72bbac.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/bf145d4e-129d-47bd-a283-7f8ffb02b58f.jpg"
+      ],
+      "video": "",
+      "sizeChart": "",
+      "variants": [
+        {
+          "size": "Nâu - 37",
+          "stocks": {
+            "wh_havana": 35,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 38",
+          "stocks": {
+            "wh_havana": 35,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 39",
+          "stocks": {
+            "wh_havana": 35,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        }
+      ],
+      "customImages": [],
+      "hasCustomMedia": false
+    },
+    {
+      "sku": "PK1299",
+      "name": "Giày da phối nơ kèm dây PK1299",
+      "subType": "Giày dép",
+      "category": "PK_GIAY_DEP",
+      "section": "PK",
+      "origPrice": 199000,
+      "salePrice": 199000,
+      "discountPct": 0,
+      "image": "https://sapo.dktcdn.net/100/618/480/variants/ff0cbf0c-6f46-4d96-a54e-3f271bb25304.jpg",
+      "images": [
+        "https://sapo.dktcdn.net/100/618/480/variants/ff0cbf0c-6f46-4d96-a54e-3f271bb25304.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/08d74b35-85f3-43ab-883c-2aac3e7c69b1.jpg"
+      ],
+      "sapoImages": [
+        "https://sapo.dktcdn.net/100/618/480/variants/ff0cbf0c-6f46-4d96-a54e-3f271bb25304.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/08d74b35-85f3-43ab-883c-2aac3e7c69b1.jpg"
+      ],
+      "video": "",
+      "sizeChart": "",
+      "variants": [
+        {
+          "size": "Đen - 35",
+          "stocks": {
+            "wh_havana": 6,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 36",
+          "stocks": {
+            "wh_havana": 6,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 37",
+          "stocks": {
+            "wh_havana": 6,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 38",
+          "stocks": {
+            "wh_havana": 6,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 39",
+          "stocks": {
+            "wh_havana": 6,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 35",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 36",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 37",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 38",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 39",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 35",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 36",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 37",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 38",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Kem - 39",
+          "stocks": {
+            "wh_havana": 8,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        }
+      ],
+      "customImages": [],
+      "hasCustomMedia": false
+    },
+    {
+      "sku": "PK1298",
+      "name": "Giày phối cích kiểu PK1298",
+      "subType": "Giày dép",
+      "category": "PK_GIAY_DEP",
+      "section": "PK",
+      "origPrice": 199000,
+      "salePrice": 199000,
+      "discountPct": 0,
+      "image": "https://sapo.dktcdn.net/100/618/480/variants/38ff7cc6-8bb2-4588-b61c-7c0821f46923.jpg",
+      "images": [
+        "https://sapo.dktcdn.net/100/618/480/variants/38ff7cc6-8bb2-4588-b61c-7c0821f46923.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/3ce6a8b4-dd1a-47b3-aa97-1002744a0708.jpg"
+      ],
+      "sapoImages": [
+        "https://sapo.dktcdn.net/100/618/480/variants/38ff7cc6-8bb2-4588-b61c-7c0821f46923.jpg",
+        "https://sapo.dktcdn.net/100/618/480/variants/3ce6a8b4-dd1a-47b3-aa97-1002744a0708.jpg"
+      ],
+      "video": "",
+      "sizeChart": "",
+      "variants": [
+        {
+          "size": "Nâu - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Đen - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Be - 37",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Be - 38",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Be - 39",
+          "stocks": {
+            "wh_havana": 15,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 0,
+            "wh_790054": 0
+          }
+        }
+      ],
+      "customImages": [],
+      "hasCustomMedia": false
+    },
     {
       "sku": "PK1276",
       "name": "Dép quai xỏ ngón PK1276",
@@ -183,7 +712,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -205,7 +734,7 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 4,
+            "wh_pct": 3,
             "wh_auco": 2,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -321,7 +850,7 @@
             "wh_havana": 0,
             "wh_pct": 3,
             "wh_auco": 2,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -401,7 +930,7 @@
             "wh_havana": 0,
             "wh_pct": 3,
             "wh_auco": 1,
-            "wh_leduan": 1,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -410,7 +939,7 @@
           "size": "Nâu - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 4,
+            "wh_pct": 3,
             "wh_auco": 1,
             "wh_leduan": 0,
             "wh_online": 0,
@@ -487,7 +1016,7 @@
           "size": "Kem - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -567,7 +1096,7 @@
           "size": "Kem - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -713,7 +1242,7 @@
           "size": "Kem - 35",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 10,
+            "wh_pct": 9,
             "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -724,7 +1253,7 @@
           "size": "Kem - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 5,
             "wh_auco": 1,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -757,7 +1286,7 @@
           "size": "Kem - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 4,
+            "wh_pct": 3,
             "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -791,7 +1320,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 4,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
@@ -801,7 +1330,7 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 1,
             "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -1129,7 +1658,7 @@
             "wh_havana": 0,
             "wh_pct": 2,
             "wh_auco": 1,
-            "wh_leduan": 1,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -1138,7 +1667,7 @@
           "size": "Đen - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -1194,7 +1723,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 4,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
@@ -1215,7 +1744,7 @@
           "size": "Kem - 35",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 5,
+            "wh_pct": 6,
             "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -1595,7 +2124,7 @@
           "size": "Kem - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 0,
             "wh_leduan": 0,
             "wh_online": 0,
@@ -1606,7 +2135,7 @@
           "size": "Kem - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 0,
             "wh_online": 0,
@@ -1655,7 +2184,7 @@
             "wh_havana": 0,
             "wh_pct": 1,
             "wh_auco": 0,
-            "wh_leduan": 1,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -1865,8 +2394,8 @@
           "size": "Đen - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
-            "wh_auco": 1,
+            "wh_pct": 2,
+            "wh_auco": 0,
             "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
@@ -2001,7 +2530,7 @@
           "size": "Đen - 40",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -2012,7 +2541,7 @@
           "size": "Nâu - 35",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 5,
+            "wh_pct": 4,
             "wh_auco": 0,
             "wh_leduan": 0,
             "wh_online": 0,
@@ -2069,7 +2598,7 @@
             "wh_havana": 0,
             "wh_pct": 5,
             "wh_auco": 2,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -2204,7 +2733,7 @@
           "size": "Kem - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -2341,7 +2870,7 @@
           "size": "Trắng - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 0,
             "wh_online": 0,
@@ -2451,7 +2980,7 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 4,
+            "wh_pct": 3,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -2591,7 +3120,7 @@
           "size": "Kem - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 4,
             "wh_auco": 0,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -2686,7 +3215,7 @@
             "wh_havana": 0,
             "wh_pct": 2,
             "wh_auco": 0,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -2729,7 +3258,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 4,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
@@ -2786,17 +3315,6 @@
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 2,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -2954,7 +3472,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 8,
-            "wh_auco": 1,
+            "wh_auco": 0,
             "wh_leduan": 5,
             "wh_online": 0,
             "wh_790054": 0
@@ -3015,7 +3533,7 @@
             "wh_havana": 0,
             "wh_pct": 0,
             "wh_auco": 3,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3048,7 +3566,7 @@
             "wh_havana": 0,
             "wh_pct": 8,
             "wh_auco": 3,
-            "wh_leduan": 4,
+            "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3057,7 +3575,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -3079,9 +3597,9 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 5,
+            "wh_pct": 4,
             "wh_auco": 3,
-            "wh_leduan": 3,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3139,7 +3657,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 4,
+            "wh_pct": 3,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -3173,7 +3691,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 13,
-            "wh_auco": 4,
+            "wh_auco": 3,
             "wh_leduan": 5,
             "wh_online": 0,
             "wh_790054": 0
@@ -3486,7 +4004,7 @@
             "wh_havana": 0,
             "wh_pct": 4,
             "wh_auco": 0,
-            "wh_leduan": 3,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3497,7 +4015,7 @@
             "wh_havana": 0,
             "wh_pct": 1,
             "wh_auco": 0,
-            "wh_leduan": 3,
+            "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3508,7 +4026,7 @@
             "wh_havana": 0,
             "wh_pct": 1,
             "wh_auco": 0,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3530,7 +4048,7 @@
             "wh_havana": 0,
             "wh_pct": 9,
             "wh_auco": 1,
-            "wh_leduan": 3,
+            "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3550,7 +4068,7 @@
           "size": "Nâu Đậm - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 5,
             "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -3562,7 +4080,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 0,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
@@ -3721,7 +4239,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 0,
-            "wh_auco": 1,
+            "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
@@ -3779,7 +4297,7 @@
           "size": "Trắng hoa - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 10,
+            "wh_pct": 9,
             "wh_auco": 0,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -3871,7 +4389,7 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -3940,7 +4458,7 @@
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 1,
-            "wh_online": 0,
+            "wh_online": 1,
             "wh_790054": 0
           }
         },
@@ -4134,7 +4652,7 @@
           "size": "Nâu Đậm - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 10,
+            "wh_pct": 9,
             "wh_auco": 4,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -4338,7 +4856,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 5,
-            "wh_auco": 3,
+            "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
@@ -4419,7 +4937,7 @@
           "size": "Kem - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -4662,75 +5180,6 @@
       "customImages": [
         "./images/PK1150__prev_5a10dec.jpg?v=5a10dec",
         "./images/PK1150.jpg?v=2fc8130"
-      ],
-      "hasCustomMedia": true
-    },
-    {
-      "sku": "PK1144",
-      "name": "Giày quai sau phối nơ PK1144",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 159000,
-      "salePrice": 159000,
-      "discountPct": 0,
-      "image": "./images/PK1144.jpg?v=8a58c2f",
-      "images": [
-        "./images/PK1144.jpg?v=8a58c2f"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/5ea616a4-9a9e-4753-b01e-ae7c1126a3d9.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 37",
-          "stocks": {
-            "wh_havana": 3,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 38",
-          "stocks": {
-            "wh_havana": 2,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 2,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "customImages": [
-        "./images/PK1144.jpg?v=8a58c2f"
       ],
       "hasCustomMedia": true
     },
@@ -5028,8 +5477,8 @@
             "wh_havana": 0,
             "wh_pct": 0,
             "wh_auco": 0,
-            "wh_leduan": 1,
-            "wh_online": 0,
+            "wh_leduan": 0,
+            "wh_online": 1,
             "wh_790054": 0
           }
         },
@@ -5175,7 +5624,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 2,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
@@ -5186,7 +5635,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 2,
-            "wh_auco": 2,
+            "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
@@ -5197,7 +5646,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 2,
-            "wh_auco": 1,
+            "wh_auco": 0,
             "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
@@ -5207,7 +5656,7 @@
           "size": "Đen - 39",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -5274,6 +5723,17 @@
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
+            "wh_790054": 0
+          }
+        },
+        {
+          "size": "Nâu - 38",
+          "stocks": {
+            "wh_havana": 0,
+            "wh_pct": 0,
+            "wh_auco": 0,
+            "wh_leduan": 0,
+            "wh_online": 1,
             "wh_790054": 0
           }
         },
@@ -6357,7 +6817,7 @@
             "wh_havana": 0,
             "wh_pct": 0,
             "wh_auco": 0,
-            "wh_leduan": 4,
+            "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -6654,7 +7114,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 1,
-            "wh_auco": 4,
+            "wh_auco": 3,
             "wh_leduan": 4,
             "wh_online": 0,
             "wh_790054": 0
