@@ -2,8 +2,8 @@
   "min_stock_rule": 6,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "13:06 12/12",
-  "synced_epoch": 1797055589,
+  "synced_at": "13:17 12/12",
+  "synced_epoch": 1797056254,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -734,7 +734,7 @@
           "size": "Kem - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 1,
             "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -1126,7 +1126,7 @@
           "size": "Đen - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -1853,7 +1853,7 @@
           "size": "Đen - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 1,
             "wh_leduan": 3,
             "wh_online": 0,
@@ -1985,17 +1985,6 @@
           }
         },
         {
-          "size": "Đen - 38",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
           "size": "Đen - 39",
           "stocks": {
             "wh_havana": 0,
@@ -2054,7 +2043,7 @@
           "size": "Nâu - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -3011,7 +3000,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 4,
-            "wh_auco": 3,
+            "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
@@ -3066,7 +3055,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 3,
-            "wh_auco": 3,
+            "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
@@ -4176,7 +4165,7 @@
           "stocks": {
             "wh_havana": 0,
             "wh_pct": 6,
-            "wh_auco": 3,
+            "wh_auco": 2,
             "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
@@ -4793,7 +4782,7 @@
         {
           "size": "Nâu - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4804,7 +4793,7 @@
         {
           "size": "Nâu - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4815,7 +4804,7 @@
         {
           "size": "Nâu - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4826,7 +4815,7 @@
         {
           "size": "Kem - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4837,7 +4826,7 @@
         {
           "size": "Kem - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4848,7 +4837,7 @@
         {
           "size": "Kem - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4859,7 +4848,7 @@
         {
           "size": "Nâu - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4870,7 +4859,7 @@
         {
           "size": "Nâu - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4881,7 +4870,7 @@
         {
           "size": "Kem - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4892,7 +4881,7 @@
         {
           "size": "Kem - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5414,7 +5403,7 @@
         {
           "size": "Nâu - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5425,7 +5414,7 @@
         {
           "size": "Nâu - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5436,7 +5425,7 @@
         {
           "size": "Nâu - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5447,7 +5436,7 @@
         {
           "size": "Kem - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5458,7 +5447,7 @@
         {
           "size": "Kem - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5469,7 +5458,7 @@
         {
           "size": "Kem - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5480,7 +5469,7 @@
         {
           "size": "Nâu - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5491,7 +5480,7 @@
         {
           "size": "Nâu - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5502,7 +5491,7 @@
         {
           "size": "Kem - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5513,7 +5502,7 @@
         {
           "size": "Kem - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5550,7 +5539,7 @@
         {
           "size": "Nâu - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5561,7 +5550,7 @@
         {
           "size": "Nâu - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5572,7 +5561,7 @@
         {
           "size": "Nâu - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 1,
             "wh_leduan": 0,
@@ -5583,7 +5572,7 @@
         {
           "size": "Kem - 37",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5594,7 +5583,7 @@
         {
           "size": "Kem - 38",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5605,7 +5594,7 @@
         {
           "size": "Kem - 39",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5616,7 +5605,7 @@
         {
           "size": "Nâu - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5627,7 +5616,7 @@
         {
           "size": "Nâu - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5638,7 +5627,7 @@
         {
           "size": "Kem - 35",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -5649,7 +5638,7 @@
         {
           "size": "Kem - 36",
           "stocks": {
-            "wh_havana": 3,
+            "wh_havana": 1,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
