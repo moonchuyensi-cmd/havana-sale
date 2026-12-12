@@ -237,13 +237,6 @@
     "subType": "Giày dép",
     "section": "PK"
   },
-  "PK1143": {
-    "origPrice": 150000,
-    "salePrice": 150000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
   "PK1142": {
     "origPrice": 199000,
     "salePrice": 199000,
@@ -268,20 +261,6 @@
   "PK1128": {
     "origPrice": 139000,
     "salePrice": 139000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1126": {
-    "origPrice": 139000,
-    "salePrice": 139000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1125": {
-    "origPrice": 155000,
-    "salePrice": 155000,
     "discountPct": 0,
     "subType": "Giày dép",
     "section": "PK"

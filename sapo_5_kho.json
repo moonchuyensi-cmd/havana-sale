@@ -2,8 +2,8 @@
   "min_stock_rule": 6,
   "min_variant_stock_rule": 1,
   "only_pk": true,
-  "synced_at": "13:20 12/12",
-  "synced_epoch": 1797056413,
+  "synced_at": "13:29 12/12",
+  "synced_epoch": 1797056971,
   "sapo_cookie_expired": false,
   "warehouses": [
     {
@@ -238,10 +238,9 @@
       "origPrice": 169000,
       "salePrice": 169000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/28360e50-a827-4a9c-ab50-f04712639b81.jpg",
+      "image": "./images/PK1275.jpg?v=b6a14e3",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/28360e50-a827-4a9c-ab50-f04712639b81.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/f53b2ab7-b6d9-4c9f-88aa-bf8cf738f223.jpg"
+        "./images/PK1275.jpg?v=b6a14e3"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/28360e50-a827-4a9c-ab50-f04712639b81.jpg",
@@ -276,7 +275,7 @@
           "size": "Đen - 37",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -287,7 +286,7 @@
           "size": "Đen - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 3,
+            "wh_pct": 2,
             "wh_auco": 2,
             "wh_leduan": 2,
             "wh_online": 0,
@@ -361,8 +360,10 @@
           }
         }
       ],
-      "customImages": [],
-      "hasCustomMedia": false
+      "customImages": [
+        "./images/PK1275.jpg?v=b6a14e3"
+      ],
+      "hasCustomMedia": true
     },
     {
       "sku": "PK1274",
@@ -3069,7 +3070,7 @@
             "wh_havana": 0,
             "wh_pct": 2,
             "wh_auco": 3,
-            "wh_leduan": 1,
+            "wh_leduan": 0,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3138,7 +3139,7 @@
           "size": "Nâu - 36",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 6,
+            "wh_pct": 4,
             "wh_auco": 1,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -3496,7 +3497,7 @@
             "wh_havana": 0,
             "wh_pct": 1,
             "wh_auco": 0,
-            "wh_leduan": 4,
+            "wh_leduan": 3,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3639,7 +3640,7 @@
             "wh_havana": 0,
             "wh_pct": 8,
             "wh_auco": 3,
-            "wh_leduan": 3,
+            "wh_leduan": 2,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -3925,7 +3926,7 @@
           "size": "Kem - 38",
           "stocks": {
             "wh_havana": 0,
-            "wh_pct": 2,
+            "wh_pct": 1,
             "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
@@ -4625,17 +4626,6 @@
           }
         },
         {
-          "size": "Trắng - 36",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
           "size": "Nâu - 35",
           "stocks": {
             "wh_havana": 0,
@@ -4697,7 +4687,7 @@
         {
           "size": "Nâu - 37",
           "stocks": {
-            "wh_havana": 10,
+            "wh_havana": 3,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4708,7 +4698,7 @@
         {
           "size": "Nâu - 38",
           "stocks": {
-            "wh_havana": 10,
+            "wh_havana": 2,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4719,7 +4709,7 @@
         {
           "size": "Nâu - 39",
           "stocks": {
-            "wh_havana": 10,
+            "wh_havana": 2,
             "wh_pct": 0,
             "wh_auco": 0,
             "wh_leduan": 0,
@@ -4729,164 +4719,6 @@
         },
         {
           "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 5,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 5,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 5,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "customImages": [
-        "./images/PK1144.jpg?v=8a58c2f"
-      ],
-      "hasCustomMedia": true
-    },
-    {
-      "sku": "PK1143",
-      "name": "Giày búp bê phối quai PK1143",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 150000,
-      "salePrice": 150000,
-      "discountPct": 0,
-      "image": "./images/PK1143__prev_499c6c3.jpg?v=499c6c3",
-      "images": [
-        "./images/PK1143__prev_499c6c3.jpg?v=499c6c3",
-        "./images/PK1143.jpg?v=921dd7a"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/43f47873-d04a-45c9-99bf-610c9f58e950.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 1,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 36",
           "stocks": {
             "wh_havana": 1,
             "wh_pct": 0,
@@ -4898,8 +4730,7 @@
         }
       ],
       "customImages": [
-        "./images/PK1143__prev_499c6c3.jpg?v=499c6c3",
-        "./images/PK1143.jpg?v=921dd7a"
+        "./images/PK1144.jpg?v=8a58c2f"
       ],
       "hasCustomMedia": true
     },
@@ -4963,17 +4794,6 @@
             "wh_havana": 0,
             "wh_pct": 1,
             "wh_auco": 1,
-            "wh_leduan": 1,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 0,
-            "wh_pct": 0,
-            "wh_auco": 0,
             "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
@@ -5135,7 +4955,7 @@
             "wh_havana": 0,
             "wh_pct": 0,
             "wh_auco": 0,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -5367,7 +5187,7 @@
             "wh_havana": 0,
             "wh_pct": 2,
             "wh_auco": 2,
-            "wh_leduan": 2,
+            "wh_leduan": 1,
             "wh_online": 0,
             "wh_790054": 0
           }
@@ -5398,279 +5218,6 @@
       "customImages": [
         "./images/PK1128__prev_1de6218.jpg?v=1de6218",
         "./images/PK1128.jpg?v=b9aa147"
-      ],
-      "hasCustomMedia": true
-    },
-    {
-      "sku": "PK1126",
-      "name": "Dép xỏ ngón chấm bi PK1126",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 139000,
-      "salePrice": 139000,
-      "discountPct": 0,
-      "image": "./images/PK1126.jpg?v=68bbee8",
-      "images": [
-        "./images/PK1126.jpg?v=68bbee8"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/5cc6fe6c-fe77-4f9f-a2ca-c6f6221bfe88.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "customImages": [
-        "./images/PK1126.jpg?v=68bbee8"
-      ],
-      "hasCustomMedia": true
-    },
-    {
-      "sku": "PK1125",
-      "name": "Giày lười đính cúc hoa hồng PK1125",
-      "subType": "Giày dép",
-      "category": "PK_GIAY_DEP",
-      "section": "PK",
-      "origPrice": 155000,
-      "salePrice": 155000,
-      "discountPct": 0,
-      "image": "./images/PK1125__prev_a76fe40.jpg?v=a76fe40",
-      "images": [
-        "./images/PK1125__prev_a76fe40.jpg?v=a76fe40",
-        "./images/PK1125.jpg?v=3e8871a"
-      ],
-      "sapoImages": [
-        "https://sapo.dktcdn.net/100/618/480/variants/9109731f-f3bf-4dcf-ae2c-0d8abadeb989.jpg",
-        "https://sapo.dktcdn.net/100/618/480/variants/58eec413-13dc-40c4-a357-607f1345daa8.jpg"
-      ],
-      "video": "",
-      "sizeChart": "",
-      "variants": [
-        {
-          "size": "Nâu - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 1,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 1,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 37",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 38",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 1,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 39",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Nâu - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 35",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        },
-        {
-          "size": "Kem - 36",
-          "stocks": {
-            "wh_havana": 1,
-            "wh_pct": 0,
-            "wh_auco": 0,
-            "wh_leduan": 0,
-            "wh_online": 0,
-            "wh_790054": 0
-          }
-        }
-      ],
-      "customImages": [
-        "./images/PK1125__prev_a76fe40.jpg?v=a76fe40",
-        "./images/PK1125.jpg?v=3e8871a"
       ],
       "hasCustomMedia": true
     },
@@ -5981,9 +5528,9 @@
       "origPrice": 149000,
       "salePrice": 149000,
       "discountPct": 0,
-      "image": "https://sapo.dktcdn.net/100/618/480/variants/42e50bd2-9711-4807-9890-aa1f95d7cc78.jpg",
+      "image": "./images/Pk1089.jpg?v=46dcb1e",
       "images": [
-        "https://sapo.dktcdn.net/100/618/480/variants/42e50bd2-9711-4807-9890-aa1f95d7cc78.jpg"
+        "./images/Pk1089.jpg?v=46dcb1e"
       ],
       "sapoImages": [
         "https://sapo.dktcdn.net/100/618/480/variants/42e50bd2-9711-4807-9890-aa1f95d7cc78.jpg"
@@ -6025,8 +5572,10 @@
           }
         }
       ],
-      "customImages": [],
-      "hasCustomMedia": false
+      "customImages": [
+        "./images/Pk1089.jpg?v=46dcb1e"
+      ],
+      "hasCustomMedia": true
     },
     {
       "sku": "PK1072",
