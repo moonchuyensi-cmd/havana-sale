@@ -48,23 +48,9 @@
     "subType": "Giày dép",
     "section": "PK"
   },
-  "PK1301": {
-    "origPrice": 209000,
-    "salePrice": 209000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
   "PK1300": {
     "origPrice": 159000,
     "salePrice": 159000,
-    "discountPct": 0,
-    "subType": "Giày dép",
-    "section": "PK"
-  },
-  "PK1299": {
-    "origPrice": 199000,
-    "salePrice": 199000,
     "discountPct": 0,
     "subType": "Giày dép",
     "section": "PK"
